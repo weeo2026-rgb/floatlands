@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#151937">
+<title>浮空星球</title>
+<link rel="stylesheet" href="css/planet.css">
+<link rel="stylesheet" href="css/cabin.css">
+</head>
+<body>
+<canvas id="cv" aria-label="浮空星球，可拖动旋转，点击地块查看"></canvas>
+<div id="labels"></div>
+
+<header class="ptop">
+  <b>FLOATLANDS</b>
+  <h1>选择你的领地</h1>
+</header>
+<p class="phint">拖动转星球 · 点地块看看</p>
+
+<section id="sheet" aria-live="polite">
+  <button id="sh-x" class="x" aria-label="关闭">×</button>
+  <div class="sh-head"><h2 id="sh-zh"></h2><i id="sh-en"></i></div>
+  <p id="sh-tag"></p>
+  <ul id="sh-res" class="res"></ul>
+  <div id="sh-meta" class="meta"></div>
+  <button id="sh-go" class="go">进入领地</button>
+</section>
+
+<header class="bhud">
+  <button id="back" aria-label="返回星球"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>星球</button>
+  <div><b id="bh-zh"></b><i id="bh-en"></i></div>
+</header>
+<p class="bhint">拖动旋转 · 双指缩放</p>
+
+<div id="veil"></div>
+<main id="grid" hidden></main>
+
+<script src="src/ui.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="src/core/core.js"></script>
+<script src="src/props/common.js"></script>
+<script src="src/props/structures.js"></script>
+<script src="src/props/bake.js"></script>
+<script src="src/props/farm.js"></script>
+<script src="src/props/train.js"></script>
+<script src="src/props/city.js"></script>
+<script src="src/props/city-living.js"></script>
+<script src="src/props/rail.js"></script>
+<script src="src/props/naohua-data.js"></script>
+<script src="src/props/naohua.js"></script>
+<script src="src/biomes/_registry.js"></script>
+<script src="src/biomes/forest.js"></script>
+<script src="src/biomes/desert.js"></script>
+<script src="src/biomes/plains.js"></script>
+<script src="src/biomes/town.js"></script>
+<script src="src/biomes/island.js"></script>
+<script src="src/planet/planet-map-data.js"></script>
+<script src="src/planet/planet-tex.js"></script>
+<script src="src/planet/cabin.js"></script>
+<script src="src/planet/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>画面风格 · 新旧对比</title>
+<style>body{margin:0;background:#f7f3ec;font:14px/1.5 "PingFang SC",system-ui,sans-serif;color:#2a1b33}
+h1{font-size:20px;margin:18px 24px 4px}p{margin:0 24px 14px;color:#8a7f8f}
+.row{display:grid;grid-template-columns:90px 1fr 1fr;gap:12px;padding:0 24px 12px;align-items:center}
+.row b{font-size:15px}.head{font-weight:700;color:#8a7f8f}
+iframe{width:100%;aspect-ratio:4/3;border:0;border-radius:14px;background:#fff}</style></head>
+<body><h1>画面风格 · 新旧对比</h1><p>左：原样（?style=off） 右：轻松明快 · 温和 · 稳定 · 平面简约（src/core/style.js）</p>
+<div class="row head"><span></span><span>原样</span><span>新风格</span></div>
+<script>
+const B=[['forest','情绪森林'],['desert','发展峡谷'],['plains','番茄平原'],['town','生活锚点城'],['island','正念海岛']];
+document.write(B.map(([id,zh])=>`<div class="row"><b>${zh}</b><iframe src="shot.html?id=${id}&style=off" loading="lazy"></iframe><iframe src="shot.html?id=${id}" loading="lazy"></iframe></div>`).join(''));
+</script></body></html>

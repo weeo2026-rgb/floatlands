@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浮空地块 · 选择领地</title>
+<meta name="claude:search" content="一个游戏风格的选关页面，展示五块三渲二卡通描边风格的 3D 浮空地块：森林、沙漠峡谷、番茄种植平原（穿山越崖的小火车）、带大摩天轮的现代都市和以海洋为主的海岛，面积按 6:5:4:6:6 比例。每块地块都可以单独拖拽旋转、缩放、放大查看，带有风车、摩天轮、灯塔、帆船、炊烟等小动画。类似城镇建造游戏里的等距地图块、2.5D 微缩场景。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=ZCOOL+KuaiLe&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <h1><span>FLOATLANDS</span>选择你的领地</h1>
+    <p>五块三渲二风格的浮空地块，按 6 : 5 : 4 : 6 : 6 的面积比例搭建，并用同一比例尺呈现。按住任意一块拖拽旋转，滚轮或双指缩放，点右上角按钮可以放大细看。</p>
+  </div>
+  <button class="gbtn" id="allRot" aria-pressed="true">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg>
+    <span>全部自动旋转</span>
+  </button>
+</header>
+
+<main class="grid" id="grid"></main>
+<p class="foot">实时 WebGL 渲染 · 卡通色阶光照 + 描边 · 正交 2.5D 相机</p>
+<script src="src/ui.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="src/core/core.js"></script>
+<script src="src/core/style-params.js"></script>
+<script src="src/core/style.js"></script>
+<script src="src/props/common.js"></script>
+<script src="src/props/structures.js"></script>
+<script src="src/props/bake.js"></script>
+<script src="src/props/farm.js"></script>
+<script src="src/props/train.js"></script>
+<script src="src/props/city.js"></script>
+<script src="src/props/city-living.js"></script>
+<script src="src/props/rail.js"></script>
+<script src="src/props/naohua-data.js"></script>
+<script src="src/props/naohua.js"></script>
+<script src="src/biomes/_registry.js"></script>
+<script src="src/biomes/forest.js"></script>
+<script src="src/biomes/desert.js"></script>
+<script src="src/biomes/plains.js"></script>
+<script src="src/biomes/town.js"></script>
+<script src="src/biomes/island.js"></script>
+<script src="src/view.js"></script>
+</body>
+</html>

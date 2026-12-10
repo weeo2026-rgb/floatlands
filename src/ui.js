@@ -1,0 +1,37 @@
+/* 地块元数据 + 卡片外壳渲染（名字、简介、资源、难度、面积） */
+window.BIOMES=[
+ {id:"forest",area:6,zh:"情绪森林",en:"Whisperwood",tag:"溪水穿过松林，小木屋的烟囱冒着炊烟，萤火虫在蘑菇丛里打转。",d:2,s1:"#b9e6ff",s2:"#e8f8e2",dk:"#2d5a2c",acc:"#7cd05a",res:[["木材","#b5793f"],["浆果","#e2476b"],["蘑菇","#f0e2c8"]]},
+ {id:"desert",area:5,zh:"发展峡谷",en:"Redsand Canyon",tag:"红岩台地层层叠起，绿洲边的棕榈树下，西部小酒馆从不打烊。",d:3,s1:"#ffcf8f",s2:"#fff0d6",dk:"#8a3f1d",acc:"#f0915a",res:[["铜矿","#e07a3f"],["仙人掌果","#ff7aa8"],["清水","#4cc9f0"]]},
+ {id:"plains",area:4,zh:"番茄平原",en:"Tomato Fields",tag:"一座番茄种植基地：红彤彤的番茄田和温室，八节红色铁皮小火车穿过田野，钻进山洞，沿崖壁栈道绕过悬崖，再从另一座山里钻出来。",d:1,s1:"#a5d8ff",s2:"#eaf7ff",dk:"#2f5a86",acc:"#ffd166",res:[["番茄","#e8392c"],["番茄苗","#3f9a45"],["货运","#d62828"]]},
+ {id:"town",area:6,zh:"生活锚点城",en:"Skyport City",tag:"暖色公寓与红砖楼错落排开，老教堂和穹顶旧馆守着街角，楼下有超市和咖啡店，口袋公园遍布，摩天轮下是花园和旋转木马。",d:2,s1:"#ffd2b0",s2:"#fff3e6",dk:"#8a4a3a",acc:"#f2a07a",res:[["金币","#ffd166"],["咖啡","#a8743f"],["居民","#ff8fa3"]]},
+ {id:"island",area:"6 + 远海",zh:"正念海岛",en:"Coral Cove",tag:"三座小岛散落在层层变深的海面上，灯塔光束扫过浅滩，帆船在近海和远海间穿行。",d:3,s1:"#78ccff",s2:"#dcf6ff",dk:"#1f5a86",acc:"#4cc9f0",res:[["珍珠","#f4f0ff"],["椰子","#a8743f"],["鲜鱼","#4cc9f0"]]}
+];
+{
+ const I={
+  rot:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg>',
+  reset:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
+  big:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>'
+ };
+ document.getElementById('grid').innerHTML=BIOMES.map(b=>`
+ <article class="card" id="c-${b.id}" style="--s1:${b.s1};--s2:${b.s2};--dk:${b.dk};--acc:${b.acc}">
+  <div class="stage">
+   <canvas aria-label="${b.zh} 3D 地块，可拖拽旋转"></canvas>
+   <div class="load">地块生成中…</div>
+   <div class="hud"><b>${b.zh}</b><i>${b.en}</i></div>
+   <div class="tools">
+    <button class="tool" data-a="rot" aria-pressed="true" title="自动旋转" aria-label="自动旋转">${I.rot}</button>
+    <button class="tool" data-a="reset" title="重置视角" aria-label="重置视角">${I.reset}</button>
+    <button class="tool" data-a="big" aria-pressed="false" title="放大查看" aria-label="放大查看">${I.big}</button>
+   </div>
+   <div class="hint">拖拽旋转 · 滚轮缩放</div>
+  </div>
+  <div class="info">
+   <p>${b.tag}</p>
+   <div class="meta">
+    <span class="area" title="地块面积比例">面积 ${b.area}</span>
+    <ul class="res">${b.res.map(r=>`<li style="--c:${r[1]}">${r[0]}</li>`).join('')}</ul>
+    <span class="stars" aria-label="难度 ${b.d} / 5">${'★'.repeat(b.d)}<s>${'★'.repeat(5-b.d)}</s></span>
+   </div>
+  </div>
+ </article>`).join('');
+}

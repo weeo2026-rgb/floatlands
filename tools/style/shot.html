@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>单块定格</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}body{background:linear-gradient(var(--s1),var(--s2))}canvas{display:block;width:100%;height:100%}</style></head>
+<body><div id="grid" hidden></div><canvas id="c"></canvas>
+<script src="../../src/ui.js"></script>
+<script src="../../vendor/three.min.js"></script>
+<script src="../../vendor/OrbitControls.js"></script>
+<script src="../../vendor/BufferGeometryUtils.js"></script>
+<script src="../../src/core/core.js"></script>
+<script src="../../src/core/style-params.js"></script>
+<script src="../../src/core/style.js"></script>
+<script src="../../src/props/common.js"></script>
+<script src="../../src/props/structures.js"></script>
+<script src="../../src/props/bake.js"></script>
+<script src="../../src/props/farm.js"></script>
+<script src="../../src/props/train.js"></script>
+<script src="../../src/props/city.js"></script>
+<script src="../../src/props/city-living.js"></script>
+<script src="../../src/props/rail.js"></script>
+<script src="../../src/props/naohua-data.js"></script>
+<script src="../../src/props/naohua.js"></script>
+<script src="../../src/biomes/_registry.js"></script>
+<script src="../../src/biomes/forest.js"></script>
+<script src="../../src/biomes/desert.js"></script>
+<script src="../../src/biomes/plains.js"></script>
+<script src="../../src/biomes/town.js"></script>
+<script src="../../src/biomes/island.js"></script>
+<script>
+/* 单块地块定格渲染：?id=forest[&style=off]，固定默认视角，不旋转，给风格对比用 */
+const LIGHT={forest:['#cfefff','#4a6b3a',.78,'#fff1d6',.85],desert:['#fff1d0','#b46a3c',.8,'#fff0cc',1],plains:['#e6f7ff','#6b8f45',.78,'#fff4dc',.9],town:['#fff0e2','#8a7060',.82,'#ffe2c0',.92],island:['#d8f4ff','#5fa89a',.8,'#fff6e0',.95]};
+const id=new URLSearchParams(location.search).get('id')||'forest',k=BIOMES.findIndex(b=>b.id===id),b=BIOMES[k];
+document.body.style.setProperty('--s1',b.s1);document.body.style.setProperty('--s2',b.s2);
+const cv=document.getElementById('c'),rend=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});rend.setPixelRatio(Math.min(devicePixelRatio,2));rend.shadowMap.enabled=true;rend.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene(),L=LIGHT[id];S.add(new THREE.HemisphereLight(L[0],L[1],L[2]));
+const sun=new THREE.DirectionalLight(L[3],L[4]);sun.position.set(6,13,4);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0008;sun.shadow.normalBias=.02;S.add(sun);
+CUR=new THREE.Group();S.add(CUR);A=[];R=rng(11+k*97);if(window.styleBiome)styleBiome(id);BUILD[id]();if(window.styleScene)styleScene(S);
+const fit=FITN>12?FITN/12*1.12:1,sb=11*fit+2;Object.assign(sun.shadow.camera,{left:-sb,right:sb,top:sb,bottom:-sb,near:1,far:40});sun.position.multiplyScalar(fit);
+const cam=new THREE.OrthographicCamera(-1,1,1,-1,-60,120);cam.position.set(10,9,10);cam.lookAt(0,.2,0);
+let t=k*3.7,last=performance.now();
+function size(){const w=innerWidth,h=innerHeight;rend.setSize(w,h,false);const as=w/h,half=Math.max(6.6,7.9/as)*fit*.92;Object.assign(cam,{top:half,bottom:-half,left:-half*as,right:half*as});cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+(function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;t+=dt;A.forEach(f=>f(t,dt));rend.render(S,cam);requestAnimationFrame(loop)})(last);
+</script></body></html>

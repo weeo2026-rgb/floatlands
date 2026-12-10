@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+# 本机工具配置（含本机路径）
+.claude/
+# 渲染出来的视频和静帧（体积大，按需另外发布）
+out/
+# 风格调试台的历史备份
+tools/style/history/

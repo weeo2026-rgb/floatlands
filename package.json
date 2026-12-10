@@ -1,0 +1,9 @@
+{
+  "name": "floatlands",
+  "version": "0.1.0",
+  "private": true,
+  "description": "三渲二风格 2.5D 浮空地块展示（three.js r147）",
+  "scripts": {
+    "start": "npx serve ."
+  }
+}

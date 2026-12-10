@@ -1,0 +1,62 @@
+/* 飞船船舱（cabin.js）：盖在星球画布上面，窗户镂空 */
+body.cabin .ptop,body.cabin .phint,body.cabin #labels{opacity:0;pointer-events:none}
+#cabin{position:fixed;inset:0;z-index:5;pointer-events:none;transition:opacity .8s,transform .9s cubic-bezier(.5,0,.7,.3)}
+#cabin.out{opacity:0;transform:scale(1.35)}
+#cabin .hull{position:absolute;inset:0;width:100%;height:100%}
+#cabin .wall{fill:#3b3466;pointer-events:auto}
+#cabin .frame{fill:none;stroke:#2b2140;stroke-width:16;stroke-linejoin:round}
+#cabin .rivets{fill:#8a82c0}
+#cabin .hull::after{content:""}
+/* 控制台 */
+#cabin .console{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);pointer-events:auto;
+ padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 14px);border-radius:28px 28px 0 0;background:linear-gradient(180deg,#5a5296,#3f3878);
+ box-shadow:0 -6px 0 #2b2140,inset 0 3px 0 rgba(255,255,255,.15);display:grid;grid-template-columns:1fr auto;grid-template-areas:"screen land" "props props";gap:12px}
+#cabin .screen{grid-area:screen;min-height:96px;max-height:150px;overflow:auto;padding:10px 14px;border-radius:14px;background:#13243a;box-shadow:inset 0 0 0 3px #2b2140,inset 0 0 22px rgba(127,227,255,.18);
+ color:#9ff0c8;font:600 14px/1.55 ui-monospace,"SF Mono",Menlo,"PingFang SC",monospace;text-shadow:0 0 6px rgba(127,240,200,.45)}
+#cabin .screen p{margin:0}
+#cabin .land{grid-area:land;align-self:stretch;width:118px;border-radius:18px;background:#e8392c;color:#fff;font:800 16px/1.25 "PingFang SC",system-ui;letter-spacing:.04em;
+ box-shadow:0 6px 0 #9a2219,0 0 0 3px #2b2140,0 0 0 9px #ffc93c,0 0 0 12px #2b2140;transition:transform .1s,box-shadow .1s;animation:landp 1.6s ease-in-out infinite}
+#cabin .land span{display:block;padding:0 10px}
+#cabin .land:active{transform:translateY(5px);box-shadow:0 1px 0 #9a2219,0 0 0 3px #2b2140,0 0 0 9px #ffc93c,0 0 0 12px #2b2140}
+#cabin .land:disabled{animation:none;filter:saturate(.6)}
+@keyframes landp{50%{filter:brightness(1.15)}}
+#cabin .props{grid-area:props;display:flex;gap:8px;justify-content:center;gap:14px;overflow-x:auto;padding:4px 2px 2px;scrollbar-width:none}
+#cabin .prop{flex:0 0 auto;width:84px;padding:6px 4px 4px;border-radius:14px;background:rgba(255,255,255,.08);display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s,background .15s}
+#cabin .prop:hover{background:rgba(255,255,255,.16)}
+#cabin .prop:active{transform:scale(.92)}
+#cabin .prop svg{width:52px;height:52px;overflow:visible}
+#cabin .prop i{font:700 11px/1.2 "PingFang SC",system-ui;font-style:normal;color:#e6e0ff;white-space:nowrap}
+#cabin .needle{transform-origin:30px 36px;transition:transform .6s cubic-bezier(.3,1.6,.5,1)}
+#cabin .glow{transform-origin:30px 30px;filter:drop-shadow(0 0 6px #7fe3ff)}
+#cabin .breathing .glow{animation:cbr 4s ease-in-out 3}
+@keyframes cbr{0%,100%{transform:scale(.6)}50%{transform:scale(1.5)}}
+#cabin .head{transform-origin:30px 40px}
+#cabin .wob .head,#cabin .cat.wob svg{animation:cwob .9s ease-out}
+@keyframes cwob{20%{transform:rotate(-14deg)}45%{transform:rotate(11deg)}70%{transform:rotate(-6deg)}}
+/* 冯老师：趴在控制台上沿睡觉 */
+#cabin .cat{position:absolute;pointer-events:auto;width:112px;height:56px;background:none;padding:0;left:calc(50% - min(50%,380px) + 22px);bottom:calc(var(--conH,240px) - 14px)}
+#cabin .cat svg{transform-origin:50% 100%}
+#cabin .zz{animation:zz 2.4s ease-in-out infinite}@keyframes zz{50%{opacity:.25;transform:translateY(-4px)}}
+@media (max-width:520px){#cabin .console{grid-template-columns:1fr;grid-template-areas:"screen" "props" "land";padding:12px 10px calc(env(safe-area-inset-bottom,0px) + 12px)}
+ #cabin .land{width:auto;height:52px;margin:6px 12px 4px}#cabin .props{flex-wrap:nowrap;gap:5px;justify-content:center;overflow:visible}#cabin .prop{width:auto;flex:1 1 0;min-width:0}#cabin .prop i{font-size:10px}#cabin .screen{min-height:84px;font-size:13px}}
+@media (prefers-reduced-motion:reduce){#cabin .land,#cabin .zz{animation:none}}
+/* 窗户玻璃上的全息数据（cabin.js 的 holo） */
+#cabin .holo{position:absolute;pointer-events:none;overflow:hidden;color:#8ff0ff;font:600 11px/1.5 ui-monospace,"SF Mono",Menlo,"PingFang SC",monospace;text-shadow:0 0 6px rgba(120,230,255,.8);
+ background:repeating-linear-gradient(0deg,rgba(140,240,255,.035) 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 0,rgba(140,240,255,.08),transparent 60%)}
+#cabin .hg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#8ff0ff;stroke-width:1.4;filter:drop-shadow(0 0 3px rgba(120,230,255,.9))}
+#cabin .hg .br{stroke-width:2.4;opacity:.85}
+#cabin .hg .ret{opacity:.45}
+#cabin .hg .spin{stroke-width:2;animation:hspin 18s linear infinite}
+#cabin .hg .lock{opacity:1;stroke-width:1.6}
+@keyframes hspin{to{transform:rotate(360deg)}}
+#cabin .hl,#cabin .hr{position:absolute}
+#cabin .hl{left:22px;top:20px}
+#cabin .hl b,#cabin .hr b{display:block;font-size:12px;letter-spacing:.12em;color:#c8faff}
+#cabin .holo p{margin:0;opacity:.85}#cabin .holo em{font-style:normal;color:#fff}
+#cabin .hr{animation:hblink 2.4s steps(1) infinite}@keyframes hblink{90%{opacity:.35}}
+#cabin .hb{position:absolute;right:22px;bottom:18px;display:flex;align-items:flex-end;gap:2px;height:24px;opacity:.7}
+#cabin .hb i{width:3px;background:#8ff0ff;box-shadow:0 0 4px #8ff0ff}
+#cabin .scan{position:absolute;left:0;right:0;height:40%;top:-40%;background:linear-gradient(180deg,transparent,rgba(140,240,255,.07) 80%,rgba(140,240,255,.18));animation:hscan 5s linear infinite}
+@keyframes hscan{to{top:100%}}
+@media (max-width:520px){#cabin .holo{font-size:10px}#cabin .hl{left:16px;top:14px}}
+@media (prefers-reduced-motion:reduce){#cabin .scan,#cabin .hg .spin{animation:none}}

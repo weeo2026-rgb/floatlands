@@ -1,0 +1,74 @@
+/* 交互登记表：哪些道具能交互、怎么交互（自由行走页 walk.html 读这张表）
+   ─────────────────────────────────────────────
+   键 = 道具函数名（src/props/*.js 里的 function 名字）。地块代码一行都不用改：
+   地块调用这些函数时，会自动登记成交互点，编号＝「地块:道具#第几个」，比如 town:bench#2。
+   想只在某块地生效，键写成「地块:道具」，比如 'island:palm'，它会盖过通用的 'palm'。
+
+   verb 动词（规则见交互策划页）：
+     poke    拨弄：擦碰自动触发，不打断走路           react 道具反应 · me 主角反应 · color 粒子颜色
+     collect 采集：靠近冒气泡 → 点 / 按 E             cd 几秒后能再采 · once 只能一次（用过后再点＝原地弹一下） · pop 飞出的小东西颜色
+     rest    歇脚：靠近冒气泡 → 点，坐下，镜头推近    seat 道具上的座位点（道具自己的坐标）· under 坐在离中心多远（伞下）
+     content 内容：靠近冒气泡 → 点，打开视频 / 纸条 / 产品卡（配什么见 src/content/content.js）
+     vista   观景：靠近冒气泡 → 点，镜头拉远慢慢环绕
+     call    叫船：靠近冒气泡 → 点，牌子附近的水里浮上来一只小船（最多 3 只，多的沉底）
+   采集加 content:true：采完弹出内容（海岛宝箱 → 体验卡）
+   通用：r 触发半径（离道具中心）· front 站位在道具正面多远 · score 第一次互动加几分探索分
+         content:true 歇脚 / 观景坐稳后也弹出内容（招牌交互用）· block 会转的道具挡路半径（只挡路，不交互）
+   react 可选：bounce 压扁弹起 · wiggle 左右摇 · hop 跳一下 · puff 冒一团小粒子
+   me 可选：boing 被弹高 · startle 吓一跳往后退
+*/
+window.INTERACT_DEFS={
+ // —— 歇脚 ——
+ bench:      {verb:'rest', seat:[0,.18,.02], front:.32},
+ 'town:bench':{verb:'rest', seat:[0,.18,.02], front:.32, content:true}, // 生活锚点城的长椅：坐下 → 发呆 / 看看报纸
+ campfire:   {verb:'rest', front:.55, content:true},            // 情绪森林招牌：烤火 → 情绪记录（产品占位）
+ umbrella:   {verb:'rest', front:.32, under:.16, content:true}, // 正念海岛招牌：伞下坐 → 呼吸练习（产品占位）
+
+ // —— 拨弄 ——
+ mushroom:   {verb:'poke', r:.3,  react:'bounce', me:'boing'},
+ // 情绪森林：先把树都登记上，walk.js 里只留 6 棵（有亮晶晶的就是），点了树一晃 → 情绪卡（content.js 的 'forest:情绪树#n'）
+ 'forest:pine':      {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#9fe07a', emo:true},
+ 'forest:roundTree': {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#9fe07a', emo:true},
+ cactus:     {verb:'poke', r:.34, react:'wiggle', me:'startle'},
+ palm:       {verb:'poke', r:.36, react:'wiggle'},
+ windmill:   {verb:'poke', r:.75, react:'wiggle'},
+ fountain:   {verb:'poke', r:.9,  react:'puff', color:'#9fe6ff'},
+ flowerBed:  {verb:'poke', r:.42, react:'puff', color:'#ff9ad0'},
+
+ // —— 采集（只是好玩 + 探索分，不进背包、不存档）——
+ tomatoPlant:{verb:'collect', r:.42, cd:25, pop:'#e8392c'},
+ waterTower: {verb:'collect', r:.6,  cd:8,  pop:'#4cc9f0'},
+ chest:      {verb:'collect', once:true, score:5, pop:'#f4f0ff', react:'bounce'},
+ 'island:chest':{verb:'collect', once:true, score:5, pop:'#f4f0ff', react:'bounce', content:true}, // 海岛宝箱：打开后弹奖励卡（暂停豆）
+ 'island:palm':{verb:'collect', r:.42, cd:30, pop:'#a8743f', react:'wiggle'}, // 海岛的棕榈：摇椰子
+
+ // —— 内容（不做室内：进门 = 看视频 / 拿纸条 / 打开产品卡）——
+ house:      {verb:'content'},
+ tent:       {verb:'content'},
+ saloon:     {verb:'content'},
+ greenhouse: {verb:'content'},
+ barn:       {verb:'content'},
+ mascot:     {verb:'content', front:.45},                       // 番茄平原招牌：番茄吉祥物 → 番茄钟（产品占位）
+ cafe:       {verb:'content'},                                  // 生活锚点城招牌：咖啡店 → 习惯打卡（产品占位）
+ supermarket:{verb:'content'},
+ church:     {verb:'content'},
+ oldHall:    {verb:'content'},
+ iceCream:   {verb:'content', front:.35},
+ tiki:       {verb:'content'},
+
+ // —— 叫船（码头的牌子：附近水里浮上来一只小船）——
+ boatSign:   {verb:'call', front:.3},
+
+ // —— 番茄平原 ——
+ sheep:      {verb:'content', r:.65},                           // 羊：咩咩叫 → 喂番茄 / 骑上去（坐骑）
+ magazine:   {verb:'content', front:.3},                        // 站台上的《番茄列车手册》
+ noticeBoard:{verb:'content', front:.35},                       // 隧道口告示牌
+ fishingSpot:{verb:'content', front:.3},                        // 池塘钓鱼点 → 钓鱼小游戏
+
+ // —— 观景 ——
+ flag:       {verb:'vista', r:.75, score:3, content:true},      // 发展峡谷招牌：登顶 → 目标卡（产品占位）
+ lighthouse: {verb:'vista', score:3},
+
+ // —— 会转的道具：只声明挡路（不然「动过的不算障碍」会让人从中间穿过去）——
+ carousel:   {block:.42}
+};

@@ -1,0 +1,2 @@
+/* 正式风格参数：由风格调试台 tools/style/lab.html 「设为正式风格」写入。手改也行，缺的项用 style.js 里的默认值 */
+window.STYLE_PARAMS={"grad":[135,135,255],"olT":0.008,"olC":"#4b4a48","gridLine":0.08,"dirtShade":0.8,"sat":0.66,"satMax":0.58,"bright":0.86,"lift":0.03,"warm":-0.2,"stepH":10,"stepS":0.08,"stepL":0.05,"pal":"","palK":0,"sub":{},"palEdit":{},"palMode":"near","palInv":false,"hemiI":0.86,"hemiMix":0.5,"skyWhite":0.2,"shadowTint":"#7a6aa0","shadowK":0,"sunI":0.7,"sunC":"#fff4e2","sunK":0.6,"sunAz":0,"shadows":true};

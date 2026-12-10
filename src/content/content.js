@@ -1,0 +1,111 @@
+/* 内容表：建筑和招牌交互打开什么（视频 / 纸条 / 产品卡）。全部是占位，往这里填真东西就行。
+   ─────────────────────────────────────────────
+   items：一条内容。type 三种：
+     note    纸条    title 标题 · text 正文（可换行）· hint 任务提示（带图钉那一行）
+     video   视频    title · src 视频路径（放 assets/content/ 下，mp4）· poster 封面图（可省）· text 视频下的说明
+                     src 填了但文件不存在，会显示「视频占位」
+     product 产品卡  title · text · widget：'timer' 番茄钟 / 'breath' 呼吸圈 / 不填就是一个按钮（action 按钮字）
+     产品卡可加 diary：{btn 按钮字 · title · list 过往条目}，卡上多一个「翻看」入口，点开是列表（篝火情绪日记在用）
+   所有条目加 placeholder:true 会在卡片角上显示「占位」小标，真内容换上后删掉这一项。
+
+   place：交互点 → 内容。键有三种写法，越具体越优先：
+     '地块:道具#序号'（只这一个）> '地块:道具'（这块地的这种道具都用）> '道具'（所有地块）
+   交互点的编号打开 walk.html?b=地块&debug=1 后在控制台的表里能看到。
+   地块 id：forest 情绪森林 · desert 发展峡谷 · plains 番茄平原 · town 生活锚点城 · island 正念海岛
+*/
+window.CONTENT={
+ items:{
+  // —— 招牌交互：每块地一个，挂产品功能（占位）——
+  'product-mood':    {type:'product',placeholder:true,title:'篝火边 · 情绪记录',text:'火光暖暖的。记录一下现在的心情？\n（这里接产品的情绪日记功能）',action:'记下来',
+                     diary:{btn:'翻看过往日记',title:'我的情绪日记',list:[ // 过往日记（模拟数据）：mood 心情词 · col 颜色 · date 日期 · text 内容
+                       {date:'12月8日 周一',mood:'晴',col:'#ffc94a',text:'番茄钟连做了 4 个，晚上奖励自己一杯热可可。'},
+                       {date:'12月6日 周六',mood:'多云',col:'#b9c3d6',text:'有点累，但出门晒了会儿太阳，好一些。'},
+                       {date:'12月5日 周五',mood:'小雨',col:'#7fb2e5',text:'计划被打乱了，有点烦。先记下来，明天再说。'},
+                       {date:'12月3日 周三',mood:'彩虹',col:'#ff9ad0',text:'和朋友聊到很晚，被好好地听见了。'},
+                       {date:'12月1日 周一',mood:'晴',col:'#ffc94a',text:'新的一个月，给自己定了三个小目标。'}]}},
+  'product-goal':    {type:'product',placeholder:true,title:'峰顶 · 成就展示',text:'爬上来了！！\n（这里接产品的成就展示）',action:'插旗'},
+  'product-pomodoro':{type:'product',placeholder:true,title:'番茄吉祥物 · 番茄钟',text:'种一颗番茄：专心 25 分钟。',widget:'timer'},
+  'product-habit':   {type:'product',placeholder:true,title:'咖啡店 · 习惯打卡',text:'今天的小习惯完成了吗？\n（这里接产品的习惯打卡功能）',action:'打卡'},
+  'product-breath':  {type:'product',placeholder:true,title:'沙滩伞下 · 迷你正念',text:'跟着圆圈，圈变大吸气，变小呼气。',widget:'breath'},
+
+  // —— 情绪森林：情绪卡（藏在几棵树里，走过去点一下）——
+  // act＝走过去做了什么（用文字演出来）；energy 能量高低、pleasant 愉不愉快，都是 -1 到 1，决定卡上四象限小图里点的位置
+  'emo-joy':    {type:'emotion',act:'你踮起脚，摇了摇树枝……\n一张卡片晃晃悠悠飘了下来。',name:'开心',en:'Joy',energy:.65,pleasant:.75,body:'嘴角自己往上跑，脚步变轻快。',means:'有件对你重要的事，正在顺利进行。',try:'把这一刻记下来，难过的时候翻出来看看。'},
+  'emo-anxious':{type:'emotion',act:'你敲了敲树干：咚、咚咚。\n树洞里探出一张卡片，抖个不停。',name:'焦虑',en:'Anxiety',energy:.7,pleasant:-.55,body:'心跳变快，肩膀不知不觉耸起来。',means:'你在乎接下来的事，想做好准备。',try:'先只做最小的那一步，做完再看下一步。'},
+  'emo-angry':  {type:'emotion',act:'你对着树大喊了一声——\n叶子哗啦啦往下掉，里面夹着一张卡片。',name:'生气',en:'Anger',energy:.85,pleasant:-.8,body:'脸发烫，拳头想握紧。',means:'有条你看重的边界被碰到了。',try:'先走开十分钟，等身体降温再开口。'},
+  'emo-sad':    {type:'emotion',act:'你靠着树坐了一会儿。\n一片叶子落在你头上，背面写着字。',name:'难过',en:'Sadness',energy:-.6,pleasant:-.65,body:'身体变沉，什么都不太想做。',means:'你失去了，或者没得到，一样在意的东西。',try:'允许自己慢一点，找个人说说，或者就抱抱自己。'},
+  'emo-calm':   {type:'emotion',act:'你绕着树慢慢走了一圈。\n数到第七步，树根边多了一张卡片。',name:'平静',en:'Calm',energy:-.55,pleasant:.55,body:'呼吸又长又匀，肩膀松下来。',means:'此刻是安全的，不用急着去哪。',try:'多待一会儿，记住这种感觉在身体哪里。'},
+  'emo-content':{type:'emotion',act:'你抱了抱这棵树，暖暖的。\n树皮缝里塞着一张卡片。',name:'满足',en:'Contentment',energy:-.25,pleasant:.8,body:'心里鼓鼓的，像刚吃饱。',means:'你拥有的，正好是你需要的。',try:'说一句谢谢，给自己，也给身边的人。'},
+
+  // —— 生活锚点城长椅：坐下 → 发呆 / 看看报纸（报纸＝暂停实验室资讯信息流，模拟占位，点不开）——
+  'bench-town': {type:'choice',title:'长椅',text:'坐下来歇会儿。',options:[{label:'发呆'},{label:'看看报纸',go:'news-feed'}]},
+  'news-feed':  {type:'feed',placeholder:true,title:'暂停实验室日报',sub:'今日资讯',list:[
+    {img:'assets/content/news/n1.jpg',title:'为什么你比别人更容易累？',read:788,like:49},
+    {img:'assets/content/news/n2.jpg',title:'如何做到刷手机想停就停？',read:325,like:20},
+    {img:'assets/content/news/n3.jpg',title:'我的现实人生，怎样跟短剧一样爽？',read:1994,like:110},
+    {img:'assets/content/news/n4.jpg',title:'如何成为一个能扛事儿的人？',read:8232,like:146},
+    {img:'assets/content/news/n5.jpg',title:'一下班就瘫、一到周末就废，真不是因为懒！',read:258,like:11},
+    {img:'assets/content/news/n6.jpg',title:'怎么才能不那么着急啊？',read:498,like:36}]},
+
+  // —— 纸条：任务提示 / 游玩线索 ——
+  'note-cabin':      {type:'note',placeholder:true,title:'门缝里的纸条',text:'冯老师出门采蘑菇了。\n去森林里找找它吧。',hint:'去蘑菇多的地方看看'},
+  'note-saloon':     {type:'note',placeholder:true,title:'酒馆告示板',text:'悬赏：谁能爬上最高的那座台地？\n峰顶插着一面小绿旗。',hint:'沿台阶登上峡谷顶峰'},
+  'note-greenhouse': {type:'note',placeholder:true,title:'温室值班表',text:'今天的番茄熟了一大片，\n记得把红的摘下来。',hint:'去番茄田摘 5 颗番茄'},
+  'note-market':     {type:'note',placeholder:true,title:'超市小票',text:'牛奶 ×1\n面包 ×1\n一点点耐心 ×∞'},
+  'note-hall':       {type:'note',placeholder:true,title:'旧馆留言簿',text:'「慢慢来，比较快。」\n——某位路过的脑花',hint:'去喷泉边看看'},
+  'note-cafe2':      {type:'note',placeholder:true,title:'咖啡杯垫上的字',text:'生活锚点Live'},
+  'note-ice':        {type:'note',placeholder:true,title:'冰淇淋车 · 今日限定',text:'番茄味（真的有）\n海盐味\n冯老师定制'},
+  'note-island':     {type:'note',placeholder:true,title:'漂流瓶',text:'如果你读到这张纸条，\n说明你已经划船到了最远的小岛。',hint:'去码头附近找找宝箱'},
+
+  // —— 冯老师（森林蘑菇里的彩蛋猫）：type choice＝几个选项按钮，go 打开另一条内容 · do:'purr' 喂猫条呼噜 · do:'rua' rua 一下的小动作 ——
+  'cat-feng':        {type:'choice',title:'冯老师',text:'冯老师歪着头看你，尾巴竖得高高的。',options:[{label:'rua一下',do:'rua',go:'daily-feng'},{label:'喂猫条',do:'purr'}]},
+  // type daily＝日签卡：自动显示今天日期 · img 插图（不填显示占位）· text 金句 · from 落款
+  'daily-feng':      {type:'daily',placeholder:true,title:'今日日签',text:'慢一点也没关系，\n晒太阳也是正经事。',from:'—— 冯老师'},
+
+  // —— 海岛帆船：靠近时帆船停下、冒气泡，点了才弹 ——
+  'sail-surf':       {type:'choice',title:'帆船',text:'帆船慢慢停了下来，海浪一下一下拍着船身。',options:[{label:'做一个渴求冲浪',go:'surf-audio'}]},
+  'surf-audio':      {type:'product',placeholder:true,title:'渴求冲浪',text:'（接渴求冲浪音频）',action:'好的'},
+
+  // —— 海岛宝箱：奖励（type card＝蓝黄卡片）——
+  'reward-beans':    {type:'card',placeholder:true,title:'获得奖励',big:'暂停豆 ×100'}, // big＝居中大字
+
+  // —— 生活锚点城健身房门口的冯老师 · 选项 say：选完关卡片，冯老师说这句 ——
+  // （备用写法：need:'道具' + else:'另一条'＝手里有这样东西才弹这条；give:'道具'＝打开时拿到。现在没在用）
+  'cat-gym':         {type:'choice',title:'冯老师',text:'喵嗷，欢迎来生活锚点城，你想在一天中建立哪些锚点？',
+                      options:[{label:'早安正念体验',say:'喵嗷～'},{label:'午安正念体验',say:'喵嗷～'},{label:'晚安正念体验',say:'喵嗷～'}]},
+
+  // —— 番茄平原 ——
+  // type book＝分页手册：pages 每页 h 小标题 / text 正文 · done 结束按钮字 · then 读完再弹哪一条
+  'manual':          {type:'book',placeholder:true,title:'《番茄列车手册》',done:'已阅',then:'manual-got',pages:[
+                       {h:'欢迎乘坐番茄列车',text:'（占位）番茄列车是番茄平原的小火车，\n每天绕着田野、山洞和悬崖跑一圈。'},
+                       {h:'乘车须知',text:'（占位）1. 在站台黄线后候车\n2. 列车进站停稳后再上车\n3. 进山洞时请把脑袋缩一缩'},
+                       {h:'沿途风景',text:'（占位）番茄田 → 东山隧道 → 崖壁栈道 → 西山隧道 → 回到车站'},
+                       {h:'车票',text:'（占位）车票在大番茄那里领。\n专心种完一颗番茄，就能换一张票。'}]},
+  'manual-got':      {type:'card',title:'获得「番茄列车手册」',text:'快去大番茄那里乘车吧！'},
+  'tunnel-notice':   {type:'note',title:'告示牌',text:'交出 1000 个番茄，\n进入隧道。'},
+  // 羊：选项 do＝动作 · feedSheep 喂番茄 · rideSheep 骑上去
+  'sheep-choice':    {type:'choice',title:'小羊',text:'咩～咩～',options:[{label:'喂它吃番茄',do:'feedSheep'},{label:'骑上去！',do:'rideSheep'}]},
+  // type fishing＝钓鱼小游戏 · fish 能钓到什么（n 名字 · c 颜色）
+  'fishing':         {type:'fishing',title:'池塘钓鱼',text:'抛竿，等浮漂往下一沉，看准绿色那段收竿。',
+                      fish:[{n:'小鲫鱼',c:'#9fb4c8'},{n:'番茄鱼',c:'#e8392c'},{n:'金鱼',c:'#ffb347'},{n:'胖头鱼',c:'#8a9a7a'},{n:'一只旧靴子',c:'#6b4428'}]},
+
+  // —— 视频（src 先留空 / 指到还不存在的文件，会显示占位）——
+  'video-tent':      {type:'video',placeholder:true,title:'帐篷里的小放映',src:'assets/content/tent.mp4',text:'占位：这里放一段情绪营短片'},
+  'video-saloon':    {type:'video',placeholder:true,title:'酒馆放映会',src:'assets/content/saloon.mp4'},
+  'video-barn':      {type:'video',placeholder:true,title:'谷仓里的老电视',src:'assets/content/barn.mp4'},
+  'video-church':    {type:'video',placeholder:true,title:'钟楼放映',src:'assets/content/church.mp4'},
+  'video-tiki':      {type:'video',placeholder:true,title:'椰子小屋的电视',src:'assets/content/tiki.mp4'}
+ },
+ place:{
+  'forest:campfire':'product-mood',  'forest:house':'note-cabin',   'forest:tent':'video-tent',
+  'desert:flag':'product-goal',      'desert:saloon#0':'note-saloon','desert:saloon#1':'video-saloon',
+  'plains:mascot':'product-pomodoro','plains:greenhouse':'note-greenhouse','plains:barn':'video-barn',
+  'town:cafe#0':'product-habit',     'town:cafe#1':'note-cafe2',    'town:supermarket':'note-market',
+  'town:church':'video-church',      'town:oldHall':'note-hall',    'town:iceCream':'note-ice',
+  'forest:冯老师':'cat-feng','town:bench':'bench-town',
+  'forest:情绪树#0':'emo-joy','forest:情绪树#1':'emo-anxious','forest:情绪树#2':'emo-angry','forest:情绪树#3':'emo-sad','forest:情绪树#4':'emo-calm','forest:情绪树#5':'emo-content',
+  'island:sailboat':'sail-surf','island:chest':'reward-beans','town:冯老师':'cat-gym',
+  'plains:magazine':'manual','plains:noticeBoard':'tunnel-notice','sheep':'sheep-choice','plains:fishingSpot':'fishing',
+  'island:umbrella':'product-breath','island:house':'note-island',  'island:tiki':'video-tiki'
+ }
+};

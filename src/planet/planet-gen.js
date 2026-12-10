@@ -1,0 +1,212 @@
+/* 小星球生成：五个地块在球面上自然衔接
+   - 分区：球面上 5 个中心点 + 噪声扭曲 → 边界是弯曲的自然形状，不是直线拼贴
+   - 交界：t=0 在边界、t=1 在腹地；高度/颜色/道具密度都按 t 渐变
+   - 特殊衔接：森林↔峡谷隆起山脉；任何地块挨海自然形成沙滩海岸；河流穿过森林/平原/城市入海
+   - 高度量化成台阶，侧壁用泥土色，呼应浮空地块的体素切面
+   - 道具全部 InstancedMesh（一种道具 = 1 次绘制），地标复用地块里的同款模型缩小 */
+const PL=(()=>{
+const RAD=4,LV=.045;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),lerp=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*(3-2*t);
+const ss=(a,b,x)=>sm(clamp((x-a)/(b-a),0,1));
+
+/* ---------- 噪声 ---------- */
+const perm=new Uint8Array(512);{const r=rng(2024),a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)perm[i]=a[i&255]}
+function vn(x,y,z){const X=Math.floor(x),Yy=Math.floor(y),Z=Math.floor(z),u=sm(x-X),v=sm(y-Yy),w=sm(z-Z);
+ const h=(i,j,k)=>perm[(perm[(perm[(X+i)&255]+Yy+j)&255]+Z+k)&255]/127.5-1;
+ return lerp(lerp(lerp(h(0,0,0),h(1,0,0),u),lerp(h(0,1,0),h(1,1,0),u),v),lerp(lerp(h(0,0,1),h(1,0,1),u),lerp(h(0,1,1),h(1,1,1),u),v),w)}
+function fbm(x,y,z,o=3){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*vn(x*f,y*f,z*f);a*=.5;f*=2.03}return s}
+const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
+
+/* ---------- 分区（顺序与 BIOMES 一致） ---------- */
+const REG=[
+ {id:'forest',c:[-.95,.32,.3],w:.06},
+ {id:'desert',c:[-.42,.66,-.68],w:0},
+ {id:'plains',c:[.05,.2,1],w:-.07},
+ {id:'town',c:[.96,.3,.12],w:.03},
+ {id:'island',c:[.32,-.62,-.72],w:.2}
+];
+REG.forEach(r=>r.v=new THREE.Vector3(...r.c).normalize());
+const I={};REG.forEach((r,i)=>I[r.id]=i);
+const BW=.24,HERO=.24;
+
+function baseH(i,x,y,z,inner,ha){
+ const n=fbm(x*4,y*4,z*4);
+ switch(REG[i].id){
+  case'forest':return ha<HERO?.135:.12+.11*(n*.5+.5);
+  case'desert':{if(ha<HERO)return .135;const m=fbm(x*3+5,y*3,z*3);return .12+(m>.06?.18:0)+(m>.26?.14:0)}
+  case'plains':return .09+.02*n;
+  case'town':return .1;
+  case'island':{if(ha<HERO*.9)return .09;if(ha<HERO*1.35)return lerp(.09,-.05,(ha-HERO*.9)/(HERO*.45));
+   const m=fbm(x*3.6+9,y*3.6,z*3.6);const floor=-.05-.2*inner+.04*n;return m>.3?Math.max(floor,.03+(m-.3)*.7):floor}
+ }}
+
+/* 球面任一方向的全部信息 */
+function field(x,y,z){
+ const wx=x+.32*fbm(x*1.7+11,y*1.7,z*1.7),wy=y+.32*fbm(x*1.7,y*1.7+23,z*1.7),wz=z+.32*fbm(x*1.7,y*1.7,z*1.7+37);
+ const l=Math.hypot(wx,wy,wz),qx=wx/l,qy=wy/l,qz=wz/l;
+ let a1=9,a2=9,i1=0,i2=0;
+ for(let i=0;i<5;i++){const v=REG[i].v,a=Math.acos(clamp(qx*v.x+qy*v.y+qz*v.z,-1,1))-REG[i].w;if(a<a1){a2=a1;i2=i1;a1=a;i1=i}else if(a<a2){a2=a;i2=i}}
+ const t=Math.min(1,(a2-a1)/BW);
+ const ha=i=>Math.acos(clamp(x*REG[i].v.x+y*REG[i].v.y+z*REG[i].v.z,-1,1));
+ const ha1=ha(i1);
+ let h=lerp(baseH(i2,x,y,z,0,ha(i2)),baseH(i1,x,y,z,t,ha1),.5+.5*sm(t));
+ let mtn=0;
+ // 森林↔峡谷：交界隆起山脉
+ if((i1===I.forest&&i2===I.desert)||(i1===I.desert&&i2===I.forest)){mtn=(1-t)**1.5*(.7+.6*(fbm(x*6,y*6,z*6)*.5+.5));h+=.36*mtn}
+ // 平原↔城市：一点点缓坡，城市坐在台地上
+ // 河流：森林、平原、城市里蜿蜒，低于海面就自然露出水
+ let river=false;
+ if(h>0&&mtn<.25&&ha1>HERO+.06&&(i1===I.forest||i1===I.plains||i1===I.town)){
+  const rv=Math.abs(fbm(x*1.5+3,y*1.5+1,z*1.5+7,2));if(rv<.014){h=-.03;river=true}}
+ // 量化成台阶
+ h=h>0?Math.ceil(h/LV)*LV:Math.floor(h/.05)*.05;
+ return{i1,i2,t,h,mtn,river,ha1}}
+
+/* ---------- 配色 ---------- */
+const C=s=>new THREE.Color(s);
+const PAL={
+ forest:{top:['#5cb94c','#4ea843','#67c257','#4a9f43'].map(C),side:C('#7a5236')},
+ desert:{top:['#f4cf7c','#efc46c'].map(C),mesa:['#f0a46c','#e8925f'].map(C),side:C('#c4613c')},
+ plains:{patch:['#8fd04f','#7fc64a','#9ad655','#8fd04f','#e6cf5c','#7fc64a','#9ad655','#8fd04f','#c98f55','#7fc64a','#8fd04f','#e4613f'].map(C),side:C('#9c6b42')},
+ town:{top:['#e4d2b4','#dcc8a8'].map(C),road:C('#8f8a9e'),side:C('#b59a80')},
+ island:{grass:C('#86d46a'),side:C('#c9a46a')}
+};
+const SAND=C('#f3e2a6'),ROCK=[C('#a7937f'),C('#93806e')],SNOW=C('#ffffff'),
+ SHALLOW=C('#a6ecd8'),MID=C('#5cc6d8'),DEEP=C('#2f8fb8'),RIVERBED=C('#7fd7e6');
+function topColor(rr,f,x,y,z,hs){
+ const h=f.h,id=REG[rr].id;
+ if(h<=0){if(f.river)return RIVERBED;return h>-.06?SHALLOW:h>-.16?MID:DEEP}
+ if(f.mtn>.15&&h>.38)return h>.5?SNOW:ROCK[hs<.5?0:1];
+ if(h<=LV+.001)return SAND;
+ const P=PAL[id];
+ if(id==='forest')return P.top[Math.floor(hs*4)];
+ if(id==='desert')return h>.2?P.mesa[Math.round(h/LV)%2]:P.top[hs<.5?0:1];
+ if(id==='plains'){const k=Math.floor(hash(Math.floor(x*13),Math.floor(y*13),Math.floor(z*13))*12);return P.patch[k]}
+ if(id==='town'){const g=Math.min(Math.abs(Math.sin(x*PI*6)),Math.abs(Math.sin(y*PI*6)),Math.abs(Math.sin(z*PI*6)));return f.t>.15&&g<.07?P.road:P.top[hs<.5?0:1]}
+ return P.grass}
+function sideColor(rr,f){if(f.h<=0)return MID.clone().multiplyScalar(.8);if(f.mtn>.15&&f.h>.3)return ROCK[1].clone().multiplyScalar(.85);if(f.h<=LV+.001)return PAL.island.side;return PAL[REG[rr].id].side}
+
+/* ---------- 三渲二材质 ---------- */
+function outMat(t,cy=0){return new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{t:{value:t},c:{value:C('#2a1b33')}},
+ vertexShader:`uniform float t;void main(){mat4 m=modelMatrix;
+#ifdef USE_INSTANCING
+ m=m*instanceMatrix;
+#endif
+ vec3 d=normalize(position-vec3(0.,${cy.toFixed(3)},0.)+vec3(1e-4,2e-4,1e-4));vec4 w=m*vec4(position,1.);w.xyz+=normalize(mat3(m)*d)*t;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}`})}
+const OUT_LM=outMat(.02);
+
+/* ---------- 构建 ---------- */
+function build(){
+ const root=new THREE.Group(),anims=[];
+ const U={uSel:{value:-1},uTime:{value:0}};
+
+ /* 地形 */
+ const geo=new THREE.IcosahedronGeometry(RAD,44);
+ const pos=geo.attributes.position,cache=new Map(),v=new THREE.Vector3();
+ for(let k=0;k<pos.count;k++){v.fromBufferAttribute(pos,k).normalize();
+  const key=Math.round(v.x*1e4)+','+Math.round(v.y*1e4)+','+Math.round(v.z*1e4);
+  let h=cache.get(key);if(h===undefined){h=field(v.x,v.y,v.z).h;cache.set(key,h)}
+  v.multiplyScalar(RAD+h);pos.setXYZ(k,v.x,v.y,v.z)}
+ const fc=pos.count/3,col=new Float32Array(pos.count*3),reg=new Float32Array(pos.count),faceReg=new Int8Array(fc);
+ const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3(),m=new THREE.Vector3();
+ for(let f=0;f<fc;f++){a.fromBufferAttribute(pos,f*3);b.fromBufferAttribute(pos,f*3+1);c.fromBufferAttribute(pos,f*3+2);
+  m.copy(a).add(b).add(c).normalize();
+  n.copy(c).sub(b).cross(a.clone().sub(b)).normalize();
+  const fd=field(m.x,m.y,m.z),hs=hash(m.x*91,m.y*91,m.z*91);
+  // 交界处颜色按概率在两边之间斑驳过渡
+  const rr=hash(m.x*53+1,m.y*53,m.z*53)<.5+.5*sm(fd.t)?fd.i1:fd.i2;
+  const steep=n.dot(m)<.8;
+  const cc=steep?sideColor(rr,fd):topColor(rr,fd,m.x,m.y,m.z,hs);
+  for(let q=0;q<3;q++){col.set([cc.r,cc.g,cc.b],(f*3+q)*3);reg[f*3+q]=fd.i1}
+  faceReg[f]=fd.i1}
+ geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('reg',new THREE.BufferAttribute(reg,1));
+ geo.computeVertexNormals();
+ const tmat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});tmat.flatShading=true;
+ tmat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float reg;varying float vReg;').replace('#include <begin_vertex>','#include <begin_vertex>\nvReg=reg;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSel,uTime;varying float vReg;')
+   .replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(uSel>-.5){if(abs(vReg-uSel)<.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.96,.8),.14+.08*sin(uTime*3.5));else gl_FragColor.rgb*=.72;}')};
+ const terrain=new THREE.Mesh(geo,tmat);root.add(terrain);
+ terrain.add(new THREE.Mesh(geo,outMat(.035)));
+
+ /* 海面 */
+ const water=new THREE.Mesh(new THREE.IcosahedronGeometry(RAD+.004,20),new THREE.MeshToonMaterial({color:'#3fc4ec',gradientMap:GRAD,transparent:true,opacity:.62,depthWrite:false}));
+ water.material.flatShading=true;water.renderOrder=2;root.add(water);
+ anims.push(t=>water.scale.setScalar(1+Math.sin(t*1.4)*.0015));
+
+ /* 大气光晕 */
+ const atm=new THREE.Mesh(new THREE.SphereGeometry(RAD*1.1,48,32),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
+  fragmentShader:`varying vec3 vN,vV;void main(){float f=pow(1.-max(dot(vN,vV),0.),3.);gl_FragColor=vec4(vec3(.55,.8,1.)*f*.75,1.);}`}));
+ root.add(atm);
+
+ /* 道具（全部实例化） */
+ const Q=new THREE.Quaternion(),Qy=new THREE.Quaternion(),M=new THREE.Matrix4(),S3=new THREE.Vector3(),P3=new THREE.Vector3();
+ const kit={};
+ function vgeo(parts){const gs=parts.map(([g,cl,tx,ty,tz,sx,sy,sz,rz])=>{g=g.index?g.toNonIndexed():g;if(sx)g.scale(sx,sy,sz);if(rz)g.rotateZ(rz);g.translate(tx||0,ty||0,tz||0);paint(g,cl);return g});return THREE.BufferGeometryUtils.mergeBufferGeometries(gs)}
+ function kind(name,geo,cy,olT=.011){kit[name]={geo,cy,olT,list:[]}}
+ kind('pine',vgeo([[G.cyl(.012,.016,.05,5),'#7a4a2a',0,.025],[G.cone(.07,.1,6),'#3a944c',0,.09],[G.cone(.052,.08,6),'#47a752',0,.14],[G.cone(.034,.06,6),'#58ba5a',0,.18]]),.1);
+ kind('tree',vgeo([[G.cyl(.012,.016,.07,5),'#7a4a2a',0,.035],[G.ico(.06,0),'#6cc35a',0,.11]]),.09);
+ kind('cactus',vgeo([[G.cyl(.018,.02,.12,6),'#4cbb5a',0,.06],[G.cyl(.011,.011,.05,5),'#4cbb5a',.03,.08],[G.cyl(.011,.011,.04,5),'#4cbb5a',-.028,.065]]),.06);
+ kind('rock',vgeo([[G.dod(.04),'#c98a5a',0,.015,0,1,.7,1]]),.015);
+ kind('palm',vgeo([[G.cyl(.01,.014,.14,5),'#a8743f',0,.07,0,0,0,0,.15],[G.cone(.09,.035,6),'#46b85a',.012,.15]]),.09);
+ kind('bld',vgeo([[G.box(1,1,1),'#ffffff',0,.5],[G.box(.75,.12,.75),'#d8cfc2',0,1.06]]),.5,.009);
+ const place=(name,d,h,s,ry,col,sv)=>{Q.setFromUnitVectors(Y,d);Qy.setFromAxisAngle(Y,ry);Q.multiply(Qy);P3.copy(d).multiplyScalar(RAD+h-.004);S3.set(...(sv||[s,s,s])).multiplyScalar(1.8);kit[name].list.push([M.compose(P3,Q,S3).clone(),col])};
+ const rp=rng(77),N=4200,ga=PI*(3-Math.sqrt(5)),d=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
+ const flat=(d,h)=>{e1.set(-d.z,0,d.x);if(e1.lengthSq()<1e-6)e1.set(1,0,0);e1.normalize();e2.copy(d).cross(e1);
+  for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=d.x+(e1.x*p+e2.x*q)*.012,y=d.y+(e1.y*p+e2.y*q)*.012,z=d.z+(e1.z*p+e2.z*q)*.012,l=Math.hypot(x,y,z);if(field(x/l,y/l,z/l).h!==h)return false}return true};
+ const BLD=['#fff1dc','#ff9f6b','#ffcf6b','#7cc4e8','#f07a6a','#a8d86a','#e8a0c8','#fff1dc','#c9b8f0'].map(C);
+ for(let k=0;k<N;k++){const yy=1-2*(k+.5)/N,r=Math.sqrt(1-yy*yy),th=ga*k;d.set(Math.cos(th)*r,yy,Math.sin(th)*r);
+  d.x+=(rp()-.5)*.01;d.z+=(rp()-.5)*.01;d.normalize();
+  const f=field(d.x,d.y,d.z),id=REG[f.i1].id,x=rp(),ry=rp()*6.3,dens=sm(f.t);
+  if(f.h<=0||f.ha1<HERO+.025)continue;
+  if(!flat(d,f.h))continue;
+  const beach=f.h<=LV+.001;
+  if(beach){if(x<.12&&(id==='island'||id==='plains'))place('palm',d,f.h,.9+rp()*.4,ry);continue}
+  if(f.mtn>.15&&f.h>.38){if(x<.04)place('rock',d,f.h,1.4,ry);continue}
+  switch(id){
+   case'forest':if(x<.5*(.35+.65*dens))place('pine',d,f.h,.8+rp()*.5,ry);else if(x<.62)place('tree',d,f.h,.8+rp()*.4,ry);break;
+   case'desert':if(f.h<.2){if(x<.05)place('cactus',d,f.h,.9+rp()*.5,ry);else if(x<.08)place('rock',d,f.h,.8+rp()*.6,ry)}else if(x<.03)place('rock',d,f.h,1,ry);break;
+   case'plains':if(x<.035)place('tree',d,f.h,.9+rp()*.3,ry);break;
+   case'town':{const g=Math.min(Math.abs(Math.sin(d.x*PI*6)),Math.abs(Math.sin(d.y*PI*6)),Math.abs(Math.sin(d.z*PI*6)));
+    if(g<.12)break;
+    if(x<.8*dens){const w=.07+rp()*.04,hh=.05+(.05+.2*f.t*f.t)*rp();place('bld',d,f.h,1,Math.round(ry/1.57)*1.57,BLD[(rp()*BLD.length)|0],[w,hh,w*(.8+rp()*.4)])}
+    else if(x<.86)place('tree',d,f.h,.7,ry);break}
+   case'island':if(x<.3)place('palm',d,f.h,.9+rp()*.4,ry);break;
+  }}
+ const VCI=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});VCI.flatShading=true;
+ let props=0;
+ for(const name in kit){const K=kit[name];if(!K.list.length)continue;
+  const im=new THREE.InstancedMesh(K.geo,name==='bld'?VCI.clone():VCI,K.list.length),io=new THREE.InstancedMesh(K.geo,outMat(K.olT,K.cy),K.list.length);
+  K.list.forEach(([mm,cl],q)=>{im.setMatrixAt(q,mm);io.setMatrixAt(q,mm);if(name==='bld')im.setColorAt(q,cl||BLD[0])});
+  root.add(im,io);props+=K.list.length}
+
+ /* 地标：复用地块里同一套模型，缩小立在各区中心 */
+ const anchors=[];
+ const LM={
+  forest:[.58,()=>{house(0,0,0,.6,'#b97a4b','#d6553f');roundTree(1.05,0,-.35,1.7,'#4fae47');pine(-.9,0,.45,1.4);pine(-.55,0,-.85,1.15);pine(.3,0,1,1);tent(.9,0,.85,-.4)},2.3],
+  desert:[.58,()=>{saloon(0,0,0,.5);waterTower(1.1,0,-.5);cactus(-.9,0,.6,1.3);cactus(.5,0,1,1)},2.6],
+  plains:[.62,()=>{windmill(-.75,0,-.1,.5);mascot(.75,0,.35);hay(.1,0,1,.4);hay(-.2,0,1.2,1.2)},2.4],
+  town:[.34,()=>{ferris(0,0,0);church(-2.3,0,1.2,-PI/2)},6.2],
+  island:[.62,()=>{lighthouse(0,0,0);palm(.75,0,.45,1);palm(-.7,0,-.3,.9);umbrella(.4,0,-.8,'#ff6b8b')},2.5]
+ };
+ REG.forEach((r,i)=>{const[s,fn,top]=LM[r.id],f=field(r.v.x,r.v.y,r.v.z);
+  const g=new THREE.Group();g.position.copy(r.v).multiplyScalar(RAD+f.h);g.quaternion.setFromUnitVectors(Y,r.v);root.add(g);
+  const inner=new THREE.Group();inner.scale.setScalar(s);inner.rotation.y=.6;g.add(inner);
+  CUR=inner;A=anims;R=rng(500+i);fn();
+  g.traverse(o=>{if(o.material===OUT)o.material=OUT_LM;o.castShadow=false;o.receiveShadow=false});
+  const an=new THREE.Object3D();an.position.set(0,top*s+.12,0);g.add(an);anchors.push(an);
+  if(f.i1!==i)console.warn('地标不在自己的区里',r.id)});
+
+ /* 绕星球飘的云 */
+ const cm=tm('#ffffff');
+ for(let k=0;k<7;k++){const piv=new THREE.Group(),ax=new THREE.Vector3(rp()-.5,1.5,rp()-.5).normalize();root.add(piv);
+  const cl=new THREE.Group();cl.position.set(0,0,RAD*1.28+rp()*.25);piv.add(cl);
+  [[0,0,0,.16],[.15,.02,0,.12],[-.14,-.01,.02,.11],[.05,.08,0,.11]].forEach(([x,y,z,s])=>{const mm=new THREE.Mesh(G.ico(s,1),cm);mm.position.set(x,y,z);mm.add(new THREE.Mesh(mm.geometry,OUT_LM));cl.add(mm)});
+  piv.quaternion.setFromUnitVectors(Y,ax);const ph=rp()*6.3,sp=.05+rp()*.05;
+  anims.push(t=>{piv.rotation.set(0,0,0);piv.quaternion.setFromUnitVectors(Y,ax);piv.rotateY(ph+t*sp)})}
+
+ return{root,terrain,faceReg,pick:h=>faceReg[h.faceIndex],anims,anchors,U,REG,props}}
+
+return{build,REG,R:RAD,field}})();

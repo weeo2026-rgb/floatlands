@@ -1,0 +1,50 @@
+/* VOICE: 欢快、闪亮、有分量感的游戏选关界面
+   IDEA: 卡通策略游戏里的“选择你的领地”屏幕
+   PICTURE: 五块三渲二描边风格、可旋转的浮空地块，每块自带天空
+   COLOUR and TYPE: 夜空靛蓝底，每张卡用自己地块的天空色，金色强调；ZCOOL KuaiLe + Lilita One + Noto Sans SC
+   LAYOUT: 顶部标题条，地块卡片 2+3 网格，窄屏单列 */
+:root{color-scheme:dark;--bg:#151937;--bg2:#221b47;--ink:#f7f3ff;--mute:#bdb6e4;--gold:#ffd166;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 15% -10%,#3a2f7a 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#1f4a7a 0,transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2));color:var(--ink);font:16px/1.55 "Noto Sans SC",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{max-width:1320px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 18px;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.top h1{margin:0;font:400 clamp(34px,5vw,52px)/1.05 "ZCOOL KuaiLe","Noto Sans SC",sans-serif;letter-spacing:.02em;text-shadow:0 4px 0 #0b0d26,0 10px 30px rgba(0,0,0,.35)}
+.top h1 span{font-family:"Lilita One",sans-serif;color:var(--gold);font-size:.55em;display:block;letter-spacing:.04em;margin-bottom:6px;text-shadow:0 3px 0 #5a3a00}
+.top p{margin:10px 0 0;color:var(--mute);max-width:56ch}
+.gbtn{display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 20px;border-radius:14px;border:0;cursor:pointer;background:linear-gradient(180deg,#ffe08a,#ffb93f);color:#4a2a00;font-weight:700;box-shadow:0 4px 0 #b06d00,0 10px 24px rgba(255,170,40,.25);transition:transform .12s}
+.gbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #b06d00}
+.gbtn:focus-visible,.tool:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.grid{max-width:1320px;margin:0 auto;padding:8px max(4vw,16px) 56px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:22px}
+.card{grid-column:span 2;border-radius:24px;overflow:hidden;background:#1d2150;border:3px solid var(--line);box-shadow:0 18px 40px rgba(5,6,25,.45),inset 0 1px 0 rgba(255,255,255,.08);transition:border-color .2s,transform .2s;display:flex;flex-direction:column}
+.card:nth-child(4){grid-column:2/span 2}.card:nth-child(5){grid-column:4/span 2}
+.card:hover{border-color:color-mix(in srgb,var(--acc) 70%,transparent)}
+.card.big{grid-column:1/-1}
+.stage{position:relative;height:430px;background:linear-gradient(180deg,var(--s1),var(--s2));cursor:grab;touch-action:none}
+.card.big .stage{height:min(78vh,820px)}
+.stage:active{cursor:grabbing}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(10,10,40,.28))}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:rgba(30,30,60,.6);font-weight:700}
+.hud{position:absolute;left:16px;top:14px;right:150px;z-index:2;pointer-events:none}
+.hud b{display:block;font:400 30px/1.05 "ZCOOL KuaiLe",sans-serif;color:#fff;text-shadow:0 3px 0 var(--dk),0 0 18px rgba(0,0,0,.25)}
+.hud i{font:400 16px/1.2 "Lilita One",sans-serif;font-style:normal;color:#fff;opacity:.95;letter-spacing:.04em;text-shadow:0 2px 0 var(--dk)}
+.tools{position:absolute;right:12px;top:12px;z-index:3;display:flex;gap:8px}
+.tool{width:44px;height:44px;border-radius:13px;border:2px solid rgba(255,255,255,.7);background:rgba(25,22,60,.55);backdrop-filter:blur(6px);display:grid;place-items:center;cursor:pointer;transition:background .15s,transform .1s}
+.tool:hover{background:rgba(25,22,60,.8)}
+.tool:active{transform:scale(.94)}
+.tool[aria-pressed=true]{background:var(--gold);color:#4a2a00;border-color:#fff}
+.hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:2;pointer-events:none;padding:6px 14px;border-radius:99px;background:rgba(20,18,50,.55);color:#fff;font-size:13px;white-space:nowrap;transition:opacity .5s}
+.hint.off{opacity:0}
+.info{padding:14px 18px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;justify-content:space-between;border-top:3px solid var(--line);background:linear-gradient(180deg,#22265a,#1b1f4a);flex:1}
+.info p{margin:0;color:var(--mute);font-size:15px;flex:1 1 260px}
+.meta{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.res{display:flex;gap:6px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+.res li{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 6px;border-radius:99px;background:rgba(255,255,255,.08);font-size:13px;white-space:nowrap}
+.res li::before{content:"";width:12px;height:12px;transform:rotate(45deg);border-radius:3px;background:var(--c);box-shadow:inset 0 -2px 0 rgba(0,0,0,.25),0 0 0 2px rgba(0,0,0,.25)}
+.area{padding:3px 10px;border-radius:8px;background:var(--acc);color:#1a1440;font-weight:700;font-size:13px;white-space:nowrap}
+.stars{color:var(--gold);letter-spacing:2px;font-size:15px;white-space:nowrap}
+.stars s{color:rgba(255,255,255,.2);text-decoration:none}
+@media(max-width:1020px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.card,.card:nth-child(4),.card:nth-child(5){grid-column:span 1}.card:last-child,.card.big{grid-column:1/-1}.stage{height:400px}}
+@media(max-width:640px){.grid{grid-template-columns:minmax(0,1fr);gap:18px}.card,.card:nth-child(4),.card:nth-child(5),.card:last-child{grid-column:1/-1}.stage{height:380px}.card.big .stage{height:70vh}.hud b{font-size:26px}}
+.foot{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 36px}

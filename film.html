@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Floatlands · 脑花巡游短片</title>
+<style>
+html,body{margin:0;height:100%;background:#111;overflow:hidden}
+#film{position:relative;width:1080px;height:1920px;transform-origin:0 0;overflow:hidden;background:#fff6e8}
+#film canvas{position:absolute;inset:0;width:1080px;height:1920px;display:block}
+#label{position:absolute;left:108px;top:192px;color:#fff;font-family:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC",sans-serif;opacity:0;
+ text-shadow:0 3px 0 rgba(42,27,51,.55),0 0 18px rgba(42,27,51,.25)}
+#label b{display:block;font-size:72px;font-weight:600;letter-spacing:4px;line-height:1.1}
+#label i{display:block;font-style:normal;font-size:30px;font-weight:500;letter-spacing:3px;opacity:.9;margin-top:6px}
+#safe{position:absolute;left:108px;top:192px;right:108px;bottom:192px;border:2px dashed rgba(255,0,80,.7);pointer-events:none;display:none}
+body.preview #safe.on{display:block}
+#bar{position:fixed;right:12px;bottom:12px;font:13px sans-serif;color:#ccc;display:none}
+body.preview #bar{display:block}
+#bar button{font:inherit;margin-left:6px}
+</style>
+</head>
+<body>
+<div id="grid" hidden></div>
+<div id="film">
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <canvas id="fx" width="1080" height="1920"></canvas>
+  <div id="label"><b></b><i></i></div>
+  <div id="safe"></div>
+</div>
+<div id="bar"><span id="tc">0.0s</span><button id="play">暂停</button><button id="sf">安全框</button></div>
+<script src="src/ui.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="src/core/core.js"></script>
+<script src="src/props/common.js"></script>
+<script src="src/props/structures.js"></script>
+<script src="src/props/bake.js"></script>
+<script src="src/props/farm.js"></script>
+<script src="src/props/train.js"></script>
+<script src="src/props/city.js"></script>
+<script src="src/props/city-living.js"></script>
+<script src="src/props/rail.js"></script>
+<script src="src/props/naohua-data.js"></script>
+<script src="src/props/naohua.js"></script>
+<script src="src/biomes/_registry.js"></script>
+<script src="src/biomes/forest.js"></script>
+<script src="src/biomes/desert.js"></script>
+<script src="src/biomes/plains.js"></script>
+<script src="src/biomes/town.js"></script>
+<script src="src/biomes/island.js"></script>
+<script src="src/film/film.js"></script>
+</body>
+</html>
