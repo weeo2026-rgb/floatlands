@@ -64,15 +64,18 @@ function camTo(dir,dist,dur,done,ef){const a=pcam.position.clone().normalize(),d
 /* ---------- 界面 ---------- */
 let mode='planet',sel=-1,flying=false;
 const B=id=>BIOMES.find(b=>b.id===id);
-planet.REG.forEach((r,i)=>{const b=B(r.id),el=document.createElement('button');el.className='lbl';el.style.setProperty('--acc',b.acc);
- el.innerHTML=`<i></i>${b.zh}`;el.onclick=e=>{e.stopPropagation();sel===i?enter(i):select(i)};labelsEl.appendChild(el);r.el=el});
+// 探索进度（src/profile.js）：去过哪几块、推荐下一站（没去过的里面按这个顺序挑）
+const XP=PROFILE.explore(),VIS={};for(const k in XP.seen){const id=k.split(':')[0];VIS[id]=(VIS[id]||0)+1}
+const ORDER=['forest','plains','town','island','desert'],REC=ORDER.find(id=>!VIS[id]),FIRST=!Object.keys(VIS).length;
+planet.REG.forEach((r,i)=>{const b=B(r.id),el=document.createElement('button');el.className='lbl'+(VIS[r.id]?' vis':'')+(r.id===REC?' rec':'');el.style.setProperty('--acc',b.acc);
+ el.innerHTML=`<i></i>${b.zh}${VIS[r.id]?'<em>✓</em>':r.id===REC?`<em>${FIRST?'第一站':'推荐'}</em>`:''}`;el.onclick=e=>{e.stopPropagation();sel===i?enter(i):select(i)};labelsEl.appendChild(el);r.el=el});
 function viewDir(i){const v=planet.REG[i].v;return v.clone().add(new THREE.Vector3(0,.42,0)).normalize()}
 function select(i){if(flying)return;sel=i;planet.U.uSel.value=i;pc.autoRotate=false;
  const b=B(planet.REG[i].id);
  sheet.style.setProperty('--acc',b.acc);sheet.style.setProperty('--s1',b.s1);
- $('#sh-zh').textContent=b.zh;$('#sh-en').textContent=b.en;$('#sh-tag').textContent=b.tag;
- $('#sh-res').innerHTML=b.res.map(r=>`<li style="--c:${r[1]}">${r[0]}</li>`).join('');
- $('#sh-meta').innerHTML=`<span>面积 ${b.area}</span><span class="stars">${'★'.repeat(b.d)}<s>${'★'.repeat(5-b.d)}</s></span>`;
+ $('#sh-zh').textContent=b.zh;$('#sh-en').textContent=b.en;$('#sh-tag').textContent=b.tag;if($('#sh-theme'))$('#sh-theme').textContent=b.theme; // 旧版/planet-3d.html 没有这些格子
+ if($('#sh-can'))$('#sh-can').innerHTML=b.can.map(c=>`<li style="--c:${b.acc}">${c}</li>`).join('');
+ const id=b.id;$('#sh-meta').innerHTML=VIS[id]?`<span class="ok">✓ 去过</span><span>在这里发现了 ${VIS[id]} 处好玩的地方</span>`:id===REC?`<span>还没去过 · ${FIRST?'推荐作为第一站':'推荐下一站'}</span>`:'<span>还没去过</span>';
  sheet.classList.add('on');document.body.classList.add('picked');
  planet.REG.forEach((r,k)=>r.el.classList.toggle('sel',k===i));
  flying=true;pc.enabled=false;const o0=sheetOff;
@@ -82,7 +85,7 @@ function deselect(){sel=-1;planet.U.uSel.value=-1;sheet.classList.remove('on');d
  const o0=sheetOff;tween(.5,e=>{sheetOff=o0*(1-e);applyOffset()});rest()}
 let restT=0;function rest(){clearTimeout(restT);restT=setTimeout(()=>{if(mode==='planet'&&sel<0)pc.autoRotate=true},4000)}
 
-// 进入领地：飞向地块，天色盖满屏幕后跳到自由行走页 walk.html（从星球进来＝生在地块中间的空地）
+// 降落：飞向地块，天色盖满屏幕后跳到自由行走页 walk.html（从星球进来＝生在地块中间的空地）
 function enter(i){if(flying)return;flying=true;const id=planet.REG[i].id,b=B(id);
  sheet.classList.remove('on');document.body.classList.add('flying');pc.enabled=false;
  veil.style.background=`linear-gradient(180deg,${b.s1},${b.s2})`;
@@ -139,11 +142,16 @@ function loop(now){requestAnimationFrame(loop);if(document.hidden){last=now;retu
  else{cur.t+=dt;if(bc.enabled)bc.update();for(const f of cur.anims)f(cur.t,dt);rend.render(cur.S,bcam)}}
 addEventListener('resize',size);size();pcam.position.setLength(DIST);pc.update();requestAnimationFrame(loop);
 // prebuild(BIOMES.map(b=>b.id)); // 只给旧的转盘预览用；现在进地块直接跳自由行走页，不再在后台预搭五块地（省手机性能）
-// 从自由行走页「回星球」：?from=地块 → 转到那块地并选中它
-{const f=new URLSearchParams(location.search).get('from'),i=planet.REG.findIndex(r=>r.id===f);
- if(i>=0){pcam.position.copy(viewDir(i)).multiplyScalar(DIST*1.15);pc.update();
-  if(window.openCabin){pc.autoRotateSpeed=.25;openCabin(()=>{pc.autoRotateSpeed=.5;pc.autoRotate=false;setTimeout(()=>select(i),200)})} // 先坐在飞船船舱里，按「登陆暂停星球」再选中那块地（cabin.js）
-  else{pc.autoRotate=false;setTimeout(()=>select(i),350)}}}
+// 进场顺序：
+//  直接打开 planet.html → 开场 / 捏脑花（intro.js）→ 驾驶舱（cabin.js）→ 选中推荐的那块地
+//  从自由行走页「回飞船」（?from=地块）→ 星球转到刚离开的那块 → 驾驶舱 → 选中下一块推荐的（都去过了就选刚离开的）
+{const f=new URLSearchParams(location.search).get('from'),fi=planet.REG.findIndex(r=>r.id===f),ri=planet.REG.findIndex(r=>r.id===REC);
+ const P=PROFILE.get();if(P&&$('#phint'))$('#phint').textContent=`${P.name}，挑一块地降落吧 · 拖动转星球`;
+ const toPlanet=i=>{pc.autoRotateSpeed=.5;if(i<0){rest();return}pc.autoRotate=false;setTimeout(()=>select(i),200)};
+ if(fi>=0){pcam.position.copy(viewDir(fi)).multiplyScalar(DIST*1.15);pc.update();pc.autoRotateSpeed=.25;
+  if(window.openCabin)openCabin(()=>toPlanet(ri>=0?ri:fi),{from:f});else toPlanet(fi)}
+ else{pc.autoRotateSpeed=.3;pc.maxDistance=DIST*2.2;pcam.position.setLength(DIST*1.9);pc.update();if(window.openIntro)openIntro( // 开场时星球拉远，整颗露出来（驾驶舱也是这个距离）
+  ({first})=>openCabin(()=>toPlanet(ri),{first}));else rest()}} // 旧版/planet-3d.html 没有开场和驾驶舱
 // 浏览器「后退」回到星球页（页面从缓存里恢复）：把飞入时盖上的天色揭掉
 addEventListener('pageshow',e=>{if(!e.persisted)return;flying=false;tweens.length=0;veil.style.opacity=0;document.body.className='';pc.enabled=true;sheetOff=0;applyOffset();if(sel>=0)deselect()});
 pc.addEventListener('end',()=>{if(sel<0)rest()});

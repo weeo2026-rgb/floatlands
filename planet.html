@@ -4,27 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#151937">
-<title>浮空星球</title>
+<title>暂停星球</title>
 <link rel="stylesheet" href="css/planet.css">
 <link rel="stylesheet" href="css/cabin.css">
+<link rel="stylesheet" href="css/intro.css">
 </head>
 <body>
-<canvas id="cv" aria-label="浮空星球，可拖动旋转，点击地块查看"></canvas>
+<script>if(!/[?&]from=/.test(location.search))document.body.classList.add('intro')</script><!-- 开场还没出来前先藏住标题，免得闪一下 -->
+<canvas id="cv" aria-label="暂停星球，可拖动旋转，点一块地看看"></canvas>
 <div id="labels"></div>
 
 <header class="ptop">
-  <b>FLOATLANDS</b>
-  <h1>选择你的领地</h1>
+  <b>FLOATLANDS · 暂停星球</b>
+  <h1>探索暂停星球</h1>
 </header>
-<p class="phint">拖动转星球 · 点地块看看</p>
+<p class="phint" id="phint">拖动转星球 · 点一块地看看</p>
 
 <section id="sheet" aria-live="polite">
   <button id="sh-x" class="x" aria-label="关闭">×</button>
   <div class="sh-head"><h2 id="sh-zh"></h2><i id="sh-en"></i></div>
+  <p id="sh-theme" class="theme"></p>
   <p id="sh-tag"></p>
-  <ul id="sh-res" class="res"></ul>
+  <p class="canh">在这里可以</p>
+  <ul id="sh-can" class="res"></ul>
   <div id="sh-meta" class="meta"></div>
-  <button id="sh-go" class="go">进入领地</button>
+  <button id="sh-go" class="go">降落到这里</button>
 </section>
 
 <header class="bhud">
@@ -36,6 +40,7 @@
 <div id="veil"></div>
 <main id="grid" hidden></main>
 
+<script src="src/profile.js"></script>
 <script src="src/ui.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
@@ -57,9 +62,10 @@
 <script src="src/biomes/plains.js"></script>
 <script src="src/biomes/town.js"></script>
 <script src="src/biomes/island.js"></script>
-<script src="src/planet/planet-map-data.js"></script>
-<script src="src/planet/planet-tex.js"></script>
+<!-- 立体星球（程序生成：台阶地形 + 实例化道具 + 各区地标）。贴图版 planet-tex.js / planet-map-data.js 留着备用，换回去就把这行换成那两行 -->
+<script src="src/planet/planet-gen.js"></script>
 <script src="src/planet/cabin.js"></script>
+<script src="src/planet/intro.js"></script>
 <script src="src/planet/app.js"></script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 # Floatlands · 暂停星球
 
-一颗由五块浮空小岛组成的「暂停星球」。坐着飞船回到星球，挑一块地降落，操控脑花四处走走：
+一颗由五块浮空小岛组成的「暂停星球」。捏一只自己的脑花（选衣服颜色、取名字），坐进飞船驾驶舱，挑一块地降落，四处走走：
 烤火记心情、在蘑菇里找冯老师、骑羊过河、坐小火车、钓鱼、看情绪卡、在长椅上发呆看报纸、坐摩天轮……
 
 三渲二（卡通色阶光照 + 描边）风格，基于 three.js r147，纯静态网页，没有构建步骤，手机和电脑都能玩。
@@ -17,10 +17,10 @@
 
 ## 怎么玩
 
-需要用一个本地服务器打开（直接双击 html 的话，星球贴图会被浏览器拦下）：
+需要用一个本地服务器打开（直接双击 html 的话，部分素材会被浏览器拦下）：
 
 ```bash
-node tools/serve.cjs          # 然后打开 http://localhost:8731/planet.html
+node tools/serve.cjs          # 然后打开 http://localhost:8731/（会跳到 planet.html）
 # 或者
 npx serve .                   # 打开显示的地址，再进 planet.html
 python3 -m http.server 8731   # 同上
@@ -36,15 +36,16 @@ python3 -m http.server 8731   # 同上
 
 ### 发布到 GitHub Pages
 
-仓库 Settings → Pages → 从 main 分支根目录发布，玩家打开 `https://<用户名>.github.io/<仓库名>/planet.html`。
+仓库 Settings → Pages → 从 main 分支根目录发布，玩家打开 `https://<用户名>.github.io/<仓库名>/`（根地址自动跳到 planet.html）。
 
 ## 页面
 
 | 文件 | 是什么 |
 |---|---|
-| `planet.html` | **游戏入口**：星球总览，选地块降落；从地块回来时先进飞船船舱 |
+| `index.html` | 只做一件事：跳到 planet.html |
+| `planet.html` | **游戏入口**：开场 → 捏脑花 → 驾驶舱 → 星球选地块降落；从地块回来也先进驾驶舱 |
 | `walk.html?b=forest` | 自由行走（`b=` forest / desert / plains / town / island）；加 `&debug` 显示开发提示和可走区域 |
-| `index.html` | 早期的五块地展示页（每块独立旋转查看） |
+| `旧版/` | 留档的早期页面：五块地展示页 `gallery.html`、立体星球 `planet-3d.html`、单文件版，说明见 `旧版/README.md` |
 | `catalog.html` | 物品清单（所有道具一览） |
 | `film.html` | 脑花巡游短片 |
 | `tools/style/lab.html` | 风格调试台（配合 `node tools/serve.cjs` 保存参数） |
@@ -53,14 +54,17 @@ python3 -m http.server 8731   # 同上
 
 - **文字 / 卡片内容**：`src/content/content.js`。只改引号里的字就行；换行写 `\n`；不要用英文单引号。
 - **哪些道具能互动**：`src/walk/interact-defs.js`。
-- **飞船控制台道具**：`src/planet/cabin.js` 的 `PROPS`。
+- **飞船控制台道具 / 塔台台词**：`src/planet/cabin.js` 的 `PROPS` 和末尾 `openCabin`。
+- **开场文案、捏脑花**：`src/planet/intro.js`；**衣服颜色、随机名字**：`src/profile.js` 的 `CLOTHES` / `NAMES`。
+- **地块卡片（主题、在这里可以）**：`src/ui.js` 的 `BIOMES` 里的 `theme` / `can`。
 - **交互框架和每次改动的记录**：`docs/交互框架说明.md`。
 
 ## 目录
 
 ```
 planet.html / walk.html     游戏页面
-src/planet/                 星球页（贴图球、飞船船舱 cabin.js）
+src/profile.js              玩家资料（名字、衣服色、探索进度，存 localStorage）
+src/planet/                 星球页（立体星球 planet-gen.js、开场与捏脑花 intro.js、驾驶舱 cabin.js；贴图版 planet-tex.js 备用）
 src/walk/                   自由行走（walk.js 主逻辑、interact-defs.js 交互登记表）
 src/content/content.js      所有弹窗卡片的内容
 src/core/                   三渲二材质、描边、几何工厂、风格层
@@ -70,7 +74,8 @@ assets/                     图片素材（报纸截图等）
 vendor/                     three.js r147 及扩展（MIT）
 tools/                      本地服务器、地图 / 短片生成脚本、风格调试台
 docs/                       说明文档、截图
-星球绘制模板/                手绘星球贴图用的模板
+星球绘制模板/                手绘星球贴图用的模板（贴图版星球用，现在正式版是立体星球）
+旧版/                        留档的早期页面（不是正式游戏）
 ```
 
 脚本是经典 `<script>`，共享全局作用域，加载顺序就是依赖顺序。
@@ -83,7 +88,7 @@ docs/                       说明文档、截图
 - **bk(B, geo, color, x, y, z, ry, s) + bake(B)**：小物件先进数组 B，最后合并成一次绘制。大量重复物件优先用它。
 - **A.push((t,dt)=>{})**：注册每帧动画。
 - **随机**：每块地用固定种子 `rng(11+k*97)`，每次刷新布局一致。
-- **新增地块**：在 `src/ui.js` 的 `BIOMES` 里加一条（id、名称、天空色、资源），在 `src/biomes/` 写 `BUILD.<id>=function(){...}`，在 `view.js` 的 `LIGHT` 里加灯光，再在 `index.html` 里引入脚本。
+- **新增地块**：在 `src/ui.js` 的 `BIOMES` 里加一条（id、名称、天空色、资源），在 `src/biomes/` 写 `BUILD.<id>=function(){...}`，在 `view.js` 的 `LIGHT` 里加灯光，再在 `walk.html` / `planet.html` 里引入脚本。
 
 ## 致谢
 

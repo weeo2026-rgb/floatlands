@@ -1,6 +1,7 @@
 /* ---------- 脑花（迷你版，数据见 naohua-data.js） ----------
    naohua(x,y,z,ry,{s,act})：在 (x,y,z) 放一只脑花，面朝 ry
    act：'idle' 呼吸晃 · 'wave' 挥手 · 'hop' 原地蹦 · 'look' 左右张望
+   cloth：衣服颜色（'#rrggbb'），不填就是原稿的蓝
    每只 3 个网格（身体、左臂、右臂）+ 3 个描边壳 = 6 次绘制，几何体所有脑花共用 */
 const NH_H=.58; // 地块里的身高（1 格 = 1）
 const NH_ALL=[]; // 所有脑花（按创建顺序）
@@ -20,12 +21,17 @@ const NH=(()=>{
  const out=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{t:{value:.011},c:{value:new THREE.Color('#262626')}},
   vertexShader:`uniform float t;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*normal)*t;vec4 v=viewMatrix*w;v.z-=.025;gl_Position=projectionMatrix*v;}`, // 壳往后推一点：只在轮廓露出，脑袋褶皱里不漏黑
   fragmentShader:`uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}`});
- return{geo,ol,mat,out,piv:{armL:D.armL.pivot,armR:D.armR.pivot},sc:NH_H/D.height}})();
+ // 换衣服颜色：只改调色板第 1 号色（衣服），脑花粉色不动。同一颜色的身体几何体缓存共用
+ const cloth={};
+ const bodyFor=hex=>{if(!hex||hex.toLowerCase()===D.palette[1].toLowerCase())return geo.body;if(cloth[hex])return cloth[hex];
+  const g=geo.body.clone(),c=g.attributes.color.array.slice(),col=new THREE.Color(hex);
+  D.body.c.forEach((ci,j)=>{if(ci===1){c[j*3]=col.r;c[j*3+1]=col.g;c[j*3+2]=col.b}});g.setAttribute('color',new THREE.BufferAttribute(c,3));return cloth[hex]=g};
+ return{geo,ol,mat,out,bodyFor,piv:{armL:D.armL.pivot,armR:D.armR.pivot},sc:NH_H/D.height}})();
 
 function naohua(x,y,z,ry=0,o={}){
  const s=NH.sc*(o.s||1),act=o.act||'idle',ph=(Math.sin(x*12.9898+z*78.233)*43758.5453%1+1)*6; // 不消耗 R()，免得打乱地块原来的随机布局
  const g=grp(x,y,z,ry,s),b=new THREE.Group();g.add(b);
- const part=(k,to)=>{const m=new THREE.Mesh(NH.geo[k],NH.mat);m.castShadow=true;m.receiveShadow=false;/* 只往地上投影，不接收：阴影图太粗，会在脑袋褶皱里落黑块 */m.add(new THREE.Mesh(NH.ol[k],NH.out));to.add(m);return m};
+ const part=(k,to)=>{const m=new THREE.Mesh(k==='body'?NH.bodyFor(o.cloth):NH.geo[k],NH.mat);m.castShadow=true;m.receiveShadow=false;/* 只往地上投影，不接收：阴影图太粗，会在脑袋褶皱里落黑块 */m.add(new THREE.Mesh(NH.ol[k],NH.out));to.add(m);return m};
  part('body',b);
  // 胳膊挂在肩膀转轴上：rotation.z 正 = 往身体外侧抬
  const arm=k=>{const p=new THREE.Group();p.position.set(...NH.piv[k]);b.add(p);part(k,p);return p};

@@ -13,7 +13,11 @@ const LIGHT={
 const Q=new URLSearchParams(location.search),DEBUG=Q.has('debug'),FROM=Q.get('from');
 const BI=Math.max(0,BIOMES.findIndex(b=>b.id===Q.get('b'))),B=BIOMES[BI];
 document.getElementById('grid').remove();
-document.getElementById('bar').innerHTML=BIOMES.map(b=>`<a href="?b=${b.id}${DEBUG?'&debug=1':''}" class="${b===B?'on':''}">${b.zh}</a>`).join('');
+document.title=`暂停星球 · ${B.zh}`;
+// 左上角：平时是驾驶员名牌（名字 + 衣服色 + 在哪块地）；加 ?debug 才是五块地的直达链接（正式玩法里换地块要走传送门）
+{const bar=document.getElementById('bar'),P=window.PROFILE&&PROFILE.get();
+ if(DEBUG)bar.innerHTML=BIOMES.map(b=>`<a href="?b=${b.id}&debug=1" class="${b===B?'on':''}">${b.zh}</a>`).join('');
+ else{bar.innerHTML=`<span class="me"><i style="--c:${PROFILE.cloth()}"></i><b></b><small>${B.zh}</small></span>`;bar.querySelector('b').textContent=P?P.name:'脑花'}}
 
 /* ---------- 建地块时顺手记下一些东西 ---------- */
 const TER=new Set(),_terrain=terrain; // 地面本身（不参与挡路扫描）
@@ -263,7 +267,7 @@ let px=kx(sp0),pz=kz(sp0),py=FL[sp0];
 let bx=0,bz=0,bvx=0,bvz=0,bhd=0; // 小船
 if(BOAT){bx=BOAT.g.position.x;bz=BOAT.g.position.z;bhd=BOAT.g.rotation.y;
  if(whirl){bx=whirl.g.x;bz=whirl.g.z;px=bx;pz=bz;py=.1;whirl.g.armed=false}}
-naohua(px,py,pz,PI/4,{act:'idle',s:1.08});
+naohua(px,py,pz,PI/4,{act:'idle',s:1.08,cloth:PROFILE.cloth()}); // 衣服颜色是开场捏脑花时选的（src/profile.js）
 const me=NH_ALL[NH_ALL.length-1],armL=me.b.children[1],armR=me.b.children[2];me.isMe=true;
 // 被挡住时透出剪影。顺序：场景 → 剪影(5，只在比场景深处画) → 脑花本体(10，盖掉没被挡的部分)
 const XR=new THREE.MeshBasicMaterial({color:'#f0a3c0',depthFunc:THREE.GreaterDepth,depthWrite:false});
@@ -302,7 +306,7 @@ for(const [id,d] of [['rotL',-1],['rotR',1]])document.getElementById(id).onclick
 
 /* ---------- 输入：键盘 / 摇杆 / 点地面 ---------- */
 const keys=new Set(),hint=document.getElementById('hint');let hinted=false;
-const used1=()=>{if(!hinted){hinted=true;setTimeout(()=>hint.classList.add('off'),1200)}};
+const used1=()=>{coachEv('move');if(!hinted){hinted=true;setTimeout(()=>hint.classList.add('off'),1200)}};
 addEventListener('keydown',e=>{if(viewing){if(e.key==='Escape')closeContent();return}if(picking){if(e.key==='Escape')closePick();return}
  if(e.key==='e'||e.key==='E'||e.key===' '){e.preventDefault();if(hot)doPt(hot);else if(!leaveBtn.hidden)doLeave();return}
  if(e.key==='Escape'&&(mode==='rest'||mode==='vista')){endAct();return}
@@ -511,7 +515,7 @@ A.push((t,dt)=>{const k=Math.min(1,spd/SPD);walkPh+=dt*(4+k*8);
 
 /* ---------- 进门：选去哪块地 ---------- */
 const pick=document.getElementById('pick');let pickGate=null;
-function openPick(g){if(picking||leaving)return;picking=true;pickGate=g;path=null;keys.clear();spd=0;bvx=bvz=0;moveK=0;
+function openPick(g){if(picking||leaving)return;picking=true;coachEv('gate');pickGate=g;path=null;keys.clear();spd=0;bvx=bvz=0;moveK=0;
  // 五块地平铺（固定顺序，当前这块灰掉）+ 回飞船
  pick.querySelector('.opts').innerHTML=BIOMES.map(b=>b.id===B.id?`<button disabled style="--c:${sc(b.acc)}">${b.zh}<small>在这里</small></button>`:`<button data-to="${b.id}" style="--c:${sc(b.acc)}">${b.zh}</button>`).join('')+`<button class="home" data-to="planet">回飞船</button>`;
  pick.classList.toggle('up',!!g.whirl); // 漩涡：卡片往上挪，露出下面打转的船
@@ -583,11 +587,12 @@ const EMO=[],EMOGLOW=(()=>{const c=document.createElement('canvas');c.width=c.he
 const inRange=p=>Math.hypot(p.x-px,p.z-pz)<=p.range&&Math.abs(p.y-py)<.7;
 
 /* 探索分：只是好玩，这一趟玩下来的（关掉标签页就清零；换地块不清） */
-const XK='floatlands-explore';let XS={score:0,seen:{},items:{}};try{const s=JSON.parse(sessionStorage.getItem(XK));if(s&&s.seen)XS=s}catch(e){}if(!XS.items)XS.items={};
-const saveXS=()=>{try{sessionStorage.setItem(XK,JSON.stringify(XS))}catch(e){}};
+// 探索进度长期保存（localStorage，src/profile.js）：关掉页面再来还在；开场「重新开始」才清
+let XS=PROFILE.explore();
+const saveXS=()=>PROFILE.saveExplore(XS);
 const scoreEl=document.getElementById('score'),scoreN=scoreEl.querySelector('b'),floats=document.getElementById('floats');scoreN.textContent=XS.score;
 function floatTxt(x,y,z,txt){sv1.set(x,y,z).project(cam);const el=document.createElement('i');el.textContent=txt;el.style.left=(sv1.x+1)/2*innerWidth+'px';el.style.top=(1-sv1.y)/2*innerHeight+'px';floats.appendChild(el);setTimeout(()=>el.remove(),1100)}
-function discover(p){if(XS.seen[p.key])return;const s=p.def.score!=null?p.def.score:DSCORE[p.def.verb]||1;XS.seen[p.key]=1;XS.score+=s;try{sessionStorage.setItem(XK,JSON.stringify(XS))}catch(e){}
+function discover(p){if(XS.seen[p.key])return;const s=p.def.score!=null?p.def.score:DSCORE[p.def.verb]||1;XS.seen[p.key]=1;XS.score+=s;saveXS();coachEv('act');
  scoreN.textContent=XS.score;scoreEl.classList.remove('bump');void scoreEl.offsetWidth;scoreEl.classList.add('bump');floatTxt(px,py+.85,pz,'+'+s)}
 
 /* 反应：道具自己动（压扁弹起 / 摇 / 跳）+ 小粒子 */
@@ -891,6 +896,24 @@ if(DEBUG){console.table(PTS.map(p=>({编号:p.key,动词:p.def.verb,站位:p.rea
 
 /* ---------- 循环 ---------- */
 document.getElementById('load').remove();
+
+/* ---------- 第一次落地的小引导（只教一次，PROFILE.flag('walk')） ----------
+   ① 走一走 → ② 点头顶的气泡互动 → ③ 传送门能去别的地块 / 回飞船。每步做到了自动翻下一步，× 可以跳过 */
+var COACH=null;
+function coachEv(k){if(COACH)COACH(k)}
+if(!PROFILE.flag('walk')&&!DEBUG){
+ const touch=matchMedia('(pointer:coarse)').matches,box=document.getElementById('coach');
+ const STEPS=[
+  {k:'move',t:'走一走',d:touch?'点一下地面，脑花就走过去；也可以用左下角的摇杆。':'用 WASD / 方向键走路，或者直接点地面。'},
+  {k:'act',t:'和东西玩一玩',d:touch?'走近会冒出头顶气泡的东西，点气泡就能互动。':'走近会冒出头顶气泡的东西，点气泡或按 E 就能互动。'},
+  {k:'gate',t:'想换个地方？',d:B.id==='island'?'坐小船开进海上的漩涡，就能去别的地块，或者回飞船。':'每块地边上都有一扇传送门，走进去就能去别的地块，或者回飞船。'}];
+ let i=0,tm=0;hint.classList.add('off');hinted=true;
+ const show=()=>{const S=STEPS[i];box.innerHTML=`<span class="cn">${i+1} / ${STEPS.length}</span><b>${S.t}</b><p>${S.d}</p><button class="x" aria-label="跳过引导">×</button>`;
+  box.hidden=false;box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');box.querySelector('.x').onclick=end;
+  clearTimeout(tm);if(i===STEPS.length-1)tm=setTimeout(end,12000)}; // 最后一步不用做到，看一会儿就收
+ const end=()=>{COACH=null;clearTimeout(tm);box.hidden=true;PROFILE.setFlag('walk')};
+ COACH=k=>{if(k!==STEPS[i].k)return;i++;if(i>=STEPS.length){end();return}setTimeout(show,i===1?700:300)};
+ setTimeout(show,900)}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  if(!leaving&&!picking&&!viewing)step(dt);whirlFrame(dt);npc(T);

@@ -1,0 +1,38 @@
+/* 开场 + 捏脑花（intro.js）：盖在慢慢转的星球上 */
+body.intro .ptop,body.intro .phint,body.intro #labels{opacity:0;pointer-events:none}
+.intro{position:fixed;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 18px calc(env(safe-area-inset-bottom,0px) + 20px);overflow-y:auto;
+ transition:opacity .6s,transform .6s}
+.intro.t{background:radial-gradient(ellipse 70% 55% at 50% 50%,rgba(21,25,55,0) 0,rgba(21,25,55,.25) 60%,rgba(21,25,55,.75) 100%)}
+.intro.c{background:rgba(21,25,55,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.intro.out{opacity:0;transform:scale(1.06);pointer-events:none}
+.intro .ib{width:min(100%,400px);text-align:center;animation:iin .6s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes iin{from{opacity:0;transform:translateY(16px)}}
+.intro.t .ib{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4vh 0 2vh}
+.ik{display:block;font:800 13px/1 system-ui;letter-spacing:.38em;color:var(--gold)}
+.intro h1{font-size:44px;font-weight:900;letter-spacing:.12em;margin-top:10px;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+.intro .story{margin-top:auto;margin-bottom:18px;padding:10px 16px;border-radius:16px;background:rgba(21,25,55,.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);font-size:15px;line-height:1.9;color:#e9e4ff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.intro.t .ib>div:first-child{margin-bottom:auto}
+.ig{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;height:54px;border-radius:16px;background:var(--gold);color:#3a2400;font-size:18px;font-weight:800;box-shadow:0 5px 0 #c99a2e;transition:transform .1s,box-shadow .1s}
+.ig:active{transform:translateY(4px);box-shadow:0 1px 0 #c99a2e}
+.ig:disabled{filter:grayscale(.7) brightness(.8);cursor:default}
+.ig i{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #3a2400}
+.isub{display:flex;justify-content:center;gap:8px;margin-top:14px;font-size:14px;color:var(--mute)}
+.isub button{background:none;color:#d8d1ff;text-decoration:underline;text-underline-offset:4px;padding:4px 6px}
+/* 捏脑花 */
+.intro.c .ib{padding:20px 18px 14px;border-radius:24px;background:linear-gradient(180deg,#2b2560,#1d1a45);border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.45)}
+.intro .step{font-size:12px;font-weight:800;letter-spacing:.12em;color:var(--gold)}
+.intro h2{font-size:22px;font-weight:800;margin-top:4px}
+.pv{height:min(34vh,240px);margin:6px -6px 4px;border-radius:18px;background:radial-gradient(ellipse at 50% 70%,#4a3f8f,#2b2560 70%)}
+.pv canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.intro .row{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 8px;font-size:14px}
+.intro .lb{color:var(--mute);font-weight:700}.intro .cn{font-weight:800}
+.sw{display:flex;justify-content:space-between;gap:6px}
+.sw button{flex:0 0 auto;width:min(38px,9vw);height:min(38px,9vw);border-radius:50%;background:var(--c);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 2px rgba(255,255,255,.2);transition:transform .15s}
+.sw button[aria-checked=true]{transform:scale(1.06);box-shadow:inset 0 -4px 0 rgba(0,0,0,.18),0 0 0 3px #1d1a45,0 0 0 6px var(--gold)}
+.nm{display:flex;gap:8px;margin-bottom:16px}
+.nm input{flex:1;min-width:0;height:48px;padding:0 14px;border-radius:14px;border:2px solid var(--line);background:rgba(255,255,255,.08);color:var(--ink);font:700 17px/1 inherit;user-select:text;-webkit-user-select:text}
+.nm input:focus{outline:none;border-color:var(--gold)}
+.nm input::placeholder{color:rgba(255,255,255,.35);font-weight:500}
+.dice{width:48px;height:48px;border-radius:14px;background:rgba(255,255,255,.1);font-size:22px}
+@media (max-height:600px){.intro h1{font-size:34px}.intro .story{font-size:14px;line-height:1.7}.pv{height:150px}}
+@media (prefers-reduced-motion:reduce){.intro .ib{animation:none}}
