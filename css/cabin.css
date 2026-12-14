@@ -11,7 +11,9 @@ body.cabin .ptop,body.cabin .phint,body.cabin #labels{opacity:0;pointer-events:n
 #cabin .console{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,760px);pointer-events:auto;
  padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 14px);border-radius:28px 28px 0 0;background:linear-gradient(180deg,#5a5296,#3f3878);
  box-shadow:0 -6px 0 #2b2140,inset 0 3px 0 rgba(255,255,255,.15);display:grid;grid-template-columns:1fr auto;grid-template-areas:"screen land" "props props";gap:12px}
-#cabin .screen{grid-area:screen;min-height:96px;max-height:150px;overflow:auto;padding:10px 14px;border-radius:14px;background:#13243a;box-shadow:inset 0 0 0 3px #2b2140,inset 0 0 22px rgba(127,227,255,.18);
+/* 显示屏固定高度（--scrH）：字一行行打出来时控制台不跟着长高，窗户、小猫的位置也就不会跳；放不下就在屏里往下滚 */
+#cabin{--scrH:128px}
+#cabin .screen{grid-area:screen;height:var(--scrH);min-width:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(159,240,200,.35) transparent;padding:10px 14px;border-radius:14px;background:#13243a;box-shadow:inset 0 0 0 3px #2b2140,inset 0 0 22px rgba(127,227,255,.18);
  color:#9ff0c8;font:600 14px/1.55 ui-monospace,"SF Mono",Menlo,"PingFang SC",monospace;text-shadow:0 0 6px rgba(127,240,200,.45)}
 #cabin .screen p{margin:0}
 #cabin .land{grid-area:land;align-self:stretch;width:118px;border-radius:18px;background:#e8392c;color:#fff;font:800 16px/1.25 "PingFang SC",system-ui;letter-spacing:.04em;
@@ -34,11 +36,16 @@ body.cabin .ptop,body.cabin .phint,body.cabin #labels{opacity:0;pointer-events:n
 #cabin .wob .head,#cabin .cat.wob svg{animation:cwob .9s ease-out}
 @keyframes cwob{20%{transform:rotate(-14deg)}45%{transform:rotate(11deg)}70%{transform:rotate(-6deg)}}
 /* 冯老师：趴在控制台上沿睡觉 */
-#cabin .cat{position:absolute;pointer-events:auto;width:112px;height:56px;background:none;padding:0;left:calc(50% - min(50%,380px) + 22px);bottom:calc(var(--conH,240px) - 14px)}
+#cabin .cat{position:absolute;pointer-events:auto;width:112px;height:56px;background:none;padding:0;left:calc(50% - min(50%,380px) + 22px);bottom:calc(var(--conH,240px) - 8px)} /* 只压住控制台上沿的圆角，不压到显示屏 */
 #cabin .cat svg{transform-origin:50% 100%}
 #cabin .zz{animation:zz 2.4s ease-in-out infinite}@keyframes zz{50%{opacity:.25;transform:translateY(-4px)}}
 @media (max-width:520px){#cabin .console{grid-template-columns:1fr;grid-template-areas:"screen" "props" "land";padding:12px 10px calc(env(safe-area-inset-bottom,0px) + 12px)}
- #cabin .land{width:auto;height:52px;margin:6px 12px 4px}#cabin .props{flex-wrap:nowrap;gap:5px;justify-content:center;overflow:visible}#cabin .prop{width:auto;flex:1 1 0;min-width:0}#cabin .prop i{font-size:10px}#cabin .screen{min-height:84px;font-size:13px}}
+ #cabin .land{width:auto;height:52px;margin:6px 12px 4px}#cabin .props{flex-wrap:nowrap;gap:5px;justify-content:center;overflow:visible}#cabin .prop{width:auto;flex:1 1 0;min-width:0;padding:5px 2px 4px}#cabin .prop i{font-size:10px;max-width:100%;overflow:hidden;text-overflow:clip}#cabin .prop svg{width:44px;height:44px}
+ #cabin{--scrH:clamp(92px,19vh,124px)}#cabin .screen{font-size:13px;padding:8px 12px}
+ #cabin .cat{width:88px;height:44px;left:14px}}
+/* 矮屏（小手机 / 横屏）：显示屏、道具、登陆按钮都收一收，给窗户留地方 */
+@media (max-height:620px){#cabin{--scrH:84px}#cabin .screen{font-size:12.5px;line-height:1.5}#cabin .prop svg{width:36px;height:36px}#cabin .land{height:46px}#cabin .console{gap:8px}}
+@media (max-width:360px){#cabin .prop i{font-size:9px;letter-spacing:-.02em}}
 @media (prefers-reduced-motion:reduce){#cabin .land,#cabin .zz{animation:none}}
 /* 窗户玻璃上的全息数据（cabin.js 的 holo） */
 #cabin .holo{position:absolute;pointer-events:none;overflow:hidden;color:#8ff0ff;font:600 11px/1.5 ui-monospace,"SF Mono",Menlo,"PingFang SC",monospace;text-shadow:0 0 6px rgba(120,230,255,.8);

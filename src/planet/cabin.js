@@ -62,7 +62,7 @@ let holoT=0;function holoTick(){if(!el)return;const t=performance.now()/1000,H=e
 
 let el,scr,txtT=0,queue=[],done=null;
 function type(lines){clearTimeout(txtT);scr.replaceChildren();queue=lines.slice();const next=()=>{if(!queue.length)return;const p=document.createElement('p'),s=queue.shift();scr.append(p);let i=0;
- const step=()=>{p.textContent=s.slice(0,++i);if(i<s.length)txtT=setTimeout(step,28);else txtT=setTimeout(next,260)};step()};next()}
+ const step=()=>{p.textContent=s.slice(0,++i);scr.scrollTop=scr.scrollHeight;if(i<s.length)txtT=setTimeout(step,28);else txtT=setTimeout(next,260)};step()};next()}
 
 function build(){el=document.createElement('div');el.id='cabin';el.innerHTML=`
  <svg class="hull" aria-hidden="true"><path class="wall" fill-rule="evenodd"/><path class="frame"/><g class="rivets"></g></svg>
@@ -79,7 +79,7 @@ function build(){el=document.createElement('div');el.id='cabin';el.innerHTML=`
  PROPS.forEach(P=>{const b=document.createElement('button');b.className='prop p-'+P.id;b.setAttribute('aria-label',P.name);b.innerHTML=(typeof P.art==='function'?P.art():P.art)+`<i>${P.name}</i>`;b.onclick=()=>type(P.act.call(P,b));box.append(b)});
  let ci=0;el.querySelector('.cat').onclick=e=>{const L=CAT_LINES();type([L[ci++%L.length]]);e.currentTarget.classList.remove('wob');void e.currentTarget.offsetWidth;e.currentTarget.classList.add('wob')};
  el.querySelector('.land').onclick=land;holoTick();
- addEventListener('resize',hull);hull()}
+ addEventListener('resize',hull);if(window.ResizeObserver)new ResizeObserver(()=>hull()).observe(el.querySelector('.console'));hull()} // 控制台高度一变（字号、转屏）窗户和小猫跟着重算
 
 // 船舱壁：整屏一块，挖掉一个圆角大窗户（窗户里透出星球，鼠标 / 手指能穿过去拖星球）
 function hull(){if(!el)return;const W=innerWidth,H=innerHeight,con=el.querySelector('.console').getBoundingClientRect();

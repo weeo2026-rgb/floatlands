@@ -34,6 +34,8 @@ body.biome #labels{display:none}
  background:linear-gradient(180deg,#2b2560,#1d1a45);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:18px 20px calc(var(--sb) + 18px);box-shadow:0 -10px 40px rgba(0,0,0,.35)}
 #sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:22px 22px 0 0;background:var(--acc)}
 #sheet.on{transform:translate(-50%,0)}
+#sheet{max-height:calc(100vh - var(--st) - 84px);max-height:calc(100dvh - var(--st) - 84px);overflow-y:auto;overscroll-behavior:contain} /* 矮屏上内容多了也不顶出屏幕，卡片里自己滑 */
+@media (max-height:600px){#sheet{padding-top:14px}.sh-head h2{font-size:20px}#sh-tag{margin:6px 0 8px}.meta{margin:8px 0 10px}.go{height:46px}}
 .sh-head{display:flex;align-items:baseline;gap:10px;padding-right:40px}
 .sh-head h2{font-size:22px;font-weight:800}.sh-head i{font-style:normal;color:var(--mute);font-size:13px}
 #sh-tag{color:#e4def9;font-size:14px;margin:8px 0 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
