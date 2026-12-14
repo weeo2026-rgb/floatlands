@@ -1,62 +1,70 @@
-/* 星球页：竖屏全屏，一个画布；字体用系统字体（国内打不开 Google Fonts） */
-:root{color-scheme:dark;--bg:#151937;--bg2:#221b47;--ink:#f7f3ff;--mute:#bdb6e4;--gold:#ffd166;--line:rgba(255,255,255,.14);
+/* 星球页：竖屏全屏，一个画布；字体用系统字体（国内打不开 Google Fonts）
+   界面风格：平面、干脆——纯色块、不用渐变 / 发光 / 毛玻璃；颜色围绕 蓝 · 黄 · 白 · 粉，深海军蓝写字。
+   按钮可以有一道同色系的实心「底边」（看得出能按），别的地方不加阴影。 */
+:root{color-scheme:light;
+ --sky:#bfe0ff;      /* 天空 / 页面底色 */
+ --blue:#2f7bf6;--blue-d:#1f5fcc;--blue-l:#e3efff;
+ --yellow:#ffc93c;--yellow-d:#e0a400;
+ --pink:#ff8fb1;--pink-d:#e8668f;--pink-l:#ffe3ec;
+ --white:#fff;--ink:#1e3a6b;--mute:#6a80a8;--line:#d6e5fa;
+ --gold:var(--yellow); /* 旧名字，别的样式还在用 */
  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;margin:0}
 html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-body{background:radial-gradient(120vmax 70vmax at 20% -10%,#3a2f7a 0,transparent 60%),radial-gradient(90vmax 60vmax at 100% 0,#1f4a7a 0,transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2));
- color:var(--ink);font:15px/1.55 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{background:var(--sky);color:var(--ink);font:15px/1.55 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 body.biome{background:linear-gradient(180deg,var(--s1),var(--s2))}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 
 .ptop{position:fixed;left:0;right:0;top:calc(var(--st) + 18px);text-align:center;pointer-events:none;transition:opacity .4s}
-.ptop b{display:block;font:800 13px/1 system-ui;letter-spacing:.32em;color:var(--gold)}
-.ptop h1{font-size:24px;font-weight:800;margin-top:6px;letter-spacing:.06em;text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.phint{position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);font-size:13px;color:var(--mute);background:rgba(20,18,50,.5);padding:6px 14px;border-radius:99px;pointer-events:none;transition:opacity .4s;white-space:nowrap}
+.ptop b{display:block;font:800 13px/1 system-ui;letter-spacing:.32em;color:var(--blue)}
+.ptop h1{font-size:24px;font-weight:800;margin-top:6px;letter-spacing:.06em;color:var(--ink)}
+.phint{position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);font-size:13px;font-weight:700;color:var(--ink);background:var(--white);padding:7px 16px;border-radius:99px;pointer-events:none;transition:opacity .4s;white-space:nowrap}
 body.picked .phint,body.flying .phint,body.biome .phint,body.flying .ptop,body.biome .ptop{opacity:0}
 
 /* 星球上的地块名牌 */
 #labels{position:fixed;inset:0;pointer-events:none}
 .lbl{position:absolute;left:0;top:0;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;min-height:32px;border-radius:99px;
- background:rgba(255,255,255,.94);color:#2a1b33;font-size:13px;font-weight:800;box-shadow:0 3px 0 rgba(42,27,51,.35);transition:opacity .25s,scale .25s;white-space:nowrap}
-.lbl::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.94)}
-.lbl i{width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:inset 0 0 0 2px rgba(42,27,51,.25)}
-.lbl em{font-style:normal;font-size:11px;padding:1px 7px;margin-left:2px;border-radius:99px;background:#e8392c;color:#fff}
-.lbl.vis em{background:#7bd389;color:#1d3a22}
-.lbl.rec{animation:lrec 1.8s ease-in-out infinite}@keyframes lrec{50%{box-shadow:0 3px 0 rgba(42,27,51,.35),0 0 0 6px rgba(255,209,102,.45)}}
-.meta .ok{color:#7bd389;font-weight:800}
-.lbl.sel{background:var(--gold)}.lbl.sel::after{border-top-color:var(--gold)}
+ background:var(--white);color:var(--ink);font-size:13px;font-weight:800;transition:opacity .25s,scale .25s;white-space:nowrap}
+.lbl::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--white)}
+.lbl i{width:12px;height:12px;border-radius:50%;background:var(--acc)}
+.lbl em{font-style:normal;font-size:11px;padding:1px 7px;margin-left:2px;border-radius:99px;background:var(--pink);color:var(--white)}
+.lbl.vis em{background:var(--blue)}
+.lbl.rec{animation:lrec 1.8s ease-in-out infinite}@keyframes lrec{50%{box-shadow:0 0 0 5px rgba(255,143,177,.55)}}
+.meta .ok{color:var(--blue);font-weight:800}
+.lbl.sel{background:var(--yellow)}.lbl.sel::after{border-top-color:var(--yellow)}
 .lbl.off{opacity:0;pointer-events:none;scale:.85}
 body.biome #labels{display:none}
+body.cabin #labels,body.intro #labels{visibility:hidden} /* 只调透明度的话名牌自己是 pointer-events:auto，隔着驾驶舱窗户还能点中（会偷偷选中地块） */
 
 /* 底部信息卡 */
 #sheet{position:fixed;left:50%;bottom:0;width:min(100%,520px);transform:translate(-50%,110%);transition:transform .45s cubic-bezier(.2,.9,.25,1.1);
- background:linear-gradient(180deg,#2b2560,#1d1a45);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:18px 20px calc(var(--sb) + 18px);box-shadow:0 -10px 40px rgba(0,0,0,.35)}
-#sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;border-radius:22px 22px 0 0;background:var(--acc)}
+ background:var(--white);border-radius:24px 24px 0 0;padding:20px 20px calc(var(--sb) + 18px)}
+#sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:24px 24px 0 0;background:var(--acc)}
 #sheet.on{transform:translate(-50%,0)}
 #sheet{max-height:calc(100vh - var(--st) - 84px);max-height:calc(100dvh - var(--st) - 84px);overflow-y:auto;overscroll-behavior:contain} /* 矮屏上内容多了也不顶出屏幕，卡片里自己滑 */
-@media (max-height:600px){#sheet{padding-top:14px}.sh-head h2{font-size:20px}#sh-tag{margin:6px 0 8px}.meta{margin:8px 0 10px}.go{height:46px}}
 .sh-head{display:flex;align-items:baseline;gap:10px;padding-right:40px}
 .sh-head h2{font-size:22px;font-weight:800}.sh-head i{font-style:normal;color:var(--mute);font-size:13px}
-#sh-tag{color:#e4def9;font-size:14px;margin:8px 0 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.theme{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;background:var(--acc);color:#2a1b33;font-size:12px;font-weight:800}
+#sh-tag{color:var(--ink);font-size:14px;margin:8px 0 10px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.theme{display:inline-block;margin-top:8px;padding:2px 10px;border-radius:99px;background:var(--acc);color:var(--ink);font-size:12px;font-weight:800}
 .canh{font-size:12px;font-weight:800;color:var(--mute);letter-spacing:.08em;margin-bottom:6px}
 .res{display:flex;flex-wrap:wrap;gap:6px;padding:0;list-style:none}
-.res li{display:flex;align-items:center;gap:5px;font-size:12px;padding:4px 10px 4px 7px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--line)}
+.res li{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:4px 10px 4px 7px;border-radius:99px;background:var(--blue-l)}
 .res li::before{content:"";width:9px;height:9px;transform:rotate(45deg);background:var(--c);border-radius:2px}
 .meta{display:flex;gap:14px;align-items:center;margin:12px 0 14px;font-size:13px;color:var(--mute)}
-.stars{color:var(--gold);letter-spacing:2px}.stars s{text-decoration:none;color:rgba(255,255,255,.2)}
-.go{width:100%;height:50px;border-radius:14px;background:var(--gold);color:#3a2400;font-size:17px;font-weight:800;box-shadow:0 4px 0 #c99a2e}
-.go:active{transform:translateY(3px);box-shadow:0 1px 0 #c99a2e}
-.x{position:absolute;right:12px;top:12px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.08);font-size:22px;line-height:1}
+.stars{color:var(--yellow);letter-spacing:2px}.stars s{text-decoration:none;color:var(--line)}
+.go{width:100%;height:50px;border-radius:14px;background:var(--yellow);color:var(--ink);font-size:17px;font-weight:800;box-shadow:0 4px 0 var(--yellow-d)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 var(--yellow-d)}
+.x{position:absolute;right:12px;top:14px;width:40px;height:40px;border-radius:50%;background:var(--blue-l);color:var(--ink);font-size:22px;line-height:1}
+@media (max-height:600px){#sheet{padding-top:16px}.sh-head h2{font-size:20px}#sh-tag{margin:6px 0 8px}.meta{margin:8px 0 10px}.go{height:46px}}
 
-/* 地块页 */
+/* 地块页（旧的转盘预览，现在不走这条路） */
 .bhud{position:fixed;left:0;right:0;top:calc(var(--st) + 14px);display:flex;align-items:center;gap:12px;padding:0 16px;opacity:0;pointer-events:none;transition:opacity .4s}
 body.biome .bhud{opacity:1;pointer-events:auto}
-#back{display:flex;align-items:center;gap:2px;height:44px;padding:0 14px 0 8px;border-radius:99px;background:rgba(42,27,51,.55);color:#fff;font-weight:800;font-size:14px}
-.bhud b{display:block;font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
-.bhud i{font-style:normal;font-size:12px;color:rgba(255,255,255,.85);text-shadow:0 1px 0 rgba(0,0,0,.25)}
-.bhint{position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);font-size:13px;color:#fff;background:rgba(42,27,51,.45);padding:6px 14px;border-radius:99px;opacity:0;transition:opacity .4s;pointer-events:none}
+#back{display:flex;align-items:center;gap:2px;height:44px;padding:0 14px 0 8px;border-radius:99px;background:var(--white);color:var(--ink);font-weight:800;font-size:14px}
+.bhud b{display:block;font-size:20px;font-weight:800;color:var(--ink)}
+.bhud i{font-style:normal;font-size:12px;color:var(--mute)}
+.bhint{position:fixed;left:50%;bottom:calc(var(--sb) + 22px);transform:translateX(-50%);font-size:13px;color:var(--ink);background:var(--white);padding:6px 14px;border-radius:99px;opacity:0;transition:opacity .4s;pointer-events:none}
 body.biome .bhint{opacity:1}
 
 #veil{position:fixed;inset:0;opacity:0;pointer-events:none}

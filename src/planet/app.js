@@ -51,7 +51,8 @@ function fitBiome(sc){const as=W/Hh,half=Math.max(6.6,6.7/as)*sc.fit;Object.assi
 function applyOffset(){if(sheetOff>0)pcam.setViewOffset(W,Hh,0,Hh*sheetOff,W,Hh);else pcam.clearViewOffset();pcam.updateProjectionMatrix()}
 function size(){W=innerWidth;Hh=innerHeight;rend.setSize(W,Hh,false);pcam.aspect=W/Hh;
  const vf=pcam.fov*PI/360,hf=Math.atan(Math.tan(vf)*pcam.aspect),rr=PL.fitR||PL.R*1.32;
- DIST=rr/Math.sin(Math.min(vf,hf));pc.minDistance=DIST*.5;pc.maxDistance=DIST*1.25;
+ DIST=rr/Math.sin(Math.min(vf,hf));const far=/\b(cabin|intro)\b/.test(document.body.className); // 开场、驾驶舱里星球拉远看整颗；手机地址栏收放也会触发 resize，别把它拽近
+ pc.minDistance=DIST*(far?1.3:.5);pc.maxDistance=DIST*(far?2.2:1.25);
  if(mode==='planet'&&!flying)pcam.position.setLength(Math.min(pc.maxDistance,Math.max(pc.minDistance,pcam.position.length())));
  applyOffset();if(cur)fitBiome(cur)}
 
@@ -120,11 +121,13 @@ const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let down=null;
 canvas.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now()};if(mode==='planet'){pc.autoRotate=false;clearTimeout(restT)}});
 canvas.addEventListener('pointerup',e=>{if(!down)return;const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y),dt=performance.now()-down.t;down=null;
  if(mode!=='planet'||flying){return}
- if(moved>8||dt>400){if(sel<0)rest();return}
+ const inCabin=document.body.classList.contains('cabin');
+ if(moved>8||dt>400){if(sel<0&&!inCabin)rest();return}
  ndc.set(e.clientX/W*2-1,-(e.clientY/Hh)*2+1);ray.setFromCamera(ndc,pcam);
- const hit=ray.intersectObject(planet.terrain,false)[0];
- if(!hit){if(sel>=0)deselect();return}
- const i=planet.pick(hit);if(i<0){if(sel>=0)deselect();return}sel===i?enter(i):select(i)});
+ const hit=ray.intersectObject(planet.terrain,false)[0],i=hit?planet.pick(hit):-1;
+ // 驾驶舱里隔着窗户点星球：只在控制台显示屏上介绍那块地（记下来，按「登陆」后直接选它），不弹地块卡、不拉近镜头
+ if(inCabin){if(i>=0&&window.cabinPeek)cabinPeek(planet.REG[i].id);return}
+ if(i<0){if(sel>=0)deselect();return}sel===i?enter(i):select(i)});
 addEventListener('keydown',e=>{if(e.key==='Escape'){mode==='biome'?back():sel>=0&&deselect()}});
 
 /* ---------- 渲染循环 ---------- */
@@ -147,11 +150,12 @@ addEventListener('resize',size);size();pcam.position.setLength(DIST);pc.update()
 //  从自由行走页「回飞船」（?from=地块）→ 星球转到刚离开的那块 → 驾驶舱 → 选中下一块推荐的（都去过了就选刚离开的）
 {const f=new URLSearchParams(location.search).get('from'),fi=planet.REG.findIndex(r=>r.id===f),ri=planet.REG.findIndex(r=>r.id===REC);
  const P=PROFILE.get();if(P&&$('#phint'))$('#phint').textContent=`${P.name}，挑一块地降落吧 · 拖动转星球`;
+ const idx=id=>planet.REG.findIndex(r=>r.id===id);
  const toPlanet=i=>{pc.autoRotateSpeed=.5;if(i<0){rest();return}pc.autoRotate=false;setTimeout(()=>select(i),200)};
  if(fi>=0){pcam.position.copy(viewDir(fi)).multiplyScalar(DIST*1.15);pc.update();pc.autoRotateSpeed=.25;
-  if(window.openCabin)openCabin(()=>toPlanet(ri>=0?ri:fi),{from:f});else toPlanet(fi)}
+  if(window.openCabin)openCabin(pk=>toPlanet(pk?idx(pk):ri>=0?ri:fi),{from:f});else toPlanet(fi)}
  else{pc.autoRotateSpeed=.3;pc.maxDistance=DIST*2.2;pcam.position.setLength(DIST*1.9);pc.update();if(window.openIntro)openIntro( // 开场时星球拉远，整颗露出来（驾驶舱也是这个距离）
-  ({first})=>openCabin(()=>toPlanet(ri),{first}));else rest()}} // 旧版/planet-3d.html 没有开场和驾驶舱
+  ({first})=>openCabin(pk=>toPlanet(pk?idx(pk):ri),{first}));else rest()}} // 旧版/planet-3d.html 没有开场和驾驶舱
 // 浏览器「后退」回到星球页（页面从缓存里恢复）：把飞入时盖上的天色揭掉
 addEventListener('pageshow',e=>{if(!e.persisted)return;flying=false;tweens.length=0;veil.style.opacity=0;document.body.className='';pc.enabled=true;sheetOff=0;applyOffset();if(sel>=0)deselect()});
 pc.addEventListener('end',()=>{if(sel<0)rest()});

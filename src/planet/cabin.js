@@ -16,13 +16,13 @@ const NAME=()=>(PROFILE.get()||{}).name||'驾驶员';
 function tripSum(){if(!trip)return null;const n=Object.keys(seen).length-trip.n,s=score-trip.score,m=Math.max(1,Math.round((Date.now()-trip.t)/60000));return{n,s,m}}
 
 const SVG=(w,h,body)=>`<svg viewBox="0 0 ${w} ${h}" width="100%" height="100%" aria-hidden="true">${body}</svg>`;
-const INK='#2b2140';
+const INK='#1e3a6b';
 // 道具：id · 名字（读屏用）· 画 · 点了做什么（返回要在屏幕上打的字，可以是数组＝一行行出）
 const PROPS=[
  {id:'radio',name:'对讲机',art:SVG(60,60,`<rect x="10" y="14" width="40" height="38" rx="8" fill="#5b93f0" stroke="${INK}" stroke-width="3"/><path d="M40 14V4" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="4" r="3" fill="#ff6b8b"/><rect x="16" y="20" width="28" height="12" rx="3" fill="#d6f6ff" stroke="${INK}" stroke-width="2"/><g fill="${INK}"><circle cx="20" cy="42" r="2.5"/><circle cx="28" cy="42" r="2.5"/><circle cx="36" cy="42" r="2.5"/></g>`),
   act(){const L=['【番茄平原】报告：又有一只羊被骑走了，请驾驶员注意交通安全。','【生活锚点城】冯老师在健身房门口等你，说要一起建立锚点。','【正念海岛】帆船留言：想冲的时候，先别急着划，看着浪过去。','【发展峡谷】峰顶的小旗被风吹歪了，谁能爬上去扶一下？','【情绪森林】蘑菇丛里好像有什么在动……毛茸茸的，黄白色。','【暂停星球塔台】今日天气适合发呆，降落许可已批准。','【番茄平原】隧道管理员：1000 个番茄，一个都不能少。'];
    this.k=((this.k??Math.random()*L.length|0)+1)%L.length;return['滋……滋……',L[this.k]]}},
- {id:'log',name:'航行日志',art:SVG(60,60,`<rect x="12" y="8" width="36" height="46" rx="4" fill="#fff3e0" stroke="${INK}" stroke-width="3"/><rect x="12" y="8" width="8" height="46" fill="#e8392c" stroke="${INK}" stroke-width="3"/><g stroke="${INK}" stroke-width="2.4" stroke-linecap="round"><path d="M26 20h16M26 28h16M26 36h10"/></g>`),
+ {id:'log',name:'航行日志',art:SVG(60,60,`<rect x="12" y="8" width="36" height="46" rx="4" fill="#fff3e0" stroke="${INK}" stroke-width="3"/><rect x="12" y="8" width="8" height="46" fill="#ff8fb1" stroke="${INK}" stroke-width="3"/><g stroke="${INK}" stroke-width="2.4" stroke-linecap="round"><path d="M26 20h16M26 28h16M26 36h10"/></g>`),
   act(){if(!visited.length)return[`${NAME()}的航行日志：还是空白的一页。`,'去哪块地都行，日志会自己记下来。'];
    const T=tripSum(),emo=Object.keys(seen).filter(k=>/^forest:情绪树/.test(k)).length,L=[`${NAME()}的航行日志`];
    if(T)L.push(`这一趟：在星球上停了 ${T.m} 分钟，新发现 ${T.n} 处，+${T.s} 分`);
@@ -52,7 +52,7 @@ function holo(m,top,w,h,r){const H=el.querySelector('.holo');H.style.cssText=`le
   <path d="M${cx-R-22} ${cy}h12M${cx+R+10} ${cy}h12M${cx} ${cy-R-22}v12M${cx} ${cy+R+10}v12"/>
   <path class="lock" d="M${cx+R*.72} ${cy-R*.72}l18 -18h${Math.min(110,w*.2)}"/></g>`;
  const lx=cx+R*.72+18+4,ly=cy-R*.72-22;const L=H.querySelector('.hb');L.style.cssText='';
- H.querySelector('.hr').style.cssText=`left:${Math.min(lx,w-130)}px;top:${Math.max(8,ly-26)}px`}
+ H.querySelector('.hr').style.cssText=`left:${Math.min(lx,w-156)}px;top:${Math.max(8,ly-26)}px`}
 let holoT=0;function holoTick(){if(!el)return;const t=performance.now()/1000,H=el.querySelector('.holo');if(!H)return;
  const d=(1204+Math.sin(t*.7)*3).toFixed(1),v=(7.62+Math.sin(t*1.3)*.03).toFixed(2);
  H.querySelector('.hl').innerHTML=`<b>NAV</b><p>距离 <em>${d}</em> km</p><p>速度 <em>${v}</em> km/s</p><p>航向 <em>${(((t*3)%360)|0).toString().padStart(3,'0')}°</em></p><p>${ORB[(t/4|0)%3]}</p>`;
@@ -60,20 +60,23 @@ let holoT=0;function holoTick(){if(!el)return;const t=performance.now()/1000,H=e
  H.querySelector('.hb').innerHTML=[...Array(24)].map((_,i)=>`<i style="height:${(4+Math.abs(Math.sin(t*2.2+i*.6)*Math.cos(t*.9+i*.27))*18)|0}px"></i>`).join('');
  holoT=setTimeout(holoTick,120)}
 
-let el,scr,txtT=0,queue=[],done=null;
+let el,scr,txtT=0,queue=[],done=null,peek=null;
+// 隔着窗户点了星球上某块地（app.js 调）：屏幕上介绍一下，按「登陆」就直接选它
+window.cabinPeek=function(id){if(!el)return;const b=(window.BIOMES||[]).find(b=>b.id===id);if(!b)return;peek=id;
+ type([`窗外是【${b.zh}】${visited.includes(id)?'，你去过啦':''}`,b.tag,'想去这里？按「登陆暂停星球」。'])};
 function type(lines){clearTimeout(txtT);scr.replaceChildren();queue=lines.slice();const next=()=>{if(!queue.length)return;const p=document.createElement('p'),s=queue.shift();scr.append(p);let i=0;
  const step=()=>{p.textContent=s.slice(0,++i);scr.scrollTop=scr.scrollHeight;if(i<s.length)txtT=setTimeout(step,28);else txtT=setTimeout(next,260)};step()};next()}
 
 function build(){el=document.createElement('div');el.id='cabin';el.innerHTML=`
  <svg class="hull" aria-hidden="true"><path class="wall" fill-rule="evenodd"/><path class="frame"/><g class="rivets"></g></svg>
  <div class="pilot"><i style="--c:${PROFILE.cloth()}"></i>驾驶员 <b></b></div>
- <div class="holo" aria-hidden="true"><svg class="hg"></svg><div class="hl"></div><div class="hr"></div><div class="hb"></div><i class="scan"></i></div>
+ <div class="holo" aria-hidden="true"><svg class="hg"></svg><div class="hl"></div><div class="hr"></div><div class="hb"></div></div>
  <div class="console">
   <div class="screen" aria-live="polite"></div>
+  <button class="cat" aria-label="冯老师"><img src="assets/feng-sleep.png?v=1" alt="" draggable="false"><i class="zz" aria-hidden="true">z z</i></button>
   <div class="props"></div>
   <button class="land" aria-label="登陆暂停星球"><span>登陆<br>暂停星球</span></button>
- </div>
- <button class="cat" aria-label="冯老师">${SVG(120,60,`<ellipse cx="62" cy="40" rx="40" ry="18" fill="#f7f1ea" stroke="${INK}" stroke-width="3"/><path d="M34 30c10-14 40-16 58-4" fill="#f5c440"/><path d="M96 46c14 4 18-10 6-14" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M96 46c14 4 18-10 6-14" fill="none" stroke="#f5c440" stroke-width="3.5" stroke-linecap="round"/><circle cx="30" cy="40" r="17" fill="#f7f1ea" stroke="${INK}" stroke-width="3"/><path d="M15 34c4-10 18-12 26-6" fill="#f5c440"/><path d="M18 28l-2-12 10 7zM36 25l6-10 2 12z" fill="#f7f1ea" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/><path d="M22 42q3 3 6 0M33 42q3 3 6 0" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linecap="round"/><text class="zz" x="46" y="12" font-size="13" font-weight="800" fill="#fffaf2">z z</text>`)}</button>`;
+ </div>`;
  document.body.append(el);scr=el.querySelector('.screen');el.querySelector('.pilot b').textContent=NAME();
  const box=el.querySelector('.props');
  PROPS.forEach(P=>{const b=document.createElement('button');b.className='prop p-'+P.id;b.setAttribute('aria-label',P.name);b.innerHTML=(typeof P.art==='function'?P.art():P.art)+`<i>${P.name}</i>`;b.onclick=()=>type(P.act.call(P,b));box.append(b)});
@@ -90,16 +93,19 @@ function hull(){if(!el)return;const W=innerWidth,H=innerHeight,con=el.querySelec
  const g=sv.querySelector('.rivets');g.innerHTML='';const n=Math.max(4,Math.round(w/70));
  for(let i=0;i<=n;i++){const x=m+w*i/n;g.innerHTML+=`<circle cx="${x}" cy="${top-9}" r="3"/><circle cx="${x}" cy="${top+h+9}" r="3"/>`}
  // 星球挪到窗户正中间
- if(typeof pcam!=='undefined'){pc.maxDistance=DIST*2.2;const cy=top+h/2;pcam.setViewOffset(W,H,0,H/2-cy,W,H);pcam.updateProjectionMatrix()}
+ if(typeof pcam!=='undefined'){
+  // 按窗户大小算镜头距离：整颗星球（连上面的楼和树）直径约占窗户短边的 74%，横屏竖屏都不出框
+  const fr=PL.fitR||PL.R*1.32,k=Math.min(w,h)*.37*Math.tan(pcam.fov*Math.PI/360)/(H/2),d=fr/Math.sin(Math.atan(k));
+  pc.minDistance=d*.85;pc.maxDistance=d*1.6;pcam.position.setLength(d);pc.update();const cy=top+h/2;pcam.setViewOffset(W,H,0,H/2-cy,W,H);pcam.updateProjectionMatrix()}
  holo(m,top,w,h,r)}
 
 function land(){const b=el.querySelector('.land');if(b.disabled)return;b.disabled=true;type(['登陆暂停星球——','系好安全带，冯老师已就位。']);
  try{sessionStorage.setItem(TK,JSON.stringify({t:Date.now(),n:Object.keys(seen).length,score}))}catch(e){}
  const P=PROFILE.get();if(P)PROFILE.save({trips:(P.trips||0)+1});
- setTimeout(()=>{el.classList.add('out');document.body.classList.remove('cabin');setTimeout(()=>{el.remove();el=null;removeEventListener('resize',hull);clearTimeout(holoT);if(typeof applyOffset==='function')applyOffset();if(typeof pc!=='undefined'){pc.maxDistance=DIST*1.25}done&&done()},900)},1700)}
+ setTimeout(()=>{el.classList.add('out');document.body.classList.remove('cabin');setTimeout(()=>{el.remove();el=null;removeEventListener('resize',hull);clearTimeout(holoT);if(typeof applyOffset==='function')applyOffset();if(typeof pc!=='undefined'){pc.maxDistance=DIST*1.25;pc.minDistance=DIST*.5}done&&done(peek)},900)},1700)}
 
-window.openCabin=function(after,o={}){done=after;readXS();document.body.classList.add('cabin');
- if(typeof pcam!=='undefined'){pc.maxDistance=DIST*2.2;pcam.position.setLength(DIST*1.9);pc.update()} // 拉远一点：窗户里看到整颗星球
+window.openCabin=function(after,o={}){done=after;peek=null;readXS();document.body.classList.add('cabin');
+ if(typeof pcam!=='undefined'){pc.maxDistance=DIST*2.2;pcam.position.setLength(DIST*1.45);pc.update()} // 拉远一点：窗户里看到整颗星球
  build();
  const N=NAME(),T=o.from?tripSum():null;
  type(o.first?[`你好，${N}！我是暂停星球塔台。`,'这是你的飞船，窗外那颗就是暂停星球——一颗专门让人停下来歇一歇的星球。','上面五块小岛，每块都藏着一种「停一停」的办法。','控制台上的东西都可以点点看。准备好了，就按「登陆暂停星球」。']

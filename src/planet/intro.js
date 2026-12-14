@@ -53,12 +53,12 @@ function creator(edit){const P=PROFILE.get(),CL=PROFILE.CLOTHES;
 /* 预览：单独一个小渲染器，一只脑花在原地挥手、慢慢转；能左右拖着转 */
 function preview(cv){
  const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));
- const S=new THREE.Scene();S.add(new THREE.HemisphereLight('#ffffff','#a99ad0',.95));
+ const S=new THREE.Scene();S.add(new THREE.HemisphereLight('#ffffff','#a9c8f0',.95));
  const sun=new THREE.DirectionalLight('#fff4e0',.55);sun.position.set(2,3,4);S.add(sun);
  // CUR、A 是 core.js 的 let 全局（不挂在 window 上）：借用一下，造完还回去
  const c0=CUR,a0=A;CUR=new THREE.Group();S.add(CUR);A=[];
  // 小圆台
- const st=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.08,40),new THREE.MeshToonMaterial({color:'#6b5fb5'}));st.position.y=-.04;CUR.add(st);
+ const st=new THREE.Mesh(new THREE.CylinderGeometry(.34,.38,.08,40),new THREE.MeshToonMaterial({color:'#8fbfff'}));st.position.y=-.04;CUR.add(st);
  const g=naohua(0,0,0,0,{act:'wave',cloth:PROFILE.cloth()}),me=NH_ALL[NH_ALL.length-1],body=me.b.children[0],anims=A;
  CUR=c0;A=a0;
  const cam=new THREE.OrthographicCamera(-.5,.5,.5,-.5,-10,10);cam.position.set(0,.55,3);cam.lookAt(0,.3,0); // 略微俯视，画面中心对着脑花腰部
