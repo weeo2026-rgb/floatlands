@@ -151,7 +151,7 @@ function giraffe(x,y,z,s=1){const g=grp(x,y,z,0,s),Y1='#f2c86a',BR='#a8622a',dk=
  const tail=new THREE.Group();tail.position.set(-.23,.66,0);tail.rotation.z=-.3;g.add(tail);mk(G.cyl(.01,.01,.24,5),Y1,{p:[0,-.12,0],to:tail,ol:false});mk(G.sph(.026,6,4),BR,{p:[0,-.25,0],to:tail,ol:false});
  return{g,legs,neck,tail,neck0:neck.rotation.z}}
 /* 豺狗（面朝 +x）：尖嘴、大三角耳、背上一片深色、蓬尾巴 */
-const JACKAL='#17929a'; // 豺狗主色（方向色 #00b1ba 压暗，未定稿）：换颜色改这里，背和尾巴会跟着变深
+const JACKAL='#17929a'; // 豺狗主色（#00b1ba 压暗，已定稿）：换颜色改这里，背和尾巴会跟着变深
 const rawTone=c=>{const m=new THREE.MeshToonMaterial({color:c,gradientMap:GRAD});m.flatShading=true;return m}; // 绕开全局调色，按给的色号显示
 function jackal(x,y,z,s=1,col=JACKAL){const g=grp(x,y,z,0,s),BK=rawTone('#'+new THREE.Color(col).multiplyScalar(.72).getHexString()),CM=rawTone(col),W='#f6f1e4',dk='#2a2a38',legs=[];
  mk(G.sph(.1,12,8),'',{mat:CM,p:[0,.23,0],s:[1.75,.95,.85],to:g});mk(G.sph(.09,12,8),'',{mat:BK,p:[-.02,.265,0],s:[1.5,.75,.86],to:g,ol:false});
