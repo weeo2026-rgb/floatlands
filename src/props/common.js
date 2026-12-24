@@ -1,10 +1,12 @@
 /* ---------- 道具 ---------- */
+/* 树冠单独一组：风吹、摇树都只晃它，树干不动（walk.js 的 wiggle 会找 userData.crown） */
+const crownOf=(g,y)=>{const c=new THREE.Group();c.position.y=y;g.add(c);g.userData.crown=c;return c};
 function pine(x,y,z,s=1,snow=false){const g=grp(x,y,z,R()*6,s);mk(G.cyl(.07,.1,.32,6),'#7a4a2a',{p:[0,.16,0],to:g});
- const gr=snow?['#3c8a6c','#469878','#53a684']:['#3a944c','#47a752','#58ba5a'];
- for(let k=0;k<3;k++){const r=.42-k*.11,yy=.5+k*.27;mk(G.cone(r,.5,7),gr[k],{p:[0,yy,0],to:g});if(snow)mk(G.cone(r*.6,.2,7),'#ffffff',{p:[0,yy+.17,0],to:g})}
- sway(g)}
+ const c=crownOf(g,.3),gr=snow?['#3c8a6c','#469878','#53a684']:['#3a944c','#47a752','#58ba5a'];
+ for(let k=0;k<3;k++){const r=.42-k*.11,yy=.5+k*.27;mk(G.cone(r,.5,7),gr[k],{p:[0,yy-.3,0],to:c});if(snow)mk(G.cone(r*.6,.2,7),'#ffffff',{p:[0,yy-.13,0],to:c})}
+ sway(c)}
 function roundTree(x,y,z,s=1,col='#6cc35a'){const g=grp(x,y,z,R()*6,s);mk(G.cyl(.06,.09,.44,6),'#7a4a2a',{p:[0,.22,0],to:g});
- mk(G.ico(.34,1),col,{p:[0,.7,0],to:g});mk(G.ico(.22,1),col,{p:[.2,.56,.1],to:g});sway(g,.025)}
+ const c=crownOf(g,.42);mk(G.ico(.34,1),col,{p:[0,.28,0],to:c});mk(G.ico(.22,1),col,{p:[.2,.14,.1],to:c});sway(c,.025)}
 function mushroom(x,y,z,s=1){const g=grp(x,y,z,R()*6,s);mk(G.cyl(.045,.055,.14,8),'#f5e9d3',{p:[0,.07,0],to:g});
  mk(new THREE.SphereGeometry(.13,10,6,0,2*PI,0,PI/2),'#e8473c',{p:[0,.12,0],to:g});
  [[.06,.2,.04],[-.05,.21,-.05],[0,.24,0],[-.07,.17,.07]].forEach(p=>mk(G.sph(.022,6,4),'#fff',{p,to:g,ol:false,cast:false}))}

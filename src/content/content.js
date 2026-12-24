@@ -11,7 +11,7 @@
    place：交互点 → 内容。键有三种写法，越具体越优先：
      '地块:道具#序号'（只这一个）> '地块:道具'（这块地的这种道具都用）> '道具'（所有地块）
    交互点的编号打开 walk.html?b=地块&debug=1 后在控制台的表里能看到。
-   地块 id：forest 情绪森林 · desert 发展峡谷 · plains 番茄平原 · town 生活锚点城 · island 正念海岛
+   地块 id：forest 情绪森林 · desert 发展峡谷 · plains 番茄平原 · town 好生活之城 · island 正念海岛
 */
 window.CONTENT={
  items:{
@@ -37,7 +37,7 @@ window.CONTENT={
   'emo-calm':   {type:'emotion',act:'你绕着树慢慢走了一圈。\n数到第七步，树根边多了一张卡片。',name:'平静',en:'Calm',energy:-.55,pleasant:.55,body:'呼吸又长又匀，肩膀松下来。',means:'此刻是安全的，不用急着去哪。',try:'多待一会儿，记住这种感觉在身体哪里。'},
   'emo-content':{type:'emotion',act:'你抱了抱这棵树，暖暖的。\n树皮缝里塞着一张卡片。',name:'满足',en:'Contentment',energy:-.25,pleasant:.8,body:'心里鼓鼓的，像刚吃饱。',means:'你拥有的，正好是你需要的。',try:'说一句谢谢，给自己，也给身边的人。'},
 
-  // —— 生活锚点城长椅：坐下 → 发呆 / 看看报纸（报纸＝暂停实验室资讯信息流，模拟占位，点不开）——
+  // —— 好生活之城长椅：坐下 → 发呆 / 看看报纸（报纸＝暂停实验室资讯信息流，模拟占位，点不开）——
   'bench-town': {type:'choice',title:'长椅',text:'坐下来歇会儿。',options:[{label:'发呆'},{label:'看看报纸',go:'news-feed'}]},
   'news-feed':  {type:'feed',placeholder:true,title:'暂停实验室日报',sub:'今日资讯',list:[
     {img:'assets/content/news/n1.jpg',title:'为什么你比别人更容易累？',read:788,like:49},
@@ -48,7 +48,7 @@ window.CONTENT={
     {img:'assets/content/news/n6.jpg',title:'怎么才能不那么着急啊？',read:498,like:36}]},
 
   // —— 纸条：任务提示 / 游玩线索 ——
-  'note-cabin':      {type:'note',placeholder:true,title:'门缝里的纸条',text:'冯老师出门采蘑菇了。\n去森林里找找它吧。',hint:'去蘑菇多的地方看看'},
+  'note-cabin':      {type:'note',placeholder:true,title:'小木屋·CBT综合',text:'门缝里夹着一张纸条：\n「冯老师出门采蘑菇了。\n去森林里找找它吧。」',hint:'去蘑菇多的地方看看'},
   'note-saloon':     {type:'note',placeholder:true,title:'酒馆告示板',text:'悬赏：谁能爬上最高的那座台地？\n峰顶插着一面小绿旗。',hint:'沿台阶登上峡谷顶峰'},
   'note-greenhouse': {type:'note',placeholder:true,title:'温室值班表',text:'今天的番茄熟了一大片，\n记得把红的摘下来。',hint:'去番茄田摘 5 颗番茄'},
   'note-market':     {type:'note',placeholder:true,title:'超市小票',text:'牛奶 ×1\n面包 ×1\n一点点耐心 ×∞'},
@@ -69,9 +69,9 @@ window.CONTENT={
   // —— 海岛宝箱：奖励（type card＝蓝黄卡片）——
   'reward-beans':    {type:'card',placeholder:true,title:'获得奖励',big:'暂停豆 ×100'}, // big＝居中大字
 
-  // —— 生活锚点城健身房门口的冯老师 · 选项 say：选完关卡片，冯老师说这句 ——
+  // —— 好生活之城健身房门口的冯老师 · 选项 say：选完关卡片，冯老师说这句 ——
   // （备用写法：need:'道具' + else:'另一条'＝手里有这样东西才弹这条；give:'道具'＝打开时拿到。现在没在用）
-  'cat-gym':         {type:'choice',title:'冯老师',text:'喵嗷，欢迎来生活锚点城，你想在一天中建立哪些锚点？',
+  'cat-gym':         {type:'choice',title:'冯老师',text:'喵嗷，欢迎来好生活之城，你想在一天中建立哪些锚点？',
                       options:[{label:'早安正念体验',say:'喵嗷～'},{label:'午安正念体验',say:'喵嗷～'},{label:'晚安正念体验',say:'喵嗷～'}]},
 
   // —— 番茄平原 ——
@@ -89,8 +89,24 @@ window.CONTENT={
   'fishing':         {type:'fishing',title:'池塘钓鱼',text:'抛竿，等浮漂往下一沉，看准绿色那段收竿。',
                       fish:[{n:'小鲫鱼',c:'#9fb4c8'},{n:'番茄鱼',c:'#e8392c'},{n:'金鱼',c:'#ffb347'},{n:'胖头鱼',c:'#8a9a7a'},{n:'一只旧靴子',c:'#6b4428'}]},
 
+  // —— 情绪森林地标（训练营入口，正式内容还没接）——
+  'mark-cave':       {type:'note',placeholder:true,title:'藤蔓山洞·焦虑应对',text:'洞口的藤蔓轻轻晃着。\n你往里喊了一声，\n回声一圈一圈，慢慢变小了。'},
+  'mark-banyan':     {type:'note',placeholder:true,title:'树洞榕树·自我关怀',text:'你把耳朵贴近树洞。\n里面有个很小的声音说：\n「今天也辛苦啦。」'},
+  // type letter＝一封信：list 是带序号的清单，sign 落款。看完榕树卡片后从树上掉下来
+  'letter-care':     {type:'letter',placeholder:true,title:'自我关怀清单',list:['喝一杯温水，慢慢喝完。','对自己说一句：今天已经很不容易了。','找个舒服的姿势，发呆三分钟。','把一件「必须做」改成「可以明天做」。','想一个让你安心的人，或者一只猫。'],sign:'—— 老榕树'},
+  'mark-hut':        {type:'note',placeholder:true,title:'关系剧场·人际沟通',text:'还没开场，幕布后面在小声对词。\n长颈鹿说：「我听见你了。」\n豺狗说：「哼。……好吧，我也听见了。」'},
+  // type quest＝悬赏板：key 是交互点编号的开头，玩过就算完成 · n 要几个 · emo 按六种情绪算 · reward 要和实际加的探索分对上
+  'quest-forest':    {type:'quest',title:'情绪森林 · 悬赏板',list:[
+    {title:'星光收集者',zone:'全森林',key:'forest:情绪树',n:6,emo:true,reward:'每棵树 +2 探索分',text:'有些树顶飘着星光。摇一摇，集齐六种情绪卡。'},
+    {title:'寻猫启事',zone:'CBT综合 → 焦虑应对',key:'forest:冯老师',reward:'+5 探索分',text:'黄白小猫一只，出门采蘑菇至今未归。线索在小木屋的门缝里。'},
+    {title:'守火人',zone:'情绪EBP',key:'forest:campfire',reward:'+2 探索分',text:'在篝火边坐下，给今天的心情添一根柴。'},
+    {title:'帐篷放映员',zone:'情绪EBP',key:'forest:tent',reward:'+2 探索分',text:'帐篷里好像在放什么，掀开帘子看一眼。'},
+    {title:'回声探险',zone:'焦虑应对',key:'forest:vineCave',reward:'+2 探索分',text:'过桥，穿过最弯的那条林间路，找到藤蔓盖住的山洞。'},
+    {title:'树洞来信',zone:'自我关怀',key:'forest:树洞信',reward:'+4 探索分',text:'水塘边的老榕树会小声说话。听它说完，等一封信掉下来，拆开看看。'},
+    {title:'两种语言',zone:'人际沟通',key:'forest:talkHut',reward:'+2 探索分',text:'长颈鹿和豺狗同住一片草地。关系剧场还没开场，去听听它们在后台对什么词。'}]},
+
   // —— 视频（src 先留空 / 指到还不存在的文件，会显示占位）——
-  'video-tent':      {type:'video',placeholder:true,title:'帐篷里的小放映',src:'assets/content/tent.mp4',text:'占位：这里放一段情绪营短片'},
+  'video-tent':      {type:'video',placeholder:true,title:'帐篷·情绪EBP',src:'assets/content/tent.mp4',text:'占位：这里放一段情绪营短片'},
   'video-saloon':    {type:'video',placeholder:true,title:'酒馆放映会',src:'assets/content/saloon.mp4'},
   'video-barn':      {type:'video',placeholder:true,title:'谷仓里的老电视',src:'assets/content/barn.mp4'},
   'video-church':    {type:'video',placeholder:true,title:'钟楼放映',src:'assets/content/church.mp4'},
@@ -98,12 +114,15 @@ window.CONTENT={
  },
  place:{
   'forest:campfire':'product-mood',  'forest:house':'note-cabin',   'forest:tent':'video-tent',
+  'forest:vineCave':'mark-cave',     'forest:banyan':'mark-banyan',  'forest:树洞信':'letter-care',  'forest:talkHut':'mark-hut',    'forest:questBoard':'quest-forest',
   'desert:flag':'product-goal',      'desert:saloon#0':'note-saloon','desert:saloon#1':'video-saloon',
   'plains:mascot':'product-pomodoro','plains:greenhouse':'note-greenhouse','plains:barn':'video-barn',
   'town:cafe#0':'product-habit',     'town:cafe#1':'note-cafe2',    'town:supermarket':'note-market',
   'town:church':'video-church',      'town:oldHall':'note-hall',    'town:iceCream':'note-ice',
   'forest:冯老师':'cat-feng','town:bench':'bench-town',
   'forest:情绪树#0':'emo-joy','forest:情绪树#1':'emo-anxious','forest:情绪树#2':'emo-angry','forest:情绪树#3':'emo-sad','forest:情绪树#4':'emo-calm','forest:情绪树#5':'emo-content',
+  // 6~11：同样六种情绪的第二棵树（顺序要和 0~5 一样，收集进度按六种情绪算）
+  'forest:情绪树#6':'emo-joy','forest:情绪树#7':'emo-anxious','forest:情绪树#8':'emo-angry','forest:情绪树#9':'emo-sad','forest:情绪树#10':'emo-calm','forest:情绪树#11':'emo-content',
   'island:sailboat':'sail-surf','island:chest':'reward-beans','town:冯老师':'cat-gym',
   'plains:magazine':'manual','plains:noticeBoard':'tunnel-notice','sheep':'sheep-choice','plains:fishingSpot':'fishing',
   'island:umbrella':'product-breath','island:house':'note-island',  'island:tiki':'video-tiki'

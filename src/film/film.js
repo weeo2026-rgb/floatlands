@@ -66,7 +66,7 @@ const SHOTS=[
  tour('plains','番茄平原','Tomato Fields',3,mid(head(P[0]),head(P[1]),[-1.6,.65,3]),.78,function(t,dt,az){
   at(this,t,dt,5.0,()=>{P[0].face=az;P[1].face=az});at(this,t,dt,5.4,()=>{P[0].one={k:'hop',t0:this.sc.clock};P[1].one={k:'hop',t0:this.sc.clock+.08}});
   at(this,t,dt,6.1,()=>P[1].one={k:'wave',t0:this.sc.clock})}),
- tour('town','生活锚点云港','Life Anchor Skyport',5,C(...T),.7,function(t,dt,az){
+ tour('town','好生活之城','Life Anchor Skyport',5,C(...T),.7,function(t,dt,az){
   at(this,t,dt,.05,()=>T[1].face=PI*.85);at(this,t,dt,5.0,()=>T[1].face=az);at(this,t,dt,5.4,()=>T[1].one={k:'wave',t0:this.sc.clock});
   at(this,t,dt,5.25,()=>T[0].face=az);at(this,t,dt,5.65,()=>T[0].one={k:'hop',t0:this.sc.clock});T[2]&&at(this,t,dt,5.5,()=>T[2].face=az)}),
  tour('island','正念海岛','Mindful Isle',2,C(...I),.78,function(t,dt,az){

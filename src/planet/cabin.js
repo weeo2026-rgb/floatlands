@@ -7,7 +7,7 @@
 (()=>{
 let XS,seen,score,visited,trip;
 const has=re=>Object.keys(seen).some(k=>re.test(k));
-const ZH={forest:'情绪森林',desert:'发展峡谷',plains:'番茄平原',town:'生活锚点城',island:'正念海岛'};
+const ZH={forest:'情绪森林',desert:'发展峡谷',plains:'番茄平原',town:'好生活之城',island:'正念海岛'};
 const TK='floatlands-trip';
 function readXS(){XS=PROFILE.explore();seen=XS.seen;score=XS.score;visited=Object.keys(ZH).filter(id=>has(new RegExp('^'+id+':')));
  try{trip=JSON.parse(sessionStorage.getItem(TK))}catch(e){trip=null}}
@@ -20,11 +20,11 @@ const INK='#1e3a6b';
 // 道具：id · 名字（读屏用）· 画 · 点了做什么（返回要在屏幕上打的字，可以是数组＝一行行出）
 const PROPS=[
  {id:'radio',name:'对讲机',art:SVG(60,60,`<rect x="10" y="14" width="40" height="38" rx="8" fill="#5b93f0" stroke="${INK}" stroke-width="3"/><path d="M40 14V4" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="4" r="3" fill="#ff6b8b"/><rect x="16" y="20" width="28" height="12" rx="3" fill="#d6f6ff" stroke="${INK}" stroke-width="2"/><g fill="${INK}"><circle cx="20" cy="42" r="2.5"/><circle cx="28" cy="42" r="2.5"/><circle cx="36" cy="42" r="2.5"/></g>`),
-  act(){const L=['【番茄平原】报告：又有一只羊被骑走了，请驾驶员注意交通安全。','【生活锚点城】冯老师在健身房门口等你，说要一起建立锚点。','【正念海岛】帆船留言：想冲的时候，先别急着划，看着浪过去。','【发展峡谷】峰顶的小旗被风吹歪了，谁能爬上去扶一下？','【情绪森林】蘑菇丛里好像有什么在动……毛茸茸的，黄白色。','【暂停星球塔台】今日天气适合发呆，降落许可已批准。','【番茄平原】隧道管理员：1000 个番茄，一个都不能少。'];
+  act(){const L=['【番茄平原】报告：又有一只羊被骑走了，请驾驶员注意交通安全。','【好生活之城】冯老师在健身房门口等你，说要一起建立锚点。','【正念海岛】帆船留言：想冲的时候，先别急着划，看着浪过去。','【发展峡谷】峰顶的小旗被风吹歪了，谁能爬上去扶一下？','【情绪森林】蘑菇丛里好像有什么在动……毛茸茸的，黄白色。','【暂停星球塔台】今日天气适合发呆，降落许可已批准。','【番茄平原】隧道管理员：1000 个番茄，一个都不能少。'];
    this.k=((this.k??Math.random()*L.length|0)+1)%L.length;return['滋……滋……',L[this.k]]}},
  {id:'log',name:'航行日志',art:SVG(60,60,`<rect x="12" y="8" width="36" height="46" rx="4" fill="#fff3e0" stroke="${INK}" stroke-width="3"/><rect x="12" y="8" width="8" height="46" fill="#ff8fb1" stroke="${INK}" stroke-width="3"/><g stroke="${INK}" stroke-width="2.4" stroke-linecap="round"><path d="M26 20h16M26 28h16M26 36h10"/></g>`),
   act(){if(!visited.length)return[`${NAME()}的航行日志：还是空白的一页。`,'去哪块地都行，日志会自己记下来。'];
-   const T=tripSum(),emo=Object.keys(seen).filter(k=>/^forest:情绪树/.test(k)).length,L=[`${NAME()}的航行日志`];
+   const T=tripSum(),emo=new Set(Object.keys(seen).filter(k=>/^forest:情绪树/.test(k)).map(k=>k.split('#')[1]%6)).size,L=[`${NAME()}的航行日志`];
    if(T)L.push(`这一趟：在星球上停了 ${T.m} 分钟，新发现 ${T.n} 处，+${T.s} 分`);
    L.push(`去过 ${visited.length} / 5：${visited.map(v=>ZH[v]).join('、')}`,`一共发现 ${Object.keys(seen).length} 处 · 探索分 ${score}${emo?` · 情绪卡 ${emo} / 6`:''}`);
    if(visited.length<5)L.push(`还没去：${Object.keys(ZH).filter(id=>!visited.includes(id)).map(v=>ZH[v]).join('、')}`);return L}},

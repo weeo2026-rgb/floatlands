@@ -13,6 +13,7 @@
      call    叫船：靠近冒气泡 → 点，牌子附近的水里浮上来一只小船（最多 3 只，多的沉底）
    采集加 content:true：采完弹出内容（海岛宝箱 → 体验卡）
    通用：r 触发半径（离道具中心）· front 站位在道具正面多远 · score 第一次互动加几分探索分
+         focus:true 内容类的地标建筑：点了先把镜头推近，再弹卡片，走动才拉回来
          content:true 歇脚 / 观景坐稳后也弹出内容（招牌交互用）· block 会转的道具挡路半径（只挡路，不交互）
    react 可选：bounce 压扁弹起 · wiggle 左右摇 · hop 跳一下 · puff 冒一团小粒子
    me 可选：boing 被弹高 · startle 吓一跳往后退
@@ -20,15 +21,17 @@
 window.INTERACT_DEFS={
  // —— 歇脚 ——
  bench:      {verb:'rest', seat:[0,.18,.02], front:.32},
- 'town:bench':{verb:'rest', seat:[0,.18,.02], front:.32, content:true}, // 生活锚点城的长椅：坐下 → 发呆 / 看看报纸
+ 'town:bench':{verb:'rest', seat:[0,.18,.02], front:.32, content:true}, // 好生活之城的长椅：坐下 → 发呆 / 看看报纸
+ logSeat:    {verb:'rest', seat:[0,.16,0], front:.34},          // 情绪森林人际沟通：剧场前的两根木头凳，坐下面朝舞台
  campfire:   {verb:'rest', front:.55, content:true},            // 情绪森林招牌：烤火 → 情绪记录（产品占位）
  umbrella:   {verb:'rest', front:.32, under:.16, content:true}, // 正念海岛招牌：伞下坐 → 呼吸练习（产品占位）
 
  // —— 拨弄 ——
  mushroom:   {verb:'poke', r:.3,  react:'bounce', me:'boing'},
- // 情绪森林：先把树都登记上，walk.js 里只留 6 棵（有亮晶晶的就是），点了树一晃 → 情绪卡（content.js 的 'forest:情绪树#n'）
+ // 情绪森林：先把树都登记上，walk.js 里只留布局指定的 12 棵（有亮晶晶的就是），点了树一晃 → 情绪卡（content.js 的 'forest:情绪树#n'）
  'forest:pine':      {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#9fe07a', emo:true},
  'forest:roundTree': {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#9fe07a', emo:true},
+ 'forest:acacia':    {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#c5dc6a', emo:true}, // 人际沟通那片的情绪树长成金合欢
  cactus:     {verb:'poke', r:.34, react:'wiggle', me:'startle'},
  palm:       {verb:'poke', r:.36, react:'wiggle'},
  windmill:   {verb:'poke', r:.75, react:'wiggle'},
@@ -43,18 +46,22 @@ window.INTERACT_DEFS={
  'island:palm':{verb:'collect', r:.42, cd:30, pop:'#a8743f', react:'wiggle'}, // 海岛的棕榈：摇椰子
 
  // —— 内容（不做室内：进门 = 看视频 / 拿纸条 / 打开产品卡）——
- house:      {verb:'content'},
- tent:       {verb:'content'},
- saloon:     {verb:'content'},
- greenhouse: {verb:'content'},
- barn:       {verb:'content'},
- mascot:     {verb:'content', front:.45},                       // 番茄平原招牌：番茄吉祥物 → 番茄钟（产品占位）
- cafe:       {verb:'content'},                                  // 生活锚点城招牌：咖啡店 → 习惯打卡（产品占位）
- supermarket:{verb:'content'},
- church:     {verb:'content'},
- oldHall:    {verb:'content'},
- iceCream:   {verb:'content', front:.35},
- tiki:       {verb:'content'},
+ house:      {verb:'content', focus:true},
+ vineCave:   {verb:'content', focus:true, front:.75},                       // 情绪森林地标：焦虑应对的藤蔓山洞
+ banyan:     {verb:'content', focus:true, front:.7},                        // 自我关怀的树洞大榕树
+ talkHut:    {verb:'content', focus:true, front:.85},                       // 人际沟通的关系剧场（茅草顶小戏台）
+ questBoard: {verb:'content', front:.42},                       // 篝火旁的任务悬赏板
+ tent:       {verb:'content', focus:true},
+ saloon:     {verb:'content', focus:true},
+ greenhouse: {verb:'content', focus:true},
+ barn:       {verb:'content', focus:true},
+ mascot:     {verb:'content', focus:true, front:.45},                       // 番茄平原招牌：番茄吉祥物 → 番茄钟（产品占位）
+ cafe:       {verb:'content', focus:true},                                  // 好生活之城招牌：咖啡店 → 习惯打卡（产品占位）
+ supermarket:{verb:'content', focus:true},
+ church:     {verb:'content', focus:true},
+ oldHall:    {verb:'content', focus:true},
+ iceCream:   {verb:'content', focus:true, front:.35},
+ tiki:       {verb:'content', focus:true},
 
  // —— 叫船（码头的牌子：附近水里浮上来一只小船）——
  boatSign:   {verb:'call', front:.3},

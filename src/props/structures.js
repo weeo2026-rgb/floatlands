@@ -87,7 +87,7 @@ function palm(x,y,z,s){const g=grp(x,y,z,R()*6,s);let px=0,py=0;
  for(let k=0;k<5;k++){mk(G.cyl(.07-k*.006,.085-k*.006,.26,6),k%2?'#a8743f':'#bf8a4f',{p:[px,py+.13,0],r:[0,0,-k*.06],to:g});py+=.24;px+=k*.035}
  const t=new THREE.Group();t.position.set(px,py+.02,0);g.add(t);
  for(let k=0;k<6;k++){const p=new THREE.Group();p.rotation.y=k*PI/3;t.add(p);mk(G.box(.62,.03,.17),k%2?'#3fae5a':'#4cc265',{p:[.3,-.08,0],r:[0,0,-.38],to:p})}
- mk(G.sph(.06,8,6),'#7a4a2a',{p:[.06,-.06,.05],to:t});mk(G.sph(.06,8,6),'#7a4a2a',{p:[-.04,-.07,-.06],to:t});sway(g,.03)}
+ mk(G.sph(.06,8,6),'#7a4a2a',{p:[.06,-.06,.05],to:t});mk(G.sph(.06,8,6),'#7a4a2a',{p:[-.04,-.07,-.06],to:t});g.userData.crown=t;sway(t,.03)}
 function cactus(x,y,z,s){const g=grp(x,y,z,R()*6,s),c='#5fb15a';
  mk(G.cyl(.13,.14,.8,8),c,{p:[0,.4,0],to:g});mk(G.sph(.13,10,6),c,{p:[0,.8,0],to:g});
  const arm=(sd,h)=>{mk(G.cyl(.065,.065,.22,7),c,{p:[sd*.22,h,0],r:[0,0,PI/2],to:g});mk(G.cyl(.065,.065,.3,7),c,{p:[sd*.32,h+.15,0],to:g});mk(G.sph(.065,8,6),c,{p:[sd*.32,h+.3,0],to:g})};
@@ -131,3 +131,100 @@ function boatSign(x,y,z,ry=0){const g=grp(x,y,z,ry);
  mk(G.box(.16,.04,.01),'#ffffff',{p:[0,.46,.03],to:g,ol:false});mk(G.box(.012,.09,.01),'#ffffff',{p:[0,.52,.03],to:g,ol:false});
  mk(G.box(.05,.06,.01),'#ffd166',{p:[.03,.53,.032],to:g,ol:false});
  return g}
+/* 长颈鹿（面朝 +x，和大象一样）：身子 + 四条腿 + 会低头的脖子；返回各部件给走动动画用 */
+function giraffe(x,y,z,s=1){const g=grp(x,y,z,0,s),Y1='#f2c86a',BR='#a8622a',dk='#2a2a38',legs=[];
+ mk(G.sph(.17,14,10),Y1,{p:[0,.62,0],s:[1.4,1,.92],to:g});
+ // 身上的斑：贴着身体弧面的薄片（球壳的一小块），不鼓包。[绕身体转角, 从背往下的角度, 大小]
+ {const bd=new THREE.Group();bd.position.set(0,.62,0);bd.scale.set(1.4,1,.92);g.add(bd);
+  [[.35,.95,.27],[1.15,.75,.25],[1.95,.8,.26],[2.75,1,.27],[.75,1.5,.25],[1.57,1.4,.28],[2.4,1.52,.25],[.1,.35,.22],[3,.4,.22]].forEach(([a,t,w],i)=>[-1,1].forEach(k=>{const q=new THREE.Group();q.rotation.set(0,-a*k,0);bd.add(q);
+   mk(new THREE.SphereGeometry(.1745,6,2,i*.7,PI*2,0,w),BR,{r:[0,0,-t],to:q,ol:false,cast:false})}))}
+ [[.15,.09],[.15,-.09],[-.15,.09],[-.15,-.09]].forEach(([a,b])=>{const l=new THREE.Group();l.position.set(a,.52,b);g.add(l);legs.push(l);
+  mk(G.cyl(.036,.032,.5,8),Y1,{p:[0,-.25,0],to:l});mk(G.cyl(.038,.042,.05,8),BR,{p:[0,-.49,0],to:l,ol:false})});
+ const neck=new THREE.Group();neck.position.set(.17,.7,0);neck.rotation.z=-.32;g.add(neck);
+ mk(G.cyl(.05,.08,.6,8),Y1,{p:[0,.28,0],to:neck});
+ [[.07,.1],[.2,.09],[.32,.085],[.43,.075],[.525,.06]].forEach(([h,w],i)=>{const rr=y=>(.08-.03*(y+.02)/.6)*1.05;[.5,2.1,3.7].forEach((a,j)=>mk(new THREE.CylinderGeometry(rr(h+w/2),rr(h-w/2),w,3,1,true,a+(i%2)*.75,1.05-(j+i)%2*.2),BR,{p:[0,h,0],to:neck,ol:false,cast:false}))}); // 脖子上的斑：贴着圆柱的小块
+ mk(G.box(.03,.5,.03),BR,{p:[-.075,.32,0],to:neck,ol:false}); // 鬃毛
+ const hd=new THREE.Group();hd.position.set(.02,.6,0);hd.rotation.z=.18;neck.add(hd);
+ mk(G.sph(.078,12,8),Y1,{p:[.03,0,0],s:[1.35,.95,.9],to:hd});mk(G.sph(.05,10,8),'#f8e3b4',{p:[.125,-.02,0],s:[1,.85,1],to:hd,ol:false});
+ [-1,1].forEach(k=>{mk(G.cyl(.01,.012,.09,6),BR,{p:[-.01,.1,k*.032],to:hd,ol:false});mk(G.sph(.019,8,6),BR,{p:[-.01,.15,k*.032],to:hd,ol:false}); // 小角
+  mk(G.sph(.035,8,6),Y1,{p:[-.04,.05,k*.09],s:[.7,.55,1.2],to:hd});mk(G.sph(.014,6,4),dk,{p:[.07,.03,k*.062],to:hd,ol:false,cast:false})});
+ const tail=new THREE.Group();tail.position.set(-.23,.66,0);tail.rotation.z=-.3;g.add(tail);mk(G.cyl(.01,.01,.24,5),Y1,{p:[0,-.12,0],to:tail,ol:false});mk(G.sph(.026,6,4),BR,{p:[0,-.25,0],to:tail,ol:false});
+ return{g,legs,neck,tail,neck0:neck.rotation.z}}
+/* 豺狗（面朝 +x）：尖嘴、大三角耳、背上一片深色、蓬尾巴 */
+const JACKAL='#17929a'; // 豺狗主色（方向色 #00b1ba 压暗，未定稿）：换颜色改这里，背和尾巴会跟着变深
+const rawTone=c=>{const m=new THREE.MeshToonMaterial({color:c,gradientMap:GRAD});m.flatShading=true;return m}; // 绕开全局调色，按给的色号显示
+function jackal(x,y,z,s=1,col=JACKAL){const g=grp(x,y,z,0,s),BK=rawTone('#'+new THREE.Color(col).multiplyScalar(.72).getHexString()),CM=rawTone(col),W='#f6f1e4',dk='#2a2a38',legs=[];
+ mk(G.sph(.1,12,8),'',{mat:CM,p:[0,.23,0],s:[1.75,.95,.85],to:g});mk(G.sph(.09,12,8),'',{mat:BK,p:[-.02,.265,0],s:[1.5,.75,.86],to:g,ol:false});
+ [[.11,.05],[.11,-.05],[-.11,.05],[-.11,-.05]].forEach(([a,b])=>{const l=new THREE.Group();l.position.set(a,.2,b);g.add(l);legs.push(l);mk(G.cyl(.022,.018,.2,6),'',{mat:CM,p:[0,-.1,0],to:l})});
+ const neck=new THREE.Group();neck.position.set(.15,.28,0);g.add(neck);
+ mk(G.sph(.08,12,8),'',{mat:CM,p:[.04,.06,0],to:neck});mk(G.cone(.045,.13,7),W,{p:[.14,.035,0],r:[0,0,-PI/2],to:neck});mk(G.sph(.016,6,4),dk,{p:[.205,.038,0],to:neck,ol:false,cast:false});
+ [-1,1].forEach(k=>{mk(G.cone(.036,.12,4),'',{mat:CM,p:[.01,.165,k*.045],r:[k*.18,0,0],to:neck});mk(G.sph(.012,6,4),dk,{p:[.1,.085,k*.04],to:neck,ol:false,cast:false})});
+ const tail=new THREE.Group();tail.position.set(-.16,.25,0);tail.rotation.z=-.7;g.add(tail);mk(G.sph(.042,8,6),'',{mat:BK,p:[-.02,-.09,0],s:[.9,2.3,.9],to:tail});
+ return{g,legs,neck,tail,neck0:0}}
+/* 木头凳：横躺的一截原木（坐垫朝 +z） */
+function logSeat(x,y,z,ry=0){const g=grp(x,y,z,ry);mk(G.cyl(.1,.1,.62,10),'#a8743f',{p:[0,.1,0],r:[0,0,PI/2],to:g});[-1,1].forEach(k=>mk(G.cyl(.075,.075,.012,10),'#e3bf8a',{p:[k*.312,.1,0],r:[0,0,PI/2],to:g,ol:false}));return g}
+/* 小木桥：桥面沿 z 方向，ry 转向 */
+function woodBridge(x,y,z,ry=0){const g=grp(x,y,z,ry);
+ for(let k=0;k<6;k++)mk(G.box(.8,.06,.21),k%2?'#a8743f':'#b9844b',{p:[0,0,-.55+k*.22],r:[0,0,(k%2-.5)*.04],to:g});
+ [[-.43,-.6],[.43,-.6],[-.43,.6],[.43,.6]].forEach(([a,b])=>mk(G.cyl(.04,.04,.3,6),'#7a4a2a',{p:[a,.12,b],to:g}));
+ [-.43,.43].forEach(a=>mk(G.box(.04,.04,1.25),'#7a4a2a',{p:[a,.24,0],to:g,ol:false}));return g}
+/* 藤蔓山洞（洞口朝 +z）：石头堆成的拱 + 黑洞口 + 垂下来的藤蔓 */
+function vineCave(x,y,z,ry=0){const g=grp(x,y,z,ry),S1='#8f8d9c',S2='#a3a1ae',S3='#7d7b8c',V=['#4f9a45','#6bb552','#3f8240'];
+ [[-.62,.24,.02,.4,S1],[.62,.24,.02,.4,S2],[-.52,.66,-.05,.36,S2],[.52,.66,-.05,.36,S1],[0,.95,-.08,.42,S3],[0,.5,-.42,.62,S1],[-.86,.12,.2,.2,S3],[.88,.13,.16,.22,S1]].forEach(([a,b,c,r,col],i)=>mk(G.dod(r),col,{p:[a,b,c],r:[i*.7,i*1.3,i*.4],to:g}));
+ [[-.28,1.24,0,.24],[.26,1.26,-.05,.26],[.62,.98,.02,.18],[-.66,.96,.04,.2]].forEach(([a,b,c,r],i)=>mk(G.ico(r,1),V[i%3],{p:[a,b,c],s:[1.25,.55,1],to:g})); // 顶上一层青苔灌木
+ const hole=new THREE.Shape();hole.moveTo(-.33,0);hole.lineTo(-.33,.38);hole.absarc(0,.38,.33,PI,0,true);hole.lineTo(.33,0);
+ mk(new THREE.ShapeGeometry(hole,12),'',{p:[0,0,.345],to:g,ol:false,cast:false,mat:new THREE.MeshBasicMaterial({color:'#2b2838'})});
+ const P=CUR,B=[];CUR=g; // 藤蔓合并成一个网格
+ [[-.42,.92,.5],[-.27,1.02,.34],[-.12,1.04,.52],[.05,1.04,.26],[.19,1.03,.44],[.33,.98,.3],[.46,.9,.56],[-.7,.72,.42],[.74,.7,.4]].forEach(([a,top,len],i)=>{const c=.4+(Math.abs(a)>.5?.02:.04);
+  bk(B,G.cyl(.012,.012,len,5),V[2],a,top-len/2,c);for(let h=.03;h<len;h+=.085)bk(B,G.ico(.045,0),V[(i+Math.round(h*12))%3],a+(Math.round(h/.085)%2?.03:-.03),top-h,c+.015,h*9,[1,.55,.7])});
+ bake(B);CUR=P;return g}
+/* 大榕树（树洞朝 +z）：粗树干 + 板根 + 气根 + 一大片矮而宽的树冠 */
+function banyan(x,y,z,ry=0,s=1){const g=grp(x,y,z,ry,s),BK='#8a6246',BD='#74503a',L=['#4f9a4c','#62ad55','#7cc065'];
+ mk(G.cyl(.24,.34,.95,9),BK,{p:[0,.47,0],to:g});
+ for(let i=0;i<7;i++){const a=PI/2+(i+.5)/7*2*PI+.45;if(Math.abs(Math.sin(a)-1)<.12)continue;mk(G.cone(.12,.5,5),BD,{p:[Math.cos(a)*.33,.16,Math.sin(a)*.33],r:[Math.sin(a)*.55,0,-Math.cos(a)*-.55],to:g})} // 板根
+ [[-.34,1.05,.05,.7],[.36,1.08,0,-.7],[0,1.12,-.25,0]].forEach(([a,b,c,r])=>mk(G.cyl(.07,.12,.62,7),BK,{p:[a*.7,b,c],r:[c*1.6,0,r],to:g}));
+ const cr=crownOf(g,1.3); // 树冠和气根一起晃
+ [[0,1.62,0,.56,1],[-.62,1.42,.08,.44,0],[.64,1.45,.04,.45,2],[.12,1.42,.52,.4,2],[-.2,1.45,-.55,.44,0],[-.36,1.72,-.1,.36,2],[.42,1.74,-.2,.36,1]].forEach(([a,b,c,r,k])=>mk(G.ico(r,1),L[k],{p:[a,b-1.3,c],s:[1.15,.72,1.15],to:cr}));
+ mk(G.sph(.15,14,10),BD,{p:[0,.5,.275],s:[1,1.25,.38],to:g});mk(G.sph(.115,14,10),'',{p:[0,.5,.318],s:[1,1.25,.25],to:g,ol:false,cast:false,mat:new THREE.MeshBasicMaterial({color:'#2f2230'})}); // 树洞
+ const P=CUR,B=[];CUR=cr;[[-.72,.12,.95],[-.5,.42,.7],[.52,.4,.82],[.8,.1,.62],[.68,-.32,.9],[-.55,-.42,.9],[.28,.68,.5],[-.9,-.12,.5]].forEach(([a,c,len])=>bk(B,G.cyl(.012,.018,len,5),'#a07a58',a,-len/2,c));bake(B);CUR=P; // 气根
+ return g}
+/* 金合欢：细高的分叉树干 + 平平的伞状树冠（长颈鹿爱吃） */
+function acacia(x,y,z,s=1){const g=grp(x,y,z,R()*6,s),BK='#8a6a48';
+ mk(G.cyl(.05,.08,.75,7),BK,{p:[0,.37,0],to:g});[[-.17,.55],[.19,-.6]].forEach(([a,r])=>mk(G.cyl(.032,.048,.6,6),BK,{p:[a,.98,0],r:[0,0,r],to:g}));
+ const cr=crownOf(g,1.2);[[0,1.34,0,.62,'#8fae45'],[-.34,1.22,.1,.4,'#7c9c3a'],[.4,1.24,-.06,.42,'#a3bf55']].forEach(([a,b,c,r,col])=>mk(G.cyl(r*.72,r,.13,9),col,{p:[a,b-1.2,c],to:cr}));sway(cr,.022);return g}
+/* 关系剧场（舞台朝 +z）：茅草顶小戏台，红幕布拉着（还没开场）；屋檐挂着笑脸和哭脸面具 */
+function talkHut(x,y,z,ry=0){const g=grp(x,y,z,ry),W='#ecc98e',SP='#c58a4c',WD='#b9844b',RD='#c94f43',GD='#f2c14e',ST=['#d9b55e','#c9a24c','#e6c878'],flat=c=>({to:g,ol:false,cast:false,...c});
+ mk(G.box(1.5,.14,.98),WD,{p:[0,.07,0],to:g});[-.2,0,.2,.4].forEach(a=>mk(G.box(1.5,.004,.012),'#96683a',flat({p:[0,.142,a]})));mk(G.box(.5,.07,.16),'#a8743f',{p:[0,.035,.56],to:g}); // 戏台、木板缝、台阶
+ mk(G.box(1.4,1,.06),W,{p:[0,.62,-.42],to:g});[-1,1].forEach(k=>{mk(G.box(.06,1,.5),W,{p:[k*.7,.62,-.17],to:g}); // 后墙、两侧短墙：外面有长颈鹿花斑
+  [[.4,-.25,.09],[.68,-.06,.08],[.92,-.27,.08]].forEach(([b,c,r])=>mk(G.sph(r,8,6),SP,flat({p:[k*.733,b,c],s:[.12,1,1]})));mk(G.cyl(.035,.04,1.02,7),'#8a5a34',{p:[k*.7,.63,.42],to:g})});
+ for(let i=0;i<14;i++)mk(G.cyl(.05,.056,.9,7),i%2?'#b5433a':RD,{p:[-.6+i*.0923,.6,.35+(i%2)*.018],to:g,ol:i===0||i===13}); // 幕布拉着：还没开场
+ mk(G.box(1.28,.035,.03),GD,flat({p:[0,.17,.4]}));
+ for(let i=0;i<7;i++)mk(G.sph(.115,10,8),i%2?'#b5433a':RD,{p:[-.6+i*.2,1.07,.41],s:[1,.95,.35],to:g,ol:false});mk(G.box(1.46,.05,.05),GD,{p:[0,1.13,.43],to:g}); // 幕帘头
+ [[.94,.4,1.32],[.7,.34,1.53],[.44,.32,1.74]].forEach(([r,h,b],i)=>mk(G.cone(r,h,16),ST[i],{p:[0,b,-.02],s:[1,1,.68],to:g}));mk(G.sph(.055,8,6),SP,{p:[0,1.92,-.02],to:g}); // 三层茅草顶
+ [[-.14,'#ffd86b',1,.12],[.14,'#8fb8e8',-1,-.12]].forEach(([a,c,k,r])=>{const m=new THREE.Group();m.position.set(a,1.33,.56);m.rotation.set(-.35,0,r);g.add(m);mk(G.sph(.115,14,10),c,{s:[.9,1.1,.3],to:m}); // 笑脸 / 哭脸
+  [-1,1].forEach(e=>mk(G.sph(.016,6,4),'#3a2c3c',{p:[e*.038,.03,.033],s:[1,1.4,.5],to:m,ol:false,cast:false}));mk(new THREE.TorusGeometry(.042,.009,5,10,PI),'#3a2c3c',{p:[0,k>0?-.022:-.066,.034],r:[0,0,k>0?PI:0],to:m,ol:false,cast:false})});
+ return g}
+/* 任务悬赏板（正面朝 +z）：带小屋檐的木板，钉着几张告示 */
+function questBoard(x,y,z,ry=0){const g=grp(x,y,z,ry),W='#9a6a3c';
+ [-.36,.36].forEach(a=>mk(G.cyl(.032,.038,.92,6),'#7a4a2a',{p:[a,.46,0],to:g}));mk(G.box(.82,.5,.05),W,{p:[0,.6,0],to:g});
+ [-1,1].forEach(k=>mk(G.box(.94,.035,.2),'#d6553f',{p:[0,.94,k*.075],r:[k*.6,0,0],to:g}));
+ [[-.24,.67,.2,.24,'#fff6dc',.06],[.02,.63,.2,.28,'#ffe9a8',-.05],[.26,.68,.17,.2,'#fff6dc',.1],[-.23,.45,.17,.13,'#ffd9c2',-.08],[.25,.47,.19,.16,'#dff0ff',.04]].forEach(([a,b,w,h,c,r])=>{mk(G.box(w,h,.008),c,{p:[a,b,.032],r:[0,0,r],to:g,ol:false,cast:false});mk(G.sph(.014,6,4),'#e8392c',{p:[a,b+h/2-.025,.042],to:g,ol:false,cast:false});
+  [.2,-.05].forEach(o=>mk(G.box(w*.6,.012,.004),'#b59a72',{p:[a,b+h*o-.01,.038],r:[0,0,r],to:g,ol:false,cast:false}))});return g}
+/* 大石头：一大一小挨着，顶上一点青苔 */
+function boulder(x,y,z,s=1.5){const g=grp(x,y,z,R()*6,s),c=['#9a98ab','#a8a5b0','#8d8b9c'][R()*3|0];mk(G.dod(.2),c,{p:[0,.1,0],s:[1.15,.85,1],r:[.2,0,.15],to:g});mk(G.dod(.1),c,{p:[.24,.05,.08],r:[0,1,.4],to:g});mk(G.ico(.1,1),'#7fb95c',{p:[-.03,.245,0],s:[1.2,.35,1],to:g,ol:false});return g}
+/* 蒲公英 / 路边小野花 / 同色碎石：都进合并数组 B */
+function dandelion(B,x,y,z,k=0){const h=.15+k*.05;bk(B,G.cyl(.006,.008,h,4),'#7fae55',x,y+h/2,z);bk(B,G.ico(.042,1),'#ffffff',x,y+h+.02,z);bk(B,G.sph(.014,5,4),'#d8c79a',x,y+h+.02,z);
+ bk(B,G.cyl(.006,.007,.08,4),'#7fae55',x+.07,y+.04,z+.04);bk(B,G.cyl(.032,.018,.02,8),'#ffd23f',x+.07,y+.09,z+.04)}
+function wildflower(B,x,y,z,col){[[0,0,.11],[.06,.04,.08],[-.04,.06,.07]].forEach(([a,b,h])=>{bk(B,G.cyl(.005,.007,h,4),'#6fae4c',x+a,y+h/2,z+b);bk(B,G.cyl(.03,.02,.016,6),col,x+a,y+h,z+b);bk(B,G.sph(.011,5,4),'#ffd23f',x+a,y+h+.01,z+b)})}
+/* 水塘植物：pads 浮萍叶 [x,z,半径]，lotus 莲花 [x,z,大小]；整片跟着水轻轻起伏 */
+function pondPlants(pads,lotus,y){const g=grp(0,y,0),P=CUR,B=[];CUR=g;
+ pads.forEach(([x,z,r],i)=>{const a=i*2.1;bk(B,new THREE.CylinderGeometry(r,r*.94,.016,14,1,false,.25,PI*2-.5),i%2?'#5fb765':'#4a9f58',x,.012,z,a);
+  for(let k=0;k<3;k++)bk(B,G.cyl(.028,.028,.01,8),'#8fd07a',x+Math.cos(a+k*.55+2)*(r+.055),.01,z+Math.sin(a+k*.55+2)*(r+.055))}); // 叶边几点小浮萍
+ bake(B);
+ lotus.forEach(([x,z,s],n)=>{const f=grp(x,.02,z,n,s);[[8,.085,.95,'#ff9ec4',.02],[6,.05,.5,'#ffc4da',.045]].forEach(([c,r,t,col,h])=>{for(let k=0;k<c;k++){const q=new THREE.Group();q.rotation.y=k/c*PI*2+h*9;f.add(q);mk(G.sph(.05,8,6),col,{p:[r,h+.035,0],r:[0,0,-t],s:[.42,1.25,.75],to:q,ol:false})}});
+  mk(G.cyl(.032,.024,.04,8),'#ffd23f',{p:[0,.075,0],to:f,ol:false})});
+ CUR=P;A.push(t=>{g.position.y=y+Math.sin(t*1.1)*.006});return g}
+/* 树洞信：信封 + 爱心封蜡，平躺在地上（朝 +y） */
+function letterProp(x,y,z,ry=0){const g=grp(x,y,z,ry);mk(G.box(.3,.022,.2),'#fff6dc',{p:[0,.02,0],to:g});
+ [-1,1].forEach(k=>mk(G.box(.172,.006,.01),'#d9b98a',{p:[k*.074,.034,-.045],r:[0,k*.62,0],to:g,ol:false,cast:false}));
+ mk(G.cyl(.032,.032,.012,10),'#e8564a',{p:[0,.037,.004],to:g,ol:false});return g}

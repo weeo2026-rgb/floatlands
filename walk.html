@@ -92,7 +92,13 @@
  .ovb .fcard.nope{animation:fnope .35s}@keyframes fnope{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
  .ovb .ftip{min-height:1.4em;margin:6px 0 0;font-size:12px;color:#8a6f9a;text-align:center}
  /* 矮屏（横屏手机）：卡片放宽、内边距收紧，尽量一屏放下；放不下也能滑 */
- @media (max-height:480px){.pk{padding:14px 18px 12px;gap:6px}.ovb{width:min(100%,560px)}.ovb h3{font-size:20px}.ovb .txt{font-size:15px;line-height:1.55}
+ .ovb.letter{background:#fff6dc}.ovb .ltr{margin:0;padding:0 0 0 1.5em;font-size:16px}.ltr li{padding:8px 0 8px 4px;line-height:1.5;border-bottom:1.5px dashed #dcc49a}.ltr li::marker{color:#e8564a;font-weight:700}
+ .ovb.quest{width:min(100%,460px);background:#f3dfb6}.ovb .qsum{margin:-4px 0 0;font-size:14px;font-weight:700;color:#7a5530}
+ .ovb .ql{list-style:none;margin:0;padding:2px 4px 6px;display:flex;flex-direction:column;gap:10px;max-height:min(58dvh,480px);overflow-y:auto}
+ .ql li{padding:10px 12px;border-radius:6px;background:#fffaf0;box-shadow:0 2px 0 rgba(90,55,20,.25)}.ql li.ok{background:#e6f3d8}
+ .ql .qh,.ql .qf{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.ql .qh b{font:400 19px/1.3 "ZCOOL KuaiLe","Noto Sans SC",sans-serif}.ql .qz{font-size:13px;color:#7a5530;text-align:right}
+ .ql p{margin:4px 0 6px;font-size:15px;line-height:1.55}.ql .qf{font-size:13px;color:#7a5530}.ql .qf b{color:#2b2140}.ql li.ok .qf b{color:#3b7a2a}
+ @media (max-height:480px){.ovb .ql{max-height:calc(100dvh - 130px)}.pk{padding:14px 18px 12px;gap:6px}.ovb{width:min(100%,560px)}.ovb h3{font-size:20px}.ovb .txt{font-size:15px;line-height:1.55}
   .ovb.daily .vph{max-height:20dvh}.day b{font-size:34px}.ovb.daily h3{display:none}.ovb .feed{max-height:calc(100dvh - 165px)}
   .ovb.emotion .emoact{margin:0 0 6px;line-height:1.45}.emobody{grid-template-columns:92px 1fr;padding:8px 12px 2px}.emomap svg{width:92px;height:92px}.emohd{padding:6px 12px}.emonm b{font-size:24px}.emocnt{margin:4px 12px 6px}}
  .ovb .big{text-align:center;padding:10px 0 6px;font:400 40px/1.2 "ZCOOL KuaiLe","Noto Sans SC",sans-serif;color:#ffc93c;text-shadow:0 3px 0 #1f4fa8}
@@ -161,6 +167,7 @@
 <script src="src/props/naohua-data.js"></script>
 <script src="src/props/naohua.js"></script>
 <script src="src/biomes/_registry.js"></script>
+<script src="src/biomes/forest-plan.js"></script>
 <script src="src/biomes/forest.js"></script>
 <script src="src/biomes/desert.js"></script>
 <script src="src/biomes/plains.js"></script>

@@ -88,8 +88,7 @@ const RM=[];// 候选：门选好后，门口和门前那条路上的会被移�
   if(o.userData.walkFloor||sz.y<.15||(sz.x<.12&&sz.z<.12))continue; // 扁的（桥板、栏杆、地砖）和细杆子不算：它们是路的一部分，也不怎么挡人
   const x=(bb.min.x+bb.max.x)/2,z=(bb.min.z+bb.max.z)/2;if(used.has(key(cellC(x),cellC(z))))continue;
   let rm=false;
-  if(B.id==='forest'&&sz.y>.6&&hash(x,z)<Math.max(0,Math.min(1,x/4.5))*.7)rm=true; // 森林靠海岛那边（东侧）树稀一些
-  if(sz.y<.45&&sz.x<.55&&sz.z<.55&&hash(x+3,z)<.5)rm=true; // 挡脚的小石头小蘑菇少一半
+  if(B.id!=='forest'&&sz.y<.45&&sz.x<.55&&sz.z<.55&&hash(x+3,z)<.5)rm=true; // 挡脚的小石头小蘑菇少一半（森林的位置都是排好的，不删）
   if(rm){CUR.remove(o);n++}else RM.push({o,x,z})}
  if(DEBUG)console.log('[walk] 让路移走',n)}
 
@@ -97,7 +96,7 @@ const RM=[];// 候选：门选好后，门口和门前那条路上的会被移�
 const EX=new Set();NH_ALL.forEach(n=>n.g.traverse(o=>EX.add(o)));
 if(BOAT)BOAT.g.traverse(o=>EX.add(o));
 const cand=[];
-CUR.traverse(m=>{if(!m.isMesh||TER.has(m)||EX.has(m))return;const mt=m.material;
+CUR.traverse(m=>{if(!m.isMesh||TER.has(m)||EX.has(m)||m.userData.noBlock)return;const mt=m.material;
  if(mt.isShaderMaterial||mt.transparent||mt.visible===false)return;cand.push(m)});
 const ctr=m=>{const g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();return g.boundingSphere.center.clone().applyMatrix4(m.matrixWorld)};
 S.updateMatrixWorld(true);
@@ -155,9 +154,10 @@ let gateK=-1,gateN=null,gatePath=[];
 if(B.id!=='island'){const [sx,sz]=SIDE[B.id]||[1,0],nx=-sx,nz=-sz;gateN=[nx,nz];
  const P0=scan(stat.filter(m=>!RMmesh.has(m))),{c,sizes}=comps(P0.ST,P0.FL),main=sizes.indexOf(Math.max(...sizes));
  const okP=(x,z,f)=>{const k=at(x,z);return k>=0&&c[k]===main&&Math.abs(P0.FL[k]-f)<.13};
+ const GP=B.id==='forest'&&window.FOREST_PLAN?FOREST_PLAN.gate:null; // 森林的门位置是布局里定好的
  let bs=-1e9;
  for(let k=0;k<GW*GW;k++){if(c[k]!==main||ground[k]!==ground[k])continue;const x=kx(k),z=kz(k),f=P0.FL[k];
-  const s1=x*nx+z*nz-Math.abs(x*nz-z*nx)*.6;if(s1<=bs)continue;
+  const s1=GP?-Math.hypot(x-GP[0],z-GP[1]):x*nx+z*nz-Math.abs(x*nz-z*nx)*.6;if(s1<=bs)continue;
   let ok=true;for(const t of [-.4,0,.4])for(const w of [-.45,0,.45]){if(!okP(x+nz*t-nx*w,z-nx*t-nz*w,f)){ok=false;break}}
   if(ok){bs=s1;gateK=k}}
  if(gateK>=0){// 门到地块中间的一条路（门口 1.3 内 + 这条路两侧 0.55 内的小东西会被移走）
@@ -219,7 +219,7 @@ const GATE_LOOK={
   [-.2,.2].forEach(x=>mk(G.box(.16,.12,.24),'#b9844b',{p:[x,.06,0],to:g}));
   A.push(t=>{T.rotation.z=Math.sin(t*1.2)*.05});
   portalDisc(g,col,.68,.36)},
- // 生活锚点城：红砖拱门，顶上一只会走的圆钟
+ // 好生活之城：红砖拱门，顶上一只会走的圆钟
  town(g,col){const br='#c9775a';[-.52,.52].forEach(x=>{mk(G.box(.17,1.05,.17),br,{p:[x,.52,0],to:g});mk(G.box(.22,.06,.22),'#f4efe6',{p:[x,1.08,0],to:g});mk(G.box(.22,.06,.22),'#f4efe6',{p:[x,.03,0],to:g})});
   mk(G.box(1.26,.14,.2),br,{p:[0,1.15,0],to:g});
   mk(G.cyl(.2,.2,.07,20),'#f4efe6',{p:[0,1.42,0],r:[PI/2,0,0],to:g});mk(new THREE.TorusGeometry(.2,.03,6,20),'',{p:[0,1.42,0],to:g,mat:tm('#4a4f5c')});
@@ -286,19 +286,25 @@ Object.assign(C,{enablePan:false,enableRotate:false,enableDamping:true,dampingFa
 C.target.set(px,py+.3,pz);C.update();
 const size=()=>{const w=innerWidth,h=innerHeight;rend.setSize(w,h,false);const as=w/h,hh=HALF*Math.max(1,.75/as);Object.assign(cam,{top:hh,bottom:-hh,left:-hh*as,right:hh*as});cam.updateProjectionMatrix()};
 size();addEventListener('resize',size);
-const CAMP={over:{zoom:.8,phi:.95},rest:{zoom:1.85,phi:1.08},vista:{zoom:.58,phi:.86},ride:{zoom:1.45,phi:1.05},ferris:{zoom:.62,phi:.9}}; // over 平时（离垂直 54°）· rest 坐下推近 · vista 观景拉远 · ride 坐火车推近（交互时临时接管，结束缓回）
+const CAMP={over:{zoom:.8,phi:.95},rest:{zoom:1.85,phi:1.08},vista:{zoom:.58,phi:.86},ride:{zoom:1.45,phi:1.05},ferris:{zoom:.62,phi:.9},focus:{zoom:1.8,phi:1.08}}; // over 平时（离垂直 54°）· rest 坐下推近 · vista 观景拉远 · ride 坐火车推近（交互时临时接管，结束缓回）
 let camTween=1.2,camOv=null,camTh=th0; // camTh：四档朝向之一 = 45°+k·90°
 const sph=new THREE.Spherical(),off=new THREE.Vector3(),cp=new THREE.Vector3();
 const angTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const snapTh=t=>PI/4+Math.round((t-PI/4)/(PI/2))*PI/2;
 function rotCam(dir){if(camOv==='vista')return;camTh=snapTh(camTh)+dir*PI/2;used1()} // dir：+1 逆时针 / -1 顺时针
+let camFocus=null; // 正在凑近看的地标：{p,zoom,th 凑近时的朝向,th0 原来的朝向}
+/* 凑近看地标：镜头推近、对准人和地标之间；背对着镜头的地标会转到它正面那一档。关掉卡片后继续凑着看，一走动就拉回来 */
+function focusOn(p){const th0=camFocus?camFocus.th0:camTh,th=Math.abs(angTo(th0,p.ry||0))<1.2?th0:snapTh(p.ry||0);
+ camFocus={p,th,th0,zoom:Math.max(1.2,Math.min(1.8,3.6/Math.max(p.hgt||1,p.half*2)))};camSet('focus');camTh=th}
+function focusEnd(){if(camOv!=='focus'){camFocus=null;return}const f=camFocus,turned=Math.abs(angTo(camTh,f.th))>.1;camFocus=null;const th=camTh;camSet(null);camTh=turned?th:f.th0}
 const camSet=o=>{camOv=o;camTween=1.5;if(!o)camTh=snapTh(sph.theta)}; // 结束临时镜头：回到离当前最近的那一档
 let heading=0,moveK=0; // 当前行进方向、快慢（0~1）
 function camStep(dt){
- cp.set(px,(mode==='ferris'?ferBottom+(py-ferBottom)*.55:py)+.3,pz).sub(C.target).multiplyScalar(Math.min(1,dt*5));C.target.add(cp);cam.position.add(cp);
+ if(camFocus&&(camOv!=='focus'||(!viewing&&lockT<=0&&(spd>.15||hop||mode!=='walk'))))focusEnd();
+ const F=camFocus;if(F)cp.set(px+(F.p.x-px)*.65,F.p.y+Math.min(F.p.hgt||1,1.8)*.42,pz+(F.p.z-pz)*.65);else cp.set(px,(mode==='ferris'?ferBottom+(py-ferBottom)*.55:py)+.3,pz);cp.sub(C.target).multiplyScalar(Math.min(1,dt*5));C.target.add(cp);cam.position.add(cp);
  off.subVectors(cam.position,C.target);sph.setFromVector3(off);
  const P=CAMP[camOv||'over'];
- if(camTween>0){camTween-=dt;const k=Math.min(1,dt*4);sph.phi+=(P.phi-sph.phi)*k;cam.zoom+=(P.zoom-cam.zoom)*k;cam.updateProjectionMatrix()}
+ if(camTween>0){camTween-=dt;const k=Math.min(1,dt*4);sph.phi+=(P.phi-sph.phi)*k;cam.zoom+=((F?F.zoom:P.zoom)-cam.zoom)*k;cam.updateProjectionMatrix()}
  if(camOv==='vista')sph.theta+=dt*.2; // 观景：慢慢环绕
  else sph.theta+=angTo(sph.theta,camTh)*Math.min(1,dt*6); // 转到当前那一档
  off.setFromSpherical(sph);cam.position.copy(C.target).add(off)}
@@ -343,20 +349,21 @@ function astar(Gd,s,g,block){if(s===g)return[g];const ok=Gd.ok,fl=Gd.fl,n=GW*GW,
    if(!can(q)||closed[q]||(fl&&Math.abs(fl[q]-fl[k])>STEP))continue;if(di&&dj&&(!can(id(i+di,j))||!can(id(i,j+dj))))continue;
    const ng=gs[k]+(di&&dj?1.414:1);if(ng<gs[q]){gs[q]=ng;from[q]=k;push(q,ng+hv(q))}}}
  if(from[g]<0)return null;const out=[];for(let k=g;k!==s;k=from[k])out.push(k);return out.reverse()}
-function clear(Gd,x0,z0,x1,z1,block){const d=Math.hypot(x1-x0,z1-z0),n=Math.ceil(d/.06);let pf=Gd.fl?Gd.fl[at(x0,z0)]:0;
+function clear(Gd,x0,z0,x1,z1,block){const d=Math.hypot(x1-x0,z1-z0),n=Math.ceil(d/.02);let pf=Gd.fl?Gd.fl[at(x0,z0)]:0;
  for(let s=1;s<=n;s++){const k=at(x0+(x1-x0)*s/n,z0+(z1-z0)*s/n);if(k<0||!Gd.ok[k]||(block&&block[k]))return false;if(Gd.fl){if(Math.abs(Gd.fl[k]-pf)>STEP)return false;pf=Gd.fl[k]}}return true}
 
 /* ---------- 会动的障碍：别的脑花 + 火车车厢（每节两个圆） ---------- */
 const fwd=new THREE.Vector3();
 
-function movers(){const out=[];for(const n of NPC)out.push([n.g.position.x,n.g.position.z,.25,n.g.position.y]);
- for(const m of (window.MOVERS||[]))out.push([m.g.position.x,m.g.position.z,m.r,m.g.position.y]); // 地块里自己走动的大家伙（峡谷大象）
+function movers(){const out=[];for(const n of NPC)out.push([n.g.position.x,n.g.position.z,.25,n.g.position.y,n]);
+ for(const m of (window.MOVERS||[]))out.push([m.g.position.x,m.g.position.z,m.r,m.g.position.y,m]); // 地块里自己走动的大家伙（峡谷大象）
  if(TRAIN)TRAIN.cars.forEach((c,k)=>{if(mode==='train'&&k===ride)return;fwd.set(0,0,1).applyQuaternion(c.quaternion);fwd.y=0;fwd.normalize();
   for(const s of [-.2,.2])out.push([c.position.x+fwd.x*s,c.position.z+fwd.z*s,.24,c.position.y])});
  return out}
 const PR=.17; // 主角半径
 // 撞上：新位置进了圈，而且比原来更靠近（已经贴着时往外走总是放行，不会卡死）
-const hitMover=(x,z,y,ox=1e9,oz=1e9)=>{for(const [mx,mz,r,my] of movers()){if(Math.abs(my-y)>=.45)continue;const d=Math.hypot(mx-x,mz-z);if(d<r+PR&&d<Math.hypot(mx-ox,mz-oz)-1e-4)return true}return false};
+let ghostT=0; // >0：暂时能从伙伴 / 动物身边挤过去（防卡住的最后一招，火车不算）
+const hitMover=(x,z,y,ox=1e9,oz=1e9)=>{for(const [mx,mz,r,my,who] of movers()){if(Math.abs(my-y)>=.45||(who&&ghostT>0))continue;const d=Math.hypot(mx-x,mz-z);if(d<r+PR&&d<Math.hypot(mx-ox,mz-oz)-1e-4)return true}return false};
 function moverBlock(){const b=new Uint8Array(GW*GW);for(const [mx,mz,r,my] of movers()){if(Math.abs(my-py)>.45)continue;const O=offs(r+PR+.04),i0=gi(mx),j0=gi(mz);
  for(const [di,dj] of O){const i=i0+di,j=j0+dj;if(i>=0&&j>=0&&i<GW&&j<GW)b[id(i,j)]=1}}return b}
 let path=null,goal=null,stuck=0;
@@ -460,10 +467,10 @@ function step(dt){
  const cf=FL[at(px,pz)];
  if(want>.01){const m=spd*dt,ux=dx/want*m,uz=dz/want*m,ox=px,oz=pz;
   const ok2=(x,z)=>okAt(x,z,cf)&&!hitMover(x,z,py,px,pz);
-  if(ok2(px+ux,pz+uz)){px+=ux;pz+=uz}else if(ok2(px+ux,pz)){px+=ux}else if(ok2(px,pz+uz)){pz+=uz}else spd*=.5;
+  if(ok2(px+ux,pz+uz)){px+=ux;pz+=uz}else if(ok2(px+ux,pz)){px+=ux}else if(ok2(px,pz+uz)){pz+=uz}else if(!slip(ok2,ux,uz))spd*=.5;
   me.face=Math.atan2(dx,dz);heading=Math.atan2(dx,dz);
   if(path&&Math.hypot(px-ox,pz-oz)<m*.3){stuck+=dt;if(stuck>.5){stuck=0;path=plan(LAND,px,pz,goal)}}else stuck=0} // 卡住半秒 → 重新找路
- shove(cf);
+ shove(cf);unjam(dt,want,dx,dz);
  antiStuck(dt,want);
  moveK=Math.min(1,spd/SPD);
  const nf=FL[at(px,pz)];if(nf>py+.05)hopY=Math.max(hopY,.12+Math.max(0,nf-py-.25)*1.2); // 上台阶小蹦一下，高台阶蹦高一点
@@ -486,6 +493,36 @@ function antiStuck(dt,want){if(hop)return;const k=at(px,pz),bad=!(k>=0&&ST[k]);o
  if(offT>.5||jamT>1.5)rescue()}
 function rescue(){offT=jamT=0;let g=nearestIn({ok:MAINOK,fl:FL},px,pz,2.5);if(g<0)g=nearestIn(LAND,px,pz,2.5);if(g<0)g=nearestIn({ok:MAINOK,fl:FL},px,pz,30);if(g<0)return;
  rescues++;path=null;spd=0;if(DEBUG)console.log('[walk] 防卡死：蹦出来',kx(g),kz(g));startHop(kx(g),FL[g],kz(g))}
+/* 防卡住（对着伙伴、动物走的时候）：
+   1 slip  顺着对方身边滑过去，左右选能走的一边，选定了不来回换
+   2 yieldTo 贴着一个脑花走超过 0.25 秒，它就往旁边跳一小步让路，你走远了再回原位
+   3 unjam 想走却 1.2 秒几乎没挪窝，而且是被伙伴 / 动物挡的 → 放行 1 秒直接挤过去；是墙角挡的（点地面走路时）→ 沿路线往前蹦半格，三次还不行就停下 */
+let slipSide=1,slipT=0;
+function slip(ok2,ux,uz){if(!movers().some(([mx,mz,r,my])=>Math.abs(my-py)<.45&&Math.hypot(mx-px,mz-pz)<r+PR+.12))return false;
+ if(slipT<=0){let best=0;for(const s of [1,-1]){let n=0;for(const w of [.15,.3,.45]){const l=Math.hypot(ux,uz)||1;if(okAt(px-uz/l*w*s,pz+ux/l*w*s,FL[at(px,pz)])&&!hitMover(px-uz/l*w*s,pz+ux/l*w*s,py,px,pz))n++;else break}if(n>best||(n===best&&s===slipSide)){best=n;slipSide=s}}}
+ slipT=.5;for(const s of [slipSide,-slipSide])for(const a of [.5,.9,1.25,1.55,1.8]){const c=Math.cos(a),q=Math.sin(a)*s,x=px+ux*c-uz*q,z=pz+uz*c+ux*q;if(ok2(x,z)){px=x;pz=z;slipSide=s;return true}}
+ return false}
+function yieldTo(n,dx,dz){if(n.away||n.seat)return;const hx=n.g.position.x,hz=n.g.position.z,hk=at(hx,hz);if(hk<0||!ST[hk]||Math.abs(FL[hk]-n.g.position.y)>.12)return; // 坐在道具上的不动
+ let best=null,bs=-1;const l=Math.hypot(dx,dz)||1;
+ for(let i=0;i<12;i++){const a=i/12*PI*2,x=hx+Math.cos(a)*.6,z=hz+Math.sin(a)*.6;if(!okAt(x,z,FL[hk])||Math.abs(FL[at(x,z)]-FL[hk])>.1||!okAt(hx+Math.cos(a)*.3,hz+Math.sin(a)*.3,FL[hk]))continue;
+  if(NPC.some(o=>o!==n&&Math.hypot(o.g.position.x-x,o.g.position.z-z)<.55)||(window.MOVERS||[]).some(o=>Math.hypot(o.g.position.x-x,o.g.position.z-z)<o.r+.3))continue;
+  const s=Math.abs((x-px)*dz-(z-pz)*dx)/l+Math.hypot(x-px,z-pz)*.2;if(s>bs){bs=s;best=[x,z]}} // 离你要走的那条线越远越好
+ if(!best)return;n.spot0=n.spot0||[hx,n.g.position.y,hz];n.away=true;npcGo(n,best[0],FL[at(...best)],best[1])}
+const npcGo=(n,x,y,z)=>{n.mv={t:0,a:[n.g.position.x,n.g.position.y,n.g.position.z],b:[x,y,z]};n.one={k:'hop',t0:T}};
+let touchT=0,touchN=null,jamA=null,jamN=0,jamP=null;
+function unjam(dt,want,dx,dz){ghostT-=dt;slipT-=dt;
+ for(const n of NPC){if(n.mv){const m=n.mv,k=Math.min(1,(m.t+=dt)/.4);n.g.position.set(m.a[0]+(m.b[0]-m.a[0])*k,m.a[1]+(m.b[1]-m.a[1])*k,m.a[2]+(m.b[2]-m.a[2])*k);if(k>=1)n.mv=null}
+  else if(n.away&&Math.hypot(n.spot0[0]-px,n.spot0[2]-pz)>1.6&&Math.hypot(n.g.position.x-px,n.g.position.z-pz)>1){n.away=false;npcGo(n,...n.spot0)}}
+ if(want<.01&&!path){touchT=0;touchN=null;jamA=null;jamN=0;return} // 有路线时到拐点会停一帧，不能当成走完了
+ const l=Math.hypot(dx,dz)||1,near=movers().filter(([mx,mz,r,my,who])=>who&&Math.abs(my-py)<.45&&Math.hypot(mx-px,mz-pz)<r+PR+.08&&((mx-px)*dx+(mz-pz)*dz)/l>.05);
+ const n=near.map(m=>m[4]).find(w=>NPC.includes(w));if(n&&n===touchN)touchT+=dt;else{touchN=n||null;touchT=0}
+ if(n&&touchT>.25){touchT=0;yieldTo(n,dx,dz)}
+ if(path&&path.length===1&&near.length&&Math.hypot(path[0][0]-px,path[0][1]-pz)<.55&&hitMover(path[0][0],path[0][1],py)){path=null;return} // 点的就是伙伴站的地方：走到旁边就算到了
+ if(!jamA||Math.hypot(px-jamA[0],pz-jamA[1])>.15){jamA=[px,pz,0];return}
+ if((jamA[2]+=dt)<1.2)return;jamA=null;
+ if(near.length)ghostT=1;else if(path){if(!jamP||Math.hypot(px-jamP[0],pz-jamP[1])>1)jamN=0;jamP=[px,pz];if(++jamN>3){jamN=0;path=null;return} // 卡在墙角：沿着路线往前蹦半格，再接着走
+  const g=goal,q=nearestIn(LAND,px,pz),c=q>=0?astar(LAND,q,g,moverBlock())||astar(LAND,q,g,null):null;if(!c||!c.length){path=null;return}
+  const k=c[Math.min(4,c.length-1)];startHop(kx(k),FL[k],kz(k),()=>walkTo(g))}}
 // 被挤开：火车车厢往铁轨两侧推（站哪边推哪边，那边没地方就推另一边）；别的脑花从中心往外推
 let shoves=0;
 function shove(cf){
@@ -494,7 +531,7 @@ function shove(cf){
   if(Math.abs(al)>.44||Math.abs(la)>=.2+PR)return;const sg=la>=0?1:-1;
   for(const side of [sg,-sg])for(let w=.2+PR+.03;w<1.2;w+=.08){const nx=c.position.x+fwd.x*al+fwd.z*side*w,nz=c.position.z+fwd.z*al-fwd.x*side*w;
    if(okAt(nx,nz,cf)||okAt(nx,nz,FL[at(nx,nz)])){px=nx;pz=nz;shoves++;path=null;return}}});
- for(const n of NPC){const mx=n.g.position.x,mz=n.g.position.z,ex=px-mx,ez=pz-mz,d=Math.hypot(ex,ez);
+ if(ghostT<=0)for(const n of NPC){const mx=n.g.position.x,mz=n.g.position.z,ex=px-mx,ez=pz-mz,d=Math.hypot(ex,ez);
   if(d<.25+PR&&d>1e-4){const s1=.25+PR+.01,nx=mx+ex/d*s1,nz=mz+ez/d*s1;if(okAt(nx,nz,cf)){px=nx;pz=nz}}}}
 function trainTrack(dt){if(!TRAIN)return;const p=TRAIN.cars[0].position;
  if(TRAIN.last){const v=p.distanceTo(TRAIN.last)/Math.max(dt,1e-4);TRAIN.stopT=v<.02?TRAIN.stopT+dt:0}TRAIN.last=(TRAIN.last||new THREE.Vector3()).copy(p)}
@@ -563,7 +600,7 @@ const TRAINPT={name:'train',key:B.id+':train',def:{verb:'ride'},kind:'train',car
 const MAINOK=CP.c.map(c=>c===MAIN?1:0);
 {const bb=new THREE.Box3(),sz=new THREE.Vector3();S.updateMatrixWorld(true);
  for(const p of PTS){const d=p.def;let half=.15;p.top=p.y+.45;p.armed=true;p.cdT=-1;p.used=false;
-  if(p.g){bb.setFromObject(p.g);if(!bb.isEmpty()){bb.getSize(sz);half=Math.max(sz.x,sz.z)/2;p.top=Math.min(bb.max.y,p.y+1.1)}}
+  if(p.g){bb.setFromObject(p.g);if(!bb.isEmpty()){bb.getSize(sz);half=Math.max(sz.x,sz.z)/2;p.top=Math.min(bb.max.y,p.y+1.1);p.hgt=bb.max.y-p.y}}
   p.half=half;
   if(d.verb==='poke'){const k=nearestIn(LAND,p.x,p.z,1);p.stand=-1;p.range=Math.max(d.r||.35,k>=0?Math.hypot(kx(k)-p.x,kz(k)-p.z)+.12:0);continue} // 道具本身挡路时，人最近只能站到旁边：半径至少够到那里
   // 站位：道具正面 front 远处最近的能站的点；正面站不下就找周围任意一边
@@ -571,18 +608,17 @@ const MAINOK=CP.c.map(c=>c===MAIN?1:0);
   if(k<0)k=nearestIn(MN,p.x,p.z,half+.9);if(k<0)k=nearestIn(LAND,p.x+Math.sin(p.ry)*fr,p.z+Math.cos(p.ry)*fr,.6);if(k<0)k=nearestIn(LAND,p.x,p.z,half+1.2);
   p.stand=k;p.reach=k<0?'走不到':CP.c[k]===MAIN?'主区域':B.id==='island'?'小岛(坐船)':'孤立角落';
   p.range=Math.max(d.r||half+.35,k>=0?Math.hypot(kx(k)-p.x,kz(k)-p.z)+.3:0)}}
-/* 情绪森林：所有树都先登记了，这里只留 6 棵藏情绪卡（主区域里、彼此隔开，每次进来位置固定），其余的删掉；留下的树冠上飘一颗小亮晶晶 */
+/* 情绪森林：所有树都先登记了，这里只留布局里指定的 12 棵藏情绪卡（FOREST_PLAN.emo，六种情绪各两棵），其余的删掉；留下的树冠上飘一颗小亮晶晶 */
 const EMO=[],EMOGLOW=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,240,170,.75)');g.addColorStop(1,'rgba(255,220,120,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
  x.fillStyle='rgba(255,255,255,.9)';x.fillRect(31,4,2,56);x.fillRect(4,31,56,2);return new THREE.CanvasTexture(c)})(); // 光晕 + 十字星芒
-{const all=PTS.filter(p=>p.def.emo),pick=[],r=rng(23),cand=all.filter(p=>p.reach==='主区域').sort(()=>r()-.5);
- for(const p of cand){if(pick.length>=6)break;if(pick.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>1.8))pick.push(p)}
+{const all=PTS.filter(p=>p.def.emo),pick=all.length&&window.FOREST_PLAN?FOREST_PLAN.emo.map(([x,z])=>all.find(p=>Math.hypot(p.x-x,p.z-z)<.05)).filter(Boolean):[];
  for(const p of all)if(!pick.includes(p))PTS.splice(PTS.indexOf(p),1);
  pick.forEach((p,i)=>{p.name='情绪树';p.key=`forest:情绪树#${i}`;
   const s=new THREE.Group(),gem=new THREE.Mesh(new THREE.OctahedronGeometry(.085),new THREE.MeshBasicMaterial({color:'#fff3a0'}));gem.scale.y=1.35;s.add(gem);
   const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:EMOGLOW,color:'#ffe26a',transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));halo.scale.setScalar(.75);s.add(halo);
-  s.position.set(p.x,p.top+.16,p.z);S.add(s);EMO.push({p,s,gem,halo,ph:i*1.3})});
- if(EMO.length)A.push(t=>{for(const e of EMO){e.s.visible=!e.p.used;e.gem.rotation.y=t*2.4+e.ph;e.s.position.y=e.p.top+.16+Math.sin(t*2.2+e.ph)*.06;
+  const top=p.g?new THREE.Box3().setFromObject(p.g).max.y+(FOREST_PLAN.emoAcacia.includes(i)?.18:0):p.top;s.position.set(p.x,top+.16,p.z);S.add(s);EMO.push({p,s,top,gem,halo,ph:i*1.3})});
+ if(EMO.length)A.push(t=>{for(const e of EMO){e.s.visible=!e.p.used;e.gem.rotation.y=t*2.4+e.ph;e.s.position.y=e.top+.16+Math.sin(t*2.2+e.ph)*.06;
   const tw=Math.max(0,Math.sin(t*1.7+e.ph))**6;e.gem.scale.setScalar(1+tw*.5);e.gem.scale.y*=1.35;e.halo.scale.setScalar(.6+Math.sin(t*3+e.ph)*.1+tw*.5);e.halo.material.opacity=.65+tw*.35}})}
 const inRange=p=>Math.hypot(p.x-px,p.z-pz)<=p.range&&Math.abs(p.y-py)<.7;
 
@@ -600,9 +636,9 @@ const RX=[],FX=[],FXG=new THREE.SphereGeometry(.035,6,4),FXM={};
 function puff(x,y,z,col,n=7){const c=sc(col),m=FXM[c]||(FXM[c]=new THREE.MeshBasicMaterial({color:c}));
  for(let i=0;i<n;i++){const o=new THREE.Mesh(FXG,m),a=Math.random()*PI*2,s=.25+Math.random()*.45;o.position.set(x,y,z);S.add(o);FX.push({o,vx:Math.cos(a)*s,vy:1.3+Math.random()*.9,vz:Math.sin(a)*s,t:0})}}
 function react(p,kind){if(!kind)return;if(kind==='puff'||!p.g){puff(p.x,Math.min(p.top,p.y+.6),p.z,p.def.color||p.def.pop||'#ffffff');return}
- if(RX.some(r=>r.p===p))return;RX.push({p,kind,t:0,s0:p.g.scale.clone(),y0:p.g.position.y,r0:p.g.rotation.z})}
+ if(RX.some(r=>r.p===p))return;const g=(kind==='wiggle'&&p.g.userData.crown)||p.g;RX.push({p,g,kind,t:0,s0:g.scale.clone(),y0:g.position.y,r0:g.rotation.z})}
 A.push((t,dt)=>{
- for(let i=RX.length-1;i>=0;i--){const r=RX[i],g=r.p.g,k=r.t+=dt,D=r.kind==='hop'?.5:r.kind==='wiggle'?.9:.65,e=Math.max(0,1-k/D);
+ for(let i=RX.length-1;i>=0;i--){const r=RX[i],g=r.g,k=r.t+=dt,D=r.kind==='hop'?.5:r.kind==='wiggle'?.9:.65,e=Math.max(0,1-k/D);
   if(r.kind==='bounce'){const w=Math.sin(k*22)*e;g.scale.set(r.s0.x*(1+w*.18),r.s0.y*(1-w*.26),r.s0.z*(1+w*.18))}
   else if(r.kind==='wiggle')g.rotation.z=r.r0+Math.sin(k*18)*.13*e;
   else if(r.kind==='hop')g.position.y=r.y0+Math.sin(Math.min(1,k/D)*PI)*.2;
@@ -612,7 +648,7 @@ A.push((t,dt)=>{
 /* 选哪个亮气泡 */
 function pickHot(){if((mode!=='walk'&&mode!=='boat')||hop||lockT>0||iAct)return null;const inBoat=mode==='boat';let best=null,bs=1e9;
  const fx=Math.sin(heading),fz=Math.cos(heading);
- const rate=(p,d)=>{const l=d||1,face=((p.x-px)*fx+(p.z-pz)*fz)/l;return d-face*.15-(PRI[p.def.verb]||0)*.06-(p.sail&&p.sail.hold?1:0)};
+ const rate=(p,d)=>{const l=d||1,face=((p.x-px)*fx+(p.z-pz)*fz)/l;return d-face*.15-(PRI[p.def.verb]||0)*.06-(p.sail&&p.sail.hold?1:0)-(p.prio||0)};
  for(const p of PTS){const v=p.def.verb;if(inBoat&&!p.boatOK)continue;if(v==='poke'||(p.def.once&&p.used)||p.cdT>T||!inRange(p))continue;const s=rate(p,Math.hypot(p.x-px,p.z-pz));if(s<bs){bs=s;best=p}}
  if(BOAT&&boardArmT<=0){const d=Math.hypot(bx-px,bz-pz);Object.assign(BOATPT,{x:bx,z:bz,y:py,top:BOAT.g.position.y+.55});if(d<BOATPT.range){const s=rate(BOATPT,d);if(s<bs){bs=s;best=BOATPT}}}
  if(TRAIN&&trainStopped()){const [k,d]=nearestCar();if(k>0&&d<TRAINPT.range){const c=TRAIN.cars[k];Object.assign(TRAINPT,{car:k,x:c.position.x,z:c.position.z,y:py,top:c.position.y+.85});const s=rate(TRAINPT,d);if(s<bs){bs=s;best=TRAINPT}}}
@@ -635,7 +671,10 @@ function doPt(p){iPend=null;if(!p||hop||(mode!=='walk'&&!(mode==='boat'&&p.boatO
  else if(v==='call')callBoat(p);
  else if(v==='rest')startRest(p);
  else if(v==='vista'){mode='vista';iAct={p,cT:p.def.content?1.8:-1};path=null;spd=0;me.face=Math.atan2(px,pz);camSet('vista');camTween=2;discover(p)}
- else if(v==='content'){me.face=Math.atan2(p.x-px,p.z-pz);path=null;spd=0;openContent(p);discover(p)}}
+ else if(v==='content'){me.face=Math.atan2(p.x-px,p.z-pz);path=null;spd=0;
+  if(p.def.focus&&mode==='walk'){const near=camFocus&&camFocus.p===p;if(!near)focusOn(p);lockT=near?0:.8;discover(p); // 地标：先凑近，再弹卡片
+   if(near)openContent(p);else setTimeout(()=>{if(camFocus&&camFocus.p===p&&!viewing&&!picking&&!leaving)openContent(p)},750);return}
+  openContent(p);discover(p)}}
 function pokeIt(p){p.armed=false;react(p,p.def.react);const m=p.def.me;
  if(m==='boing')hopY=Math.max(hopY,.42);
  else if(m==='startle'){me.one={k:'startle',t0:T};const dx=px-p.x,dz=pz-p.z,l=Math.hypot(dx,dz)||1,nx=px+dx/l*.2,nz=pz+dz/l*.2;if(okAt(nx,nz,FL[at(px,pz)])){px=nx;pz=nz}} // 只弹开一点，不打断正在走的路
@@ -662,7 +701,7 @@ const ICO={rest:'<path d="M4 10h16M4 14h16M6 14v5M18 14v5M6 10V6h12v4"/>',collec
  note:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/>',video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',
  choice:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',daily:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',
  product:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',vista:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
- ride:'<path d="M12 18V7M7 11l5-5 5 5"/><path d="M5 21h14"/>' ,book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',fishing:'<path d="M6 3v10a4 4 0 0 0 8 0"/><path d="M6 3l12 4"/><circle cx="14" cy="14" r="1.5"/>',call:'<path d="M3 15h18l-3 5H6z"/><path d="M12 15V4l6 8h-6"/>',card:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>'};
+ ride:'<path d="M12 18V7M7 11l5-5 5 5"/><path d="M5 21h14"/>' ,book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',fishing:'<path d="M6 3v10a4 4 0 0 0 8 0"/><path d="M6 3l12 4"/><circle cx="14" cy="14" r="1.5"/>',call:'<path d="M3 15h18l-3 5H6z"/><path d="M12 15V4l6 8h-6"/>',letter:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>',card:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>'};
 const VZH={rest:'坐下',collect:'采集',content:'看看',vista:'眺望',ride:'上去',call:'叫船'};
 const bub=document.getElementById('bub');
 bub.addEventListener('click',e=>{e.stopPropagation();if(hot)doPt(hot);canvas.focus()});
@@ -707,6 +746,8 @@ function openContent(p,over){if(ovClean){ovClean();ovClean=null}const it=over||c
  if(it.type==='fishing')renderFishing(it);
  if(it.type==='emotion')renderEmotion(it);
  if(it.type==='feed')renderFeed(it);
+ if(it.type==='quest')renderQuest(it);
+ if(it.type==='letter'){const l=el('ol','ltr');(it.list||[]).forEach(s=>l.append(el('li','',s)));ovb.append(l);if(it.sign)ovb.append(el('p','from',it.sign))}
  if(it.type==='choice'){const row=el('div','opts');(it.options||[]).forEach(o=>{const b=el('button','go',o.label);
    b.onclick=()=>{const P=ovP,I=(window.CONTENT||{}).items||{};if(o.go&&I[o.go])openContent(P,{id:o.go,...I[o.go]});else closeContent();if(o.do&&ACTIONS[o.do])ACTIONS[o.do](P);if(o.say)talk(P&&P.g||(CAT&&CAT.g),o.say,2.2)};row.append(b)});ovb.append(row)}
  const x=el('button','x','×');x.setAttribute('aria-label','关闭');x.onclick=closeContent;ovb.append(x);
@@ -731,8 +772,12 @@ function renderEmotion(it){const e=Math.max(-1,Math.min(1,it.energy||0)),v=Math.
   <circle class="ring" cx="${cx}" cy="${cy}" r="7"/><circle cx="${cx}" cy="${cy}" r="5.5" fill="#fff" stroke="#2a1b33" stroke-width="2.4"/></svg>`;
  const dl=el('dl','emodl');[['身体信号',it.body],['它想告诉你',it.means],['试试看',it.try]].forEach(([k,x])=>{if(x){dl.append(el('dt','',k),el('dd','',x))}});
  const body=el('div','emobody');body.append(map,dl);
- const n=Object.keys(XS.seen).filter(k=>k.startsWith('forest:情绪树')).length;card.append(hd,body,el('p','emocnt',`情绪卡 ${n} / 6`));
+ const n=new Set(Object.keys(XS.seen).filter(k=>k.startsWith('forest:情绪树')).map(k=>k.split('#')[1]%6)).size;card.append(hd,body,el('p','emocnt',`情绪卡 ${n} / 6`));
  ovb.append(act,card);const tm=setTimeout(()=>card.classList.add('on'),1100);ovClean=()=>clearTimeout(tm)}
+// 悬赏板：任务清单，进度直接看玩过哪些交互点（key 前缀；emo＝按六种情绪算）
+function renderQuest(it){const S1=Object.keys(XS.seen),L=(it.list||[]).map(q=>{const hit=S1.filter(k=>k.startsWith(q.key)),n=q.n||1,h=Math.min(n,q.emo?new Set(hit.map(k=>k.split('#')[1]%6)).size:hit.length);return{...q,n,h,ok:h>=n}});
+ ovb.append(el('p','qsum',`已完成 ${L.filter(q=>q.ok).length} / ${L.length}`));const ul=el('ul','ql');
+ L.forEach(q=>{const li=el('li',q.ok?'ok':''),hd=el('div','qh');hd.append(el('b','',q.title),el('span','qz',q.zone));const ft=el('div','qf');ft.append(el('span','',`报酬：${q.reward}`),el('b','',q.ok?'已完成':q.n>1?`${q.h} / ${q.n}`:'未完成'));li.append(hd,el('p','',q.text),ft);ul.append(li)});ovb.append(ul)}
 // 报纸信息流：一条条资讯卡（有截图就直接放截图，没有就用标题 + 阅读/赞），点了只是晃一下提示「打不开」
 function renderFeed(it){if(it.sub)ovb.append(el('p','fsub',it.sub));const list=el('div','feed'),tip=el('p','ftip','');
  (it.list||[]).forEach(n=>{const c=el('button','fcard');c.setAttribute('aria-label',n.title||'资讯');
@@ -764,7 +809,7 @@ ov.addEventListener('click',e=>{if(e.target===ov)closeContent()});
 
 /* 冯老师（黄白小猫）
    · 情绪森林：随机一朵蘑菇下藏着，走近跳出来（+5 分），之后是交互点 'forest:冯老师'：rua 一下 → 日签卡 · 喂猫条 → 呼噜呼噜
-   · 生活锚点城：蹲在健身房门口左右蹦，交互点 'town:冯老师'：拿着海岛宝箱的体验卡来 → 选一天里的锚点 */
+   · 好生活之城：蹲在健身房门口左右蹦，交互点 'town:冯老师'：拿着海岛宝箱的体验卡来 → 选一天里的锚点 */
 let CAT=null;const CS=1.45; // 猫的大小
 function makeCat(){const g=new THREE.Group(),c=s=>sc(s),W='#f7f1ea',Y='#f5c440',PK='#f4a6b4',DK='#1f3550';
  const P=CUR;CUR=g; // 借用 mk 画在自己的组里
@@ -830,6 +875,17 @@ A.push((t,dt)=>{if(!CAT)return;const C=CAT,g=C.g;
  });
 
 /* 选项按钮的动作（content.js 里 options 的 do） */
+/* 树洞信：看完榕树的卡片，关掉后从树冠飘下一封信；落地后变成交互点 → 自我关怀清单（content.js 的 letter-care）。这一趟只掉一封 */
+{const tr=B.id==='forest'&&PTS.find(p=>p.name==='banyan');
+ if(tr&&typeof letterProp==='function'){let st=0,k=0,g,a,b;tr.onOpen=()=>{if(!st)st=1};
+  A.push((t,dt)=>{
+   if(st===1&&!viewing){const f=tr.ry,fx=Math.sin(f),fz=Math.cos(f); // 树洞正前方左右两个落点，挑离你远一点的，别砸在脚下
+    const c=[-.5,.5].map(o=>nearestIn(LAND,tr.x+fx*1.15+fz*o,tr.z+fz*1.15-fx*o,.6)).filter(i=>i>=0).sort((i,j)=>Math.hypot(kx(j)-px,kz(j)-pz)-Math.hypot(kx(i)-px,kz(i)-pz))[0];
+    if(c==null){st=9;return}b=[kx(c),FL[c],kz(c)];a=[tr.x+fx*.75,tr.y+1.5,tr.z+fz*.75];const P=CUR;CUR=S;g=letterProp(...a,.6);CUR=P;g.scale.setScalar(1.15);react(tr,'wiggle');puff(...a,'#9fe07a',8);st=2;k=0}
+   else if(st===2){k=Math.min(1,k+Math.min(dt||0,.05)/1.7);const e=1-k,w=Math.sin(k*13)*e;g.position.set(a[0]+(b[0]-a[0])*k+w*.16,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k-w*.16);g.rotation.set(w*.5,.6+k*2.4,w*.7);
+    if(k>=1){st=3;puff(b[0],b[1]+.08,b[2],'#fff6dc',6);
+     PTS.push({name:'树洞信',key:'forest:树洞信',def:{verb:'content'},g,objs:[g],x:b[0],y:b[1],z:b[2],ry:0,top:b[1]+.28,half:.15,armed:true,cdT:-1,used:false,stand:nearestIn(LAND,b[0],b[2],.6),reach:'主区域',range:.85,prio:.6})}}
+   else if(st===3&&!XS.seen['forest:树洞信'])g.position.y=b[1]+Math.max(0,Math.sin(t*4))*.05})}} // 没拆过：轻轻一跳一跳
 const ACTIONS={purr:()=>catPurr(),rua:()=>catRua(),
  feedSheep:p=>{const sh=SHEEP.find(s=>s.g===p.g);if(!sh)return;sh.hold=2.2;sh.hopT=.5;puff(sh.g.position.x,sh.g.position.y+.45,sh.g.position.z,'#e8392c',6);talk(sh.g,'咩～！（嚼嚼）',2)},
  rideSheep:p=>{const sh=SHEEP.find(s=>s.g===p.g);if(sh)rideSheep(sh)}};
@@ -908,7 +964,7 @@ if(!PROFILE.flag('walk')&&!DEBUG){
   {k:'act',t:'和东西玩一玩',d:touch?'走近会冒出头顶气泡的东西，点气泡就能互动。':'走近会冒出头顶气泡的东西，点气泡或按 E 就能互动。'},
   {k:'gate',t:'想换个地方？',d:B.id==='island'?'坐小船开进海上的漩涡，就能去别的地块，或者回飞船。':'每块地边上都有一扇传送门，走进去就能去别的地块，或者回飞船。'}];
  let i=0,tm=0;hint.classList.add('off');hinted=true;
- const show=()=>{const S=STEPS[i];box.innerHTML=`<span class="cn">${i+1} / ${STEPS.length}</span><b>${S.t}</b><p>${S.d}</p><button class="x" aria-label="跳过引导">×</button>`;
+ const show=()=>{const S=STEPS[i];if(!S||!COACH)return;box.innerHTML=`<span class="cn">${i+1} / ${STEPS.length}</span><b>${S.t}</b><p>${S.d}</p><button class="x" aria-label="跳过引导">×</button>`;
   box.hidden=false;box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');box.querySelector('.x').onclick=end;
   clearTimeout(tm);if(i===STEPS.length-1)tm=setTimeout(end,12000)}; // 最后一步不用做到，看一会儿就收
  const end=()=>{COACH=null;clearTimeout(tm);box.hidden=true;PROFILE.setFlag('walk')};
@@ -925,5 +981,5 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  markT+=dt;mark.material.opacity=Math.max(0,.9-markT*1.2);mark.scale.setScalar(1+markT*.6);
  rend.render(S,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.WALK={openContent,closeContent,get shoves(){return shoves},get rescues(){return rescues},rescue,tp(x,y,z){px=x;py=y;pz=z;path=null},cam,NPC,TRAIN,get pos(){return[px,py,pz]},get mode(){return mode},get boat(){return[bx,bz]},get whirl(){return whirl&&whirl.ph},get picking(){return picking},PTS,doPt,goPt,tapPt,get path(){return path},get hot(){return hot},get score(){return XS.score},ST,BST,FL,at,me,GATES,plan,LAND,SEA,nearestIn,rotCam,get camTh(){return camTh},get CAT(){return CAT},SHEEP,get RIDE(){return RIDE},SAILS,ROWS,get XS(){return XS},callBoat}; // 调试用
+window.WALK={step,walkTo,camStep,get camOv(){return camOv},get ghost(){return ghostT>0},openContent,closeContent,get shoves(){return shoves},get rescues(){return rescues},rescue,tp(x,y,z){px=x;py=y;pz=z;path=null},cam,NPC,TRAIN,get pos(){return[px,py,pz]},get mode(){return mode},get boat(){return[bx,bz]},get whirl(){return whirl&&whirl.ph},get picking(){return picking},PTS,doPt,goPt,tapPt,get path(){return path},get hot(){return hot},get score(){return XS.score},ST,BST,FL,at,me,GATES,plan,LAND,SEA,nearestIn,rotCam,get camTh(){return camTh},get CAT(){return CAT},SHEEP,get RIDE(){return RIDE},SAILS,ROWS,get XS(){return XS},callBoat}; // 调试用
 })();
