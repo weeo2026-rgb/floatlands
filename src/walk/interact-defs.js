@@ -7,7 +7,7 @@
    verb 动词（规则见交互策划页）：
      poke    拨弄：擦碰自动触发，不打断走路           react 道具反应 · me 主角反应 · color 粒子颜色
      collect 采集：靠近冒气泡 → 点 / 按 E             cd 几秒后能再采 · once 只能一次（用过后再点＝原地弹一下） · pop 飞出的小东西颜色
-     rest    歇脚：靠近冒气泡 → 点，坐下，镜头推近    seat 道具上的座位点（道具自己的坐标）· under 坐在离中心多远（伞下）
+     rest    歇脚：靠近冒气泡 → 点，坐下，镜头推近    seat 道具上的座位点（道具自己的坐标）· soak:true 泡水里（顶毛巾、冒水纹、自言自语）· under 坐在离中心多远（伞下）
      content 内容：靠近冒气泡 → 点，打开视频 / 纸条 / 产品卡（配什么见 src/content/content.js）
      vista   观景：靠近冒气泡 → 点，镜头拉远慢慢环绕
      call    叫船：靠近冒气泡 → 点，牌子附近的水里浮上来一只小船（最多 3 只，多的沉底）
@@ -49,6 +49,8 @@ window.INTERACT_DEFS={
  house:      {verb:'content', focus:true},
  vineCave:   {verb:'content', focus:true, front:.75},                       // 情绪森林地标：焦虑应对的藤蔓山洞
  banyan:     {verb:'content', focus:true, front:.7},                        // 自我关怀的树洞大榕树
+ hotSpring:  {verb:'rest', soak:true, seat:[.02,-.19,.52], front:1.5, r:1.9, score:2, block:1.2},          // 自我关怀地标：露天温泉：点了跳进去泡着，一走动就上岸（block：池子一圈不能踩进去）
+ volcano:    {block:1.2},                                       // 小火山：只挡路，不交互
  talkHut:    {verb:'content', focus:true, front:.85},                       // 人际沟通的关系剧场（茅草顶小戏台）
  questBoard: {verb:'content', front:.42},                       // 篝火旁的任务悬赏板
  tent:       {verb:'content', focus:true},

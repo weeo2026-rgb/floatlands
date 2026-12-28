@@ -216,7 +216,7 @@ function boulder(x,y,z,s=1.5){const g=grp(x,y,z,R()*6,s),c=['#9a98ab','#a8a5b0',
 function dandelion(B,x,y,z,k=0){const h=.15+k*.05;bk(B,G.cyl(.006,.008,h,4),'#7fae55',x,y+h/2,z);bk(B,G.ico(.042,1),'#ffffff',x,y+h+.02,z);bk(B,G.sph(.014,5,4),'#d8c79a',x,y+h+.02,z);
  bk(B,G.cyl(.006,.007,.08,4),'#7fae55',x+.07,y+.04,z+.04);bk(B,G.cyl(.032,.018,.02,8),'#ffd23f',x+.07,y+.09,z+.04)}
 function wildflower(B,x,y,z,col){[[0,0,.11],[.06,.04,.08],[-.04,.06,.07]].forEach(([a,b,h])=>{bk(B,G.cyl(.005,.007,h,4),'#6fae4c',x+a,y+h/2,z+b);bk(B,G.cyl(.03,.02,.016,6),col,x+a,y+h,z+b);bk(B,G.sph(.011,5,4),'#ffd23f',x+a,y+h+.01,z+b)})}
-/* 水塘植物：pads 浮萍叶 [x,z,半径]，lotus 莲花 [x,z,大小]；整片跟着水轻轻起伏 */
+/* 水面植物：pads 浮萍叶 [x,z,半径]，lotus 莲花 [x,z,大小]；整片跟着水轻轻起伏 */
 function pondPlants(pads,lotus,y){const g=grp(0,y,0),P=CUR,B=[];CUR=g;
  pads.forEach(([x,z,r],i)=>{const a=i*2.1;bk(B,new THREE.CylinderGeometry(r,r*.94,.016,14,1,false,.25,PI*2-.5),i%2?'#5fb765':'#4a9f58',x,.012,z,a);
   for(let k=0;k<3;k++)bk(B,G.cyl(.028,.028,.01,8),'#8fd07a',x+Math.cos(a+k*.55+2)*(r+.055),.01,z+Math.sin(a+k*.55+2)*(r+.055))}); // 叶边几点小浮萍
@@ -224,6 +224,49 @@ function pondPlants(pads,lotus,y){const g=grp(0,y,0),P=CUR,B=[];CUR=g;
  lotus.forEach(([x,z,s],n)=>{const f=grp(x,.02,z,n,s);[[8,.085,.95,'#ff9ec4',.02],[6,.05,.5,'#ffc4da',.045]].forEach(([c,r,t,col,h])=>{for(let k=0;k<c;k++){const q=new THREE.Group();q.rotation.y=k/c*PI*2+h*9;f.add(q);mk(G.sph(.05,8,6),col,{p:[r,h+.035,0],r:[0,0,-t],s:[.42,1.25,.75],to:q,ol:false})}});
   mk(G.cyl(.032,.024,.04,8),'#ffd23f',{p:[0,.075,0],to:f,ol:false})});
  CUR=P;A.push(t=>{g.position.y=y+Math.sin(t*1.1)*.006});return g}
+/* 圆石头一类的小件合成一个网格，外面套一层描边壳：总共 2 次绘制 */
+let SOFT_OL=null; // 第一次用时才造（naohua.js 在后面加载）
+function bakeOL(B,to){if(!SOFT_OL){SOFT_OL=NH.out.clone();SOFT_OL.uniforms.t.value=.02;SOFT_OL.uniforms.c.value.set('#4e3f4c')}
+ const P=CUR;CUR=to;const m=bake(B);CUR=P;m.add(new THREE.Mesh(m.geometry,SOFT_OL));return m}
+/* 顶在脑花头上的毛巾（to＝脑花的 me.b） */
+function bathTowel(to,col){const t=new THREE.Group();t.position.y=NAOHUA_DATA.height;t.scale.setScalar(1/NH.sc);to.add(t);mk(G.box(.17,.045,.12),col,{p:[0,.005,0],to:t,cast:false});mk(G.box(.172,.012,.03),'#8fd3e8',{p:[0,.022,0],to:t,ol:false,cast:false});return t}
+/* 露天温泉（正面朝 +z，y＝水面高度）：一圈圆石头、竹筒引水、木桶和毛巾、水上漂着柚子；脑花会随机来泡一会儿 */
+const BATH={stay:[25,50],away:[12,32],seat:[.02,-.19,.52]}; // 泡多少秒、隔多少秒再来、主角泡的位置
+function hotSpring(x,y,z,ry=0){const g=grp(x,y,z,ry),B=[],W=[],ST=['#8f8c9c','#a19dab','#7f7c8e','#a89fa3'],BB='#8fa648',flat={to:g,ol:false,cast:false};
+ mk(new THREE.CircleGeometry(1.02,28),'',{p:[0,.03,0],r:[-PI/2,0,0],...flat,mat:new THREE.MeshBasicMaterial({color:'#a3e6cd'})}).userData.noBlock=true; // 奶绿色的圆水面，盖住方格水
+ mk(new THREE.RingGeometry(.8,1.02,28),'',{p:[0,.034,0],r:[-PI/2,0,0],...flat,mat:new THREE.MeshBasicMaterial({color:'#86d6bb'})}).userData.noBlock=true;
+ for(let i=0;i<19;i++){const a=(i+.5)/19*PI*2,r=.15+(i*7%5)*.016;bk(B,G.sph(r,9,7),ST[i*3%4],Math.sin(a)*1.04,.02+(i%3)*.012,Math.cos(a)*1.04,-a,[1.12,.8,.95])}
+ for(let k=0;k<4;k++)for(const [d,o,r] of [[1.27,0,.2],[1.2,.24,.12],[1.2,-.24,.12]]){const a=k*PI/2-ry+PI/4+o;bk(B,G.sph(r,9,7),ST[(k+(o?1:0))%4],Math.sin(a)*d,.01,Math.cos(a)*d,a,[1.1,.75,1])} // 方池四个角填上石头
+ bk(B,G.cyl(.045,.045,.62,8),BB,.62,.3,-.98,0);{const d=new THREE.Vector3(-.265,-.12,.395),q=G.cyl(.036,.036,d.length()+.12,8);q.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y,d.clone().normalize()));bk(B,q,'#a9bf5c',.4875,.46,-.7825)} // 竹筒：一根立着、一根斜着往池里送水
+ bk(B,G.cyl(.13,.105,.17,12),'#d3a063',.98,.2,.42);bk(B,G.cyl(.133,.128,.025,12),'#9a6a3c',.98,.2,.42);[0,.055].forEach((h,i)=>bk(B,G.box(.2,.05,.14),i?'#ffc4d2':'#fff6ea',.72,.19+h,.8,.7)); // 木桶、叠好的毛巾
+ bakeOL(B,g);
+ const fall=mk(G.cyl(.022,.03,.36,6),'#d9fbf4',{p:[.355,.2,-.585],...flat});fall.userData.noBlock=true;
+ [[.6,.42,.062],[-.56,.4,.055],[.62,-.3,.058]].forEach(([a,c,r])=>{bk(W,G.sph(r,9,7),'#ffcf4a',a,.05,c);bk(W,G.cyl(.012,.012,.02,5),'#6fae4c',a,.05+r,c)});const yz=bakeOL(W,g);yz.userData.noBlock=true;A.push(t=>{yz.position.y=Math.sin(t*1.3)*.008;yz.rotation.y=Math.sin(t*.23)*.12});
+ const ripple=(a,c)=>{const rp=new THREE.Mesh(new THREE.RingGeometry(.9,1,28),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,depthWrite:false}));rp.rotation.x=-PI/2;rp.position.set(a,.045,c);g.add(rp);return rp};
+ // 泡澡的脑花：不算伙伴（不挡路、不让路），一会儿来一会儿走
+ [[-.28,.02,.35,'#ffffff'],[.4,-.2,-.45,'#ffc4d2']].forEach(([a,c,turn,tw],i)=>{const P=CUR;CUR=g;const n=naohua(a,-.6,c,turn,{act:'idle'}),me=NH_ALL.pop();CUR=P;
+  bathTowel(me.b,tw);
+  n.traverse(m=>{m.userData.noBlock=true;m.castShadow=false}); // 泡在水里，不投影，省一遍绘制
+  const rp=ripple(a,c);
+  const rnd=([p,q])=>p+Math.random()*(q-p);let on=Math.random()<.55,k=on?1:0,left=rnd(on?BATH.stay:BATH.away)*Math.random();
+  A.push((t,dt=1/60)=>{left-=dt;if(left<0){on=!on;left=rnd(on?BATH.stay:BATH.away);if(on)me.one={k:'wave',t0:t+1.2}}
+   k=Math.max(0,Math.min(1,k+(on?dt:-dt)/1.1));n.visible=rp.visible=k>0;if(!k)return;
+   const e=k*k*(3-2*k);n.position.y=-.62+e*.43+Math.sin(t*1.4+i*2)*.01; // 从水里冒出来 / 沉下去，水面到胸口
+   const w=(t*.45+i*.5)%1;rp.scale.setScalar(.17+w*.2);rp.material.opacity=.7*(1-w)*e});
+  g.userData.bath=(g.userData.bath||[]);g.userData.bath.push({g:n,me,get on(){return on},set(v,s=99){on=v;left=s}})});
+ {const rp=ripple(BATH.seat[0],BATH.seat[2]);rp.visible=false;g.userData.guest=rp;A.push(t=>{if(!rp.visible)return;const w=(t*.45)%1;rp.scale.setScalar(.17+w*.2);rp.material.opacity=.7*(1-w)})} // 主角泡着时的水纹
+ return g}
+/* 温和的小火山：圆滚滚的山形，山脚是草坡，山口一汪暖橙色的光；不喷发，只冒烟（烟由地块放） */
+function volcano(x,y,z,r=1.3){const g=grp(x,y,z),N=30,PR=[[1,0],[.97,.12],[.86,.3],[.7,.62],[.55,1],[.43,1.36],[.375,1.56],[.33,1.63],[.27,1.6],[.24,1.48]],p=[],c=[],nm=[];
+ const pt=(i,j)=>{const a=j/N*PI*2,[q,h]=PR[i],w=1+(.045*Math.sin(a*3+1)+.03*Math.sin(a*5))*Math.min(1,(1-h/1.8)*1.3);return[Math.sin(a)*q*r*w,h+(i===2||i===3?.05*Math.sin(a*4+2):0),Math.cos(a)*q*r*w]};
+ const COL=['#5d9a4c','#5d9a4c','#70a955','#a06a57','#ad7760','#ba866b','#d29c7c','#d29c7c','#e8803f'],cc=COL.map(q=>new THREE.Color(q));
+ for(let i=0;i<PR.length-1;i++)for(let j=0;j<N;j++){const a=pt(i,j),b=pt(i,j+1),d=pt(i+1,j),e=pt(i+1,j+1);let k=i;if(i===3&&Math.sin(j/N*PI*2*4+.6)>.35)k=2; // 草坡一块高一块低地爬上去
+  [a,b,d,b,e,d].forEach(v=>{p.push(...v);c.push(cc[k].r,cc[k].g,cc[k].b)})}
+ const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setAttribute('color',new THREE.Float32BufferAttribute(c,3));q.computeVertexNormals();
+ const m=new THREE.Mesh(q,VCF);m.castShadow=m.receiveShadow=true;m.add(new THREE.Mesh(q,OUT));g.add(m);
+ const lake=mk(new THREE.CircleGeometry(r*.25,20),'',{p:[0,1.5,0],r:[-PI/2,0,0],to:g,ol:false,cast:false,mat:new THREE.MeshBasicMaterial({color:'#ffc067'})});A.push(t=>{const k=.5+.5*Math.sin(t*.9);lake.material.color.setRGB(1,.66+k*.12,.36+k*.12)}); // 一呼一吸的暖光
+ const B=[];[[.35,1.0,.17],[.62,1.02,.12],[-.9,1.0,.15],[2.3,1.0,.16],[1.55,.98,.13]].forEach(([a,k,s])=>bk(B,G.sph(s,9,7),'#4f9a44',Math.sin(a)*r*k,s*.5,Math.cos(a)*r*k,0,[1.2,.85,1.1])); // 山脚小灌木
+ bakeOL(B,g);return g}
 /* 树洞信：信封 + 爱心封蜡，平躺在地上（朝 +y） */
 function letterProp(x,y,z,ry=0){const g=grp(x,y,z,ry);mk(G.box(.3,.022,.2),'#fff6dc',{p:[0,.02,0],to:g});
  [-1,1].forEach(k=>mk(G.box(.172,.006,.01),'#d9b98a',{p:[k*.074,.034,-.045],r:[0,k*.62,0],to:g,ol:false,cast:false}));

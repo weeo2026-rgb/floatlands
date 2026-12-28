@@ -286,7 +286,7 @@ Object.assign(C,{enablePan:false,enableRotate:false,enableDamping:true,dampingFa
 C.target.set(px,py+.3,pz);C.update();
 const size=()=>{const w=innerWidth,h=innerHeight;rend.setSize(w,h,false);const as=w/h,hh=HALF*Math.max(1,.75/as);Object.assign(cam,{top:hh,bottom:-hh,left:-hh*as,right:hh*as});cam.updateProjectionMatrix()};
 size();addEventListener('resize',size);
-const CAMP={over:{zoom:.8,phi:.95},rest:{zoom:1.85,phi:1.08},vista:{zoom:.58,phi:.86},ride:{zoom:1.45,phi:1.05},ferris:{zoom:.62,phi:.9},focus:{zoom:1.8,phi:1.08}}; // over 平时（离垂直 54°）· rest 坐下推近 · vista 观景拉远 · ride 坐火车推近（交互时临时接管，结束缓回）
+const CAMP={over:{zoom:.8,phi:.95},rest:{zoom:1.85,phi:1.08},soak:{zoom:1.45,phi:1},vista:{zoom:.58,phi:.86},ride:{zoom:1.45,phi:1.05},ferris:{zoom:.62,phi:.9},focus:{zoom:1.8,phi:1.08}}; // over 平时（离垂直 54°）· rest 坐下推近 · vista 观景拉远 · ride 坐火车推近（交互时临时接管，结束缓回）
 let camTween=1.2,camOv=null,camTh=th0; // camTh：四档朝向之一 = 45°+k·90°
 const sph=new THREE.Spherical(),off=new THREE.Vector3(),cp=new THREE.Vector3();
 const angTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
@@ -547,7 +547,8 @@ A.push((t,dt)=>{const k=Math.min(1,spd/SPD);walkPh+=dt*(4+k*8);
  if(k>.05){armL.rotation.z+=Math.sign(armL.position.x)*.25*k;armR.rotation.z+=Math.sign(armR.position.x)*.25*k}
  if(mode==='boat'&&!hop){const sp=Math.hypot(bvx,bvz)/BSPD;armL.rotation.x=-.6-Math.sin(t*6)*.5*sp;armR.rotation.x=-.6-Math.sin(t*6)*.5*sp} // 扶着船，开起来像在划
  if(mode==='train'&&!hop){armL.rotation.x=armR.rotation.x=0} // 坐火车：手收在车厢里
- if(mode==='rest'&&!hop){me.b.scale.y*=.88;me.b.position.y-=.012;armL.rotation.x=armR.rotation.x=-.35+Math.sin(t*1.4)*.04} // 坐下：脑花没腿，往下坐一点、压扁一点
+ if(SOAK&&!hop){me.b.position.y+=Math.sin(t*1.4)*.025}
+ else if(mode==='rest'&&!hop){me.b.scale.y*=.88;me.b.position.y-=.012;armL.rotation.x=armR.rotation.x=-.35+Math.sin(t*1.4)*.04} // 坐下：脑花没腿，往下坐一点、压扁一点
  reachT+=dt;if(reachT<.5){const j=Math.sin(reachT/.5*PI);armR.rotation.x=-j*1.7;armR.rotation.z+=Math.sign(armR.position.x)*j*.3;me.b.rotation.x=j*.18}}); // 采集：伸手
 
 /* ---------- 进门：选去哪块地 ---------- */
@@ -686,8 +687,15 @@ function startRest(p){const d=p.def,k=p.stand;let sx,sy,sz,face;
  else{const ox=k>=0?kx(k):px,oz=k>=0?kz(k):pz,dx=ox-p.x,dz=oz-p.z,l=Math.hypot(dx,dz)||1;sy=k>=0?FL[k]:py;
   if(d.under){sx=p.x+dx/l*d.under;sz=p.z+dz/l*d.under;face=Math.atan2(dx,dz)}else{sx=ox;sz=oz;face=Math.atan2(-dx,-dz)}} // under：坐在伞下背对伞柱；否则坐在站位上面朝道具（篝火）
  mode='rest';const act={p,ret:k>=0?k:nearestIn(LAND,px,pz,1),cT:-1};iAct=act;path=null;spd=0;
- startHop(sx,sy,sz,()=>{me.face=face;if(d.content&&iAct===act)act.cT=.3}); /* 落座后停 0.3 秒再弹内容（篝火 / 沙滩伞 / 城里长椅） */camSet('rest');discover(p)}
-function endAct(){if(!iAct)return;const a=iAct;iAct=null;camSet(null);
+ startHop(sx,sy,sz,()=>{me.face=face;if(d.content&&iAct===act)act.cT=.3}); /* 落座后停 0.3 秒再弹内容（篝火 / 沙滩伞 / 城里长椅） */if(d.soak)soakIn(p,act);else camSet('rest');discover(p)}
+/* 泡温泉：跳进池子 → 溅水花、顶上毛巾、泡着的脑花打招呼，头顶隔一会儿冒一句（content.js 的 lines）；一走动就上岸 */
+let SOAK=null;
+function soakIn(p,act){act.th0=camTh;camSet('soak');if(Math.abs(angTo(camTh,p.ry))>1.2)camTh=snapTh(p.ry);act.th=camTh;const land=hop.then;hop.then=()=>{land();if(iAct!==act)return;
+  puff(px,py+.25,pz,'#d9fbf4',12);const u=p.g.userData,bs=u.bath||[];SOAK={p,act,t:1.2,i:0,towel:window.bathTowel?bathTowel(me.b,'#ffe9a8'):null};if(u.guest)u.guest.visible=true;
+  if(bs.length&&!bs.some(b=>b.on))bs[0].set(true,40);bs.forEach(b=>{if(b.g.visible)b.me.one={k:'wave',t0:T+.5}})}} // 池子里没人就来一只作伴
+function soakOut(){if(!SOAK)return;const s=SOAK;SOAK=null;if(s.towel)me.b.remove(s.towel);if(s.p.g.userData.guest)s.p.g.userData.guest.visible=false;puff(px,py+.25,pz,'#d9fbf4',8);if(SAY.g===me.g)SAY.t=1e-3}
+function soakFrame(dt){if(!SOAK)return;SOAK.t-=dt;if(SOAK.t>0)return;const L=contentFor(SOAK.p).lines||[];if(L.length)talk(me.g,L[SOAK.i++%L.length],2.6,.95);SOAK.t=7}
+function endAct(){if(!iAct)return;const a=iAct;iAct=null;soakOut();{const keep=a.th0!=null&&Math.abs(angTo(camTh,a.th))<.1;camSet(null);if(keep)camTh=a.th0}
  if(mode==='rest'){mode='walk';const k=a.ret>=0?a.ret:nearestIn(LAND,px,pz,1.5);if(k>=0)startHop(kx(k),FL[k],kz(k))}else mode='walk'}
 
 /* 离开按钮：坐着 / 观景 / 火车到站 / 小船靠岸时出现 */
@@ -697,18 +705,18 @@ leaveBtn.onclick=doLeave;
 
 /* 气泡 */
 const SVG=d=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ICO={rest:'<path d="M4 10h16M4 14h16M6 14v5M18 14v5M6 10V6h12v4"/>',collect:'<path d="M4 10h16l-2 9H6z"/><path d="M8 10l4-6 4 6"/>',
+const ICO={soak:'<path d="M8 4c-2 2 2 4 0 7M12 3c-2 2.5 2 5 0 8M16 4c-2 2 2 4 0 7"/><path d="M6 11c-6 4-2 9 6 9s12-5 6-9"/>',rest:'<path d="M4 10h16M4 14h16M6 14v5M18 14v5M6 10V6h12v4"/>',collect:'<path d="M4 10h16l-2 9H6z"/><path d="M8 10l4-6 4 6"/>',
  note:'<path d="M6 3h9l3 3v15H6z"/><path d="M9 11h6M9 15h6"/>',video:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3z"/>',
  choice:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',daily:'<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 2v4M16 2v4M4 10h16"/>',
  product:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',vista:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
  ride:'<path d="M12 18V7M7 11l5-5 5 5"/><path d="M5 21h14"/>' ,book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/>',fishing:'<path d="M6 3v10a4 4 0 0 0 8 0"/><path d="M6 3l12 4"/><circle cx="14" cy="14" r="1.5"/>',call:'<path d="M3 15h18l-3 5H6z"/><path d="M12 15V4l6 8h-6"/>',letter:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 7 9-7"/>',card:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/>'};
-const VZH={rest:'坐下',collect:'采集',content:'看看',vista:'眺望',ride:'上去',call:'叫船'};
+const VZH={soak:'泡温泉',rest:'坐下',collect:'采集',content:'看看',vista:'眺望',ride:'上去',call:'叫船'};
 const bub=document.getElementById('bub');
 bub.addEventListener('click',e=>{e.stopPropagation();if(hot)doPt(hot);canvas.focus()});
-const iconOf=p=>p.def.verb==='content'?(contentFor(p).type||'note'):p.def.verb;
+const iconOf=p=>p.def.verb==='content'?(contentFor(p).type||'note'):p.def.soak?'soak':p.def.verb;
 function interactFrame(dt){
  hot=viewing||picking||leaving?null:pickHot();
- if(hot!==hotPrev){hotPrev=hot;if(hot){bub.innerHTML=SVG(ICO[iconOf(hot)]||ICO.note)+'<kbd>E</kbd>';bub.setAttribute('aria-label',VZH[hot.def.verb]||'互动');bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop')}else bub.hidden=true}
+ if(hot!==hotPrev){hotPrev=hot;if(hot){bub.innerHTML=SVG(ICO[iconOf(hot)]||ICO.note)+'<kbd>E</kbd>';bub.setAttribute('aria-label',VZH[iconOf(hot)]||VZH[hot.def.verb]||'互动');bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop')}else bub.hidden=true}
  if(hot){sv1.set(hot.x,hot.top+.18,hot.z).project(cam);bub.style.left=(sv1.x+1)/2*innerWidth+'px';bub.style.top=(1-sv1.y)/2*innerHeight+'px'}
  let on=false;if(!hop&&!viewing&&!picking){if(mode==='walk'&&RIDE)on=true;else if(mode==='rest'||mode==='vista')on=true;else if(mode==='train')on=trainStopped();else if(mode==='ferris')on=ferAtBottom();
   else if(mode==='boat'){leaveChk-=dt;if(leaveChk<=0){leaveChk=.25;leaveK=landingNear(bx,bz,bx,bz)}on=leaveK>=0}}
@@ -972,9 +980,9 @@ if(!PROFILE.flag('walk')&&!DEBUG){
  setTimeout(show,900)}
 let last=performance.now();
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
- if(!leaving&&!picking&&!viewing)step(dt);whirlFrame(dt);npc(T);
+ if(!leaving&&!picking&&!viewing)step(dt);whirlFrame(dt);npc(T);soakFrame(dt);
  for(const f of A)f(T,dt);
- trainTrack(dt);rideFollow();ferFollow(dt);xray(mode==='train'&&!hop?(solidAt(px,py,pz)?'all':'hide'):'');
+ trainTrack(dt);rideFollow();ferFollow(dt);xray(mode==='train'&&!hop?(solidAt(px,py,pz)?'all':'hide'):SOAK?'hide':'');
  if(BOAT&&mode==='boat'&&!hop)me.g.position.y=BOAT.g.position.y-.03; // 船上下晃，人跟着
  camStep(dt);C.update();
  fadeClouds(dt);interactFrame(dt);

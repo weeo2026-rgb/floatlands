@@ -3,7 +3,7 @@
 BUILD.forest=function(){const P=window.FOREST_PLAN,at=(M,u,v)=>(M[v+6.5]||'')[u+6.5];
  const TOP={E:'#e6cd7c',C:'#8fb58f',X:'#a996c9',S:'#7cc79a',T:'#e3a77c','=':'#ecd6a0','#':'#62b04c','.':'#86cf5e'};
  terrain(14,(u,v)=>{const c=at(P.map,u,v),ch=(Math.floor(u)+Math.floor(v))&1;
-  if(c==='~')return{h:0,water:.18,top:'#cdb67f',side:'#7a5236'};
+  if(c==='~'||c==='o')return{h:0,water:.18,wcol:c==='o'?'#8fe0d4':null,top:'#cdb67f',side:'#7a5236'};
   return{h:+at(P.h,u,v)*.25,top:ch?TOP[c]:shade(TOP[c],.965),side:'#7a5236',zone:c}
  },{water:'#56c9ec',under:'#6a4a36'});
  const mid=x=>Math.floor(x)+.5,hy=(x,z)=>topH(mid(x),mid(z)),take=(x,z)=>use(mid(x),mid(z));
@@ -14,7 +14,7 @@ BUILD.forest=function(){const P=window.FOREST_PLAN,at=(M,u,v)=>(M[v+6.5]||'')[u+
  {const [x,z]=P.house,c=house(x,hy(x,z),z,0,'#b97a4b','#d6553f');take(x,z);smoke(c.x,c.y,c.z,'#f4f1ff')} // 门朝南，对着 CBT综合 的空地
  {const [x,z]=P.tent;tent(x,hy(x,z),z,-.5);take(x-.4,z);take(x+.4,z)}
  {const [x,z]=P.fire;campfire(x,hy(x,z),z);take(x-.1,z);take(x+.1,z)}
- // 每个分区一个地标：藤蔓山洞（焦虑应对）· 树洞大榕树（自我关怀）· 关系剧场和金合欢（人际沟通）；悬赏板立在篝火旁
+ // 每个分区一个地标：藤蔓山洞（焦虑应对）· 露天温泉和树洞大榕树（自我关怀）· 关系剧场和金合欢（人际沟通）；悬赏板立在篝火旁
  const near=(x,z,r)=>{for(const [u,v] of CELLS)if(Math.hypot(u-x,v-z)<r)use(u,v)};
  {const [x,z]=P.cave;vineCave(x,hy(x,z),z);near(x,z,1.1)}
  {const [x,z]=P.banyan;banyan(x,hy(x,z),z,PI/4,1.15);near(x,z,.8)}
@@ -34,7 +34,7 @@ BUILD.forest=function(){const P=window.FOREST_PLAN,at=(M,u,v)=>(M[v+6.5]||'')[u+
  P.pine.forEach(([x,z])=>pine(x,hy(x,z),z,.9+R()*.35));
  P.round.forEach(([x,z])=>roundTree(x,hy(x,z),z,.85+R()*.25,R()<.5?'#6cc35a':'#8fd35c'));
  P.emo.forEach(([x,z],i)=>P.emoAcacia.includes(i)?acacia(x,hy(x,z),z,.88):roundTree(x,hy(x,z),z,1.05,'#a4dc62'));
- pondPlants(P.pads,P.lotus,.18); // 水塘里的浮萍和莲花（.18＝水面高度）
+ pondPlants(P.pads,P.lotus,.18);{const [x,z]=P.spring,[a,b,r]=P.volcano;hotSpring(x,.18,z,PI/4);volcano(a,.25,b,r);near(a,b,r+.3);smoke(x-.45,.3,z-.2,'#ffffff',4,.75,.15);smoke(x+.4,.3,z+.3,'#ffffff',4,.65,.13);smoke(a,2,b,'#fff1e6',4,1.25,.1)} // 小溪里的浮萍莲花（.18＝水面高度）；自我关怀：露天温泉 + 背后的小火山，冒着热气
  P.mush.forEach(([x,z])=>mushroom(x,hy(x,z),z,1.15)); // 屋后到焦虑应对的一路蘑菇：找冯老师的线索
  for(const [u,v] of CELLS){const c=cell(u,v).zone;if((c==='.'||c==='S')&&R()<.3)flowers(u,topH(u,v),v,3,.7)}
  // 萤火虫：大多聚在焦虑应对那片密林里
