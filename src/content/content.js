@@ -127,5 +127,45 @@ window.CONTENT={
   'island:sailboat':'sail-surf','island:chest':'reward-beans','town:冯老师':'cat-gym',
   'plains:magazine':'manual','plains:noticeBoard':'tunnel-notice','sheep':'sheep-choice','plains:fishingSpot':'fishing',
   'island:umbrella':'product-breath','island:house':'note-island',  'island:tiki':'video-tiki'
+ },
+ /* 右上角小地图上的提示：每块地一张单子，做过了自动消失。交互点编号同 place（写开头就行，'forest:tent' 包含 'forest:tent#0'）
+      key   做完哪个交互点就算完成 · n 要做几次才算（不写＝1）
+      after 先玩过哪个才出现（纸条、悬赏板给线索 → 地图上多一个记号）
+      near  主角走到多近才冒出来（格），不写＝一直标着
+      egg:true 彩蛋：画粉色「?」圈，只圈大概范围，不标准确位置；不写＝黄色「!」，标在准确位置
+      at    记号画在哪个交互点旁边（目标还没出现时用）· pos:[x,z] 直接写坐标 · star:true 情绪树专用 */
+ map:{
+  forest:[
+   {key:'forest:questBoard'},                                             // 先只标悬赏板，看过以后任务才铺开
+   {key:'forest:情绪树', star:true, after:'forest:questBoard'},
+   {key:'forest:house',     after:'forest:questBoard'},                   // 寻猫启事：先去木屋看纸条……
+   {key:'forest:冯老师',    after:'forest:house', at:'forest:mushroom', egg:true}, // ……再圈出蘑菇多的那一片
+   {key:'forest:campfire',  after:'forest:questBoard'},
+   {key:'forest:tent',      after:'forest:questBoard'},
+   {key:'forest:vineCave',  after:'forest:questBoard'},
+   {key:'forest:banyan',    after:'forest:questBoard'},
+   {key:'forest:树洞信',    after:'forest:banyan', at:'forest:banyan', egg:true, r:1.3},
+   {key:'forest:talkHut',   after:'forest:questBoard'},
+   {key:'forest:hotSpring', near:3.2, egg:true}],
+  desert:[
+   {key:'desert:saloon#0'},                                               // 酒馆告示：悬赏登顶
+   {key:'desert:flag',      after:'desert:saloon#0'},
+   {key:'desert:saloon#1',  near:3, egg:true},
+   {key:'desert:waterTower',near:2.5, egg:true}],
+  plains:[
+   {key:'plains:mascot'},{key:'plains:greenhouse'},
+   {key:'plains:tomatoPlant', n:5, after:'plains:greenhouse', egg:true, pos:[-2,-1.9], r:1.9}, // 值班表：去摘 5 颗番茄
+   {key:'plains:magazine'},
+   {key:'plains:train',     after:'plains:magazine', pos:[.6,1.1]},       // 看完手册：去站台坐车
+   {key:'plains:骑羊',      near:3, at:'plains:sheep', egg:true, r:1},
+   {key:'plains:fishingSpot',near:2.6, egg:true, r:1}],
+  town:[
+   {key:'town:cafe#0'},{key:'town:ferris'},{key:'town:oldHall'},
+   {key:'town:fountain',    after:'town:oldHall', egg:true},              // 留言簿：去喷泉边看看
+   {key:'town:冯老师',      near:3.5, egg:true, r:1}],
+  island:[
+   {key:'island:umbrella'},{key:'island:lighthouse'},{key:'island:house'},
+   {key:'island:chest',     after:'island:house', egg:true},              // 漂流瓶：找找宝箱
+   {key:'island:sailboat',  near:3, egg:true, r:1.2}]
  }
 };

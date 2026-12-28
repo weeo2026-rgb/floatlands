@@ -31,6 +31,8 @@ python3 -m http.server 8731   # 同上
 | 走路 | WASD / 方向键，或点地面 | 点地面 |
 | 互动 | 走近道具冒气泡后，点气泡或按 E / 空格 | 点气泡 |
 | 转视角 | Z / X，或右上角按钮 | 左右滑 / 右上角按钮 |
+| 看地图 | M，或点右上角小地图 | 点右上角小地图 |
+| 镜头远近 | C，或右上角放大镜 | 右上角放大镜 / 双指 |
 | 下船、下车、起身 | 右下角「离开」，或按方向键 | 右下角「离开」 |
 | 换地块 / 回飞船 | 走进地块边上的传送门 | 同左 |
 
@@ -54,6 +56,7 @@ python3 -m http.server 8731   # 同上
 ## 想改内容
 
 - **文字 / 卡片内容**：`src/content/content.js`。只改引号里的字就行；换行写 `\n`；不要用英文单引号。
+- **小地图上标哪些任务和彩蛋**：`src/content/content.js` 末尾的 `map`。
 - **哪些道具能互动**：`src/walk/interact-defs.js`。
 - **飞船控制台道具 / 塔台台词**：`src/planet/cabin.js` 的 `PROPS` 和末尾 `openCabin`。
 - **开场文案、捏脑花**：`src/planet/intro.js`；**衣服颜色、随机名字**：`src/profile.js` 的 `CLOTHES` / `NAMES`。

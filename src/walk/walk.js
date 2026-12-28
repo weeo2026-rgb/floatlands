@@ -21,7 +21,8 @@ document.title=`暂停星球 · ${B.zh}`;
 
 /* ---------- 建地块时顺手记下一些东西 ---------- */
 const TER=new Set(),_terrain=terrain; // 地面本身（不参与挡路扫描）
-terrain=function(...a){const n0=CUR.children.length,r=_terrain.apply(this,a);CUR.children.slice(n0).forEach(o=>o.traverse(m=>TER.add(m)));return r};
+let WATERC=null; // 这块地的水色（小地图用）
+terrain=function(...a){WATERC=(a[2]||{}).water;const n0=CUR.children.length,r=_terrain.apply(this,a);CUR.children.slice(n0).forEach(o=>o.traverse(m=>TER.add(m)));return r};
 const CLOUDS=[],_cloud=cloud; // 云：飘到主角前面时变淡
 cloud=function(...a){const n0=CUR.children.length,r=_cloud.apply(this,a);CUR.children.slice(n0).forEach(g=>{const ms=[],sh=[];
  g.traverse(m=>{if(!m.isMesh)return;if(m.material.isShaderMaterial){sh.push(m);return}m.material=m.material.clone();m.material.transparent=true;ms.push(m)});CLOUDS.push({g,ms,sh,op:1})});return r};
@@ -48,6 +49,10 @@ if(_ferris)ferris=function(...a){const n0=CUR.children.length;_ferris.apply(this
  A[A.length-1]=(t,dt)=>{if(FER.hold)return;const w0=W.rotation.z;f(t,(dt||0)*FER.speed);FER.turned+=W.rotation.z-w0}};
 let GYM=null;const _gym=window.gym; // 健身房：记下位置，冯老师蹲门口
 if(_gym)gym=function(...a){const g=_gym.apply(this,a);GYM={x:g.position.x,y:g.position.y,z:g.position.z,ry:g.rotation.y};return g};
+// 小地图要画的树和不能互动的地标：顺手记下位置
+const MAPP=[];
+for(const n of ['pine','roundTree','acacia','palm','cactus','volcano','windmill','gym','carousel','fountain']){const f=window[n];if(typeof f!=='function')continue;
+ window[n]=function(...a){const n0=CUR.children.length,r=f.apply(this,a),g=CUR.children[n0];if(g)MAPP.push({n,x:a[0],z:a[2],s:typeof a[3]==='number'&&!['gym','volcano','windmill'].includes(n)?a[3]:1,g});return r}}
 // 交互点：INTERACT_DEFS（src/walk/interact-defs.js）里登记的道具函数被地块代码调用时，记下位置、朝向和它造出来的东西
 const PTS=[],ptN={},DEFS=window.INTERACT_DEFS||{};
 for(const name of new Set(Object.keys(DEFS).map(k=>k.split(':').pop()))){const def=DEFS[B.id+':'+name]||DEFS[name],f=window[name];if(!def||typeof f!=='function')continue;
@@ -286,8 +291,11 @@ Object.assign(C,{enablePan:false,enableRotate:false,enableDamping:true,dampingFa
 C.target.set(px,py+.3,pz);C.update();
 const size=()=>{const w=innerWidth,h=innerHeight;rend.setSize(w,h,false);const as=w/h,hh=HALF*Math.max(1,.75/as);Object.assign(cam,{top:hh,bottom:-hh,left:-hh*as,right:hh*as});cam.updateProjectionMatrix()};
 size();addEventListener('resize',size);
-const CAMP={over:{zoom:.8,phi:.95},rest:{zoom:1.85,phi:1.08},soak:{zoom:1.45,phi:1},vista:{zoom:.58,phi:.86},ride:{zoom:1.45,phi:1.05},ferris:{zoom:.62,phi:.9},focus:{zoom:1.8,phi:1.08}}; // over 平时（离垂直 54°）· rest 坐下推近 · vista 观景拉远 · ride 坐火车推近（交互时临时接管，结束缓回）
-let camTween=1.2,camOv=null,camTh=th0; // camTh：四档朝向之一 = 45°+k·90°
+// 平时的镜头两档：近景（默认，更沉浸，找路靠右上角小地图）/ 远景（原来的沙盘视角）。右上角按钮或 C 键切换，记住选择
+const OVER={near:{zoom:1.2,phi:1.02},far:{zoom:.8,phi:.95}};let camNear=localStorage.getItem('floatlands-cam')!=='far';
+const CAMP={get over(){const o=OVER[camNear?'near':'far'];return camNear&&innerWidth<innerHeight?{zoom:1.12,phi:o.phi}:o}, // 竖屏手机本来就窄，近景收一点
+ rest:{zoom:1.85,phi:1.08},soak:{zoom:1.45,phi:1},vista:{zoom:.58,phi:.86},ride:{zoom:1.45,phi:1.05},ferris:{zoom:.62,phi:.9},focus:{zoom:1.8,phi:1.08}}; // over 平时（离垂直 54°）· rest 坐下推近 · vista 观景拉远 · ride 坐火车推近（交互时临时接管，结束缓回）
+let camTween=1.2,camOv=null,camTh=th0,leadX=0,leadZ=0; // camTh：四档朝向之一 = 45°+k·90°
 const sph=new THREE.Spherical(),off=new THREE.Vector3(),cp=new THREE.Vector3();
 const angTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const snapTh=t=>PI/4+Math.round((t-PI/4)/(PI/2))*PI/2;
@@ -301,7 +309,8 @@ const camSet=o=>{camOv=o;camTween=1.5;if(!o)camTh=snapTh(sph.theta)}; // 结束�
 let heading=0,moveK=0; // 当前行进方向、快慢（0~1）
 function camStep(dt){
  if(camFocus&&(camOv!=='focus'||(!viewing&&lockT<=0&&(spd>.15||hop||mode!=='walk'))))focusEnd();
- const F=camFocus;if(F)cp.set(px+(F.p.x-px)*.65,F.p.y+Math.min(F.p.hgt||1,1.8)*.42,pz+(F.p.z-pz)*.65);else cp.set(px,(mode==='ferris'?ferBottom+(py-ferBottom)*.55:py)+.3,pz);cp.sub(C.target).multiplyScalar(Math.min(1,dt*5));C.target.add(cp);cam.position.add(cp);
+ {const L=camNear&&!camOv&&!hop&&(mode==='walk'||mode==='boat')?.6*moveK:0,k=Math.min(1,dt*1.8);leadX+=(Math.sin(heading)*L-leadX)*k;leadZ+=(Math.cos(heading)*L-leadZ)*k} // 近景走路时镜头往前探一点，看得见前面的路
+ const F=camFocus;if(F)cp.set(px+(F.p.x-px)*.65,F.p.y+Math.min(F.p.hgt||1,1.8)*.42,pz+(F.p.z-pz)*.65);else cp.set(px+leadX,(mode==='ferris'?ferBottom+(py-ferBottom)*.55:py)+.3,pz+leadZ);cp.sub(C.target).multiplyScalar(Math.min(1,dt*5));C.target.add(cp);cam.position.add(cp);
  off.subVectors(cam.position,C.target);sph.setFromVector3(off);
  const P=CAMP[camOv||'over'];
  if(camTween>0){camTween-=dt;const k=Math.min(1,dt*4);sph.phi+=(P.phi-sph.phi)*k;cam.zoom+=((F?F.zoom:P.zoom)-cam.zoom)*k;cam.updateProjectionMatrix()}
@@ -310,12 +319,17 @@ function camStep(dt){
  off.setFromSpherical(sph);cam.position.copy(C.target).add(off)}
 for(const [id,d] of [['rotL',-1],['rotR',1]])document.getElementById(id).onclick=()=>{rotCam(d);canvas.focus()};
 
+const camBtn=document.getElementById('camD');
+function setNear(v){camNear=v;try{localStorage.setItem('floatlands-cam',v?'near':'far')}catch(e){}camBtn.setAttribute('aria-pressed',v);const s=v?'拉远看全景（C）':'拉近（C）';camBtn.title=s;camBtn.setAttribute('aria-label',s);if(!camOv)camTween=1.5}
+setNear(camNear);camBtn.onclick=()=>{setNear(!camNear);canvas.focus()};
+
 /* ---------- 输入：键盘 / 摇杆 / 点地面 ---------- */
 const keys=new Set(),hint=document.getElementById('hint');let hinted=false;
 const used1=()=>{coachEv('move');if(!hinted){hinted=true;setTimeout(()=>hint.classList.add('off'),1200)}};
 addEventListener('keydown',e=>{if(viewing){if(e.key==='Escape')closeContent();return}if(picking){if(e.key==='Escape')closePick();return}
  if(e.key==='e'||e.key==='E'||e.key===' '){e.preventDefault();if(hot)doPt(hot);else if(!leaveBtn.hidden)doLeave();return}
  if(e.key==='Escape'&&(mode==='rest'||mode==='vista')){endAct();return}
+ if((e.key==='c'||e.key==='C')&&!e.repeat&&!e.metaKey&&!e.ctrlKey){setNear(!camNear);return}
  if(e.key==='z'||e.key==='Z'){rotCam(-1);return}if(e.key==='x'||e.key==='X'){rotCam(1);return}
  const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){keys.add(k);path=null;used1();e.preventDefault()}});
 addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
@@ -597,7 +611,7 @@ function npc(t){for(const n of NPC){const d=Math.hypot(n.g.position.x-px,n.g.pos
 const DSCORE={poke:1,collect:1,rest:2,content:2,vista:3,ride:2,call:2},PRI={ride:3,content:2,call:2,collect:1,rest:1,vista:0};
 let hot=null,hotPrev=null,iAct=null,iPend=null,lockT=0,reachT=9,nudgeT=-9,viewing=false;
 const BOATPT={name:'boat',key:B.id+':boat',def:{verb:'ride'},kind:'boat',x:0,y:0,z:0,top:0,range:1.4};
-const TRAINPT={name:'train',key:B.id+':train',def:{verb:'ride'},kind:'train',car:-1,x:0,y:0,z:0,top:0,range:1.2};
+const TRAINPT={name:'train',key:B.id+':train',def:{verb:'ride'},kind:'train',car:-1,x:0,y:0,z:0,top:0,range:1.2,prio:.6}; // prio：只停 3 秒，别被站台长椅的「坐下」抢了气泡
 const MAINOK=CP.c.map(c=>c===MAIN?1:0);
 {const bb=new THREE.Box3(),sz=new THREE.Vector3();S.updateMatrixWorld(true);
  for(const p of PTS){const d=p.def;let half=.15;p.top=p.y+.45;p.armed=true;p.cdT=-1;p.used=false;
@@ -958,6 +972,11 @@ if(DEBUG){console.table(PTS.map(p=>({编号:p.key,动词:p.def.verb,站位:p.rea
  for(const p of PTS){if(p.def.verb==='poke')continue;const k=p.stand,m=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.6,6),new THREE.MeshBasicMaterial({color:k<0?'#ff3b3b':p.reach==='主区域'?'#2bd46a':'#ffc21a'}));
   m.position.set(k>=0?kx(k):p.x,(k>=0?FL[k]:p.y)+.3,k>=0?kz(k):p.z);S.add(m)}}
 
+/* ---------- 右上角小地图（src/walk/minimap.js；标哪些任务 / 彩蛋在 content.js 的 map） ---------- */
+const MM=window.MiniMap?MiniMap({id:B.id,th0,N,sc,water:WATERC,grid:{GW,RES,ORG,FL,ground},pts:PTS,props:MAPP,gates:GATES,train:TRAIN,marks:((window.CONTENT||{}).map||{})[B.id]||[],
+ boat:()=>BOAT&&mode!=='boat'?[bx,bz]:null,seen:()=>XS.seen,busy:()=>viewing||picking||leaving,focus:()=>canvas.focus(),
+ state:()=>({x:px,z:pz,heading:me.face!=null?me.face:heading,look:sph.theta})}):null;
+
 /* ---------- 循环 ---------- */
 document.getElementById('load').remove();
 
@@ -987,7 +1006,8 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;
  camStep(dt);C.update();
  fadeClouds(dt);interactFrame(dt);
  markT+=dt;mark.material.opacity=Math.max(0,.9-markT*1.2);mark.scale.setScalar(1+markT*.6);
+ if(MM)MM.tick(now);
  rend.render(S,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
-window.WALK={step,walkTo,camStep,get camOv(){return camOv},get ghost(){return ghostT>0},openContent,closeContent,get shoves(){return shoves},get rescues(){return rescues},rescue,tp(x,y,z){px=x;py=y;pz=z;path=null},cam,NPC,TRAIN,get pos(){return[px,py,pz]},get mode(){return mode},get boat(){return[bx,bz]},get whirl(){return whirl&&whirl.ph},get picking(){return picking},PTS,doPt,goPt,tapPt,get path(){return path},get hot(){return hot},get score(){return XS.score},ST,BST,FL,at,me,GATES,plan,LAND,SEA,nearestIn,rotCam,get camTh(){return camTh},get CAT(){return CAT},SHEEP,get RIDE(){return RIDE},SAILS,ROWS,get XS(){return XS},callBoat}; // 调试用
+window.WALK={MM,setNear,step,walkTo,camStep,get camOv(){return camOv},get ghost(){return ghostT>0},openContent,closeContent,get shoves(){return shoves},get rescues(){return rescues},rescue,tp(x,y,z){px=x;py=y;pz=z;path=null},cam,NPC,TRAIN,get pos(){return[px,py,pz]},get mode(){return mode},get boat(){return[bx,bz]},get whirl(){return whirl&&whirl.ph},get picking(){return picking},PTS,doPt,goPt,tapPt,get path(){return path},get hot(){return hot},get score(){return XS.score},ST,BST,FL,at,me,GATES,plan,LAND,SEA,nearestIn,rotCam,get camTh(){return camTh},get CAT(){return CAT},SHEEP,get RIDE(){return RIDE},SAILS,ROWS,get XS(){return XS},callBoat}; // 调试用
 })();
