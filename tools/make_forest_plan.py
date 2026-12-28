@@ -27,7 +27,9 @@ Z={ # 中心、空地半径(x,y)、颜色
  'care':((5.0,-.9),(1.65,1.15),'#c5ecd9'),
  'talk':((-.4,5.0),(2.4,1.4),'#ffd9c2')}
 stream=bez((1.4,-7.2),(.9,-4.6),(-1.5,-4.2),(-1.5,-1.4))+bez((-1.5,-1.4),(-1.5,2.2),(-3.4,2.5),(-7.2,2.5))
-pond=(5.0,-3.0) # 2×2 格
+spring=(5.0,-3.0) # 露天温泉，2×2 格
+SPR={(4.5,-3.5),(5.5,-3.5),(4.5,-2.5),(5.5,-2.5)}
+volcano=(3.85,-5.35,1.3) # 温和的小火山：x,z,山脚半径
 branch=bez((.35,-4.5),(1.6,-4.7),(2.6,-3.4),(4.6,-3.4))
 water=[stream,branch]
 trunk=bez((1.0,.5),(.2,.2),(-.4,-.5),(-1.5,-.5))+bez((-1.5,-.5),(-2.4,-.5),(-3.2,-.6),(-4.4,-.7))
@@ -51,7 +53,7 @@ def raster(ln): # 折线 → 上下左右相连的格子
                 if out and out[-1][0]!=c[0] and out[-1][1]!=c[1]:out.append((out[-1][0],c[1]))
                 out.append(c)
     return out
-WC=set(raster(stream))|set(raster(branch))|{(4.5,-3.5),(5.5,-3.5),(4.5,-2.5),(5.5,-2.5)}
+WC=set(raster(stream))|set(raster(branch))|SPR
 def inz(p,k,m=0):
     (cx,cy),(rx,ry),_=Z[k];return ((p[0]-cx)/(rx+m))**2+((p[1]-cy)/(ry+m))**2<1
 PC=set(c for l in paths for c in raster(l))-WC
@@ -114,6 +116,10 @@ gaps=sorted(cand,key=lambda p:-min(D(p,q) for q in ST+[t for t,_ in trees]))
 for p in gaps[:900]:
     if len(rocks)>=18:break
     if rock_ok(p):rocks.append((p,random.uniform(1.6,2.3)))
+# 东北角原来的松林换成小火山（放在随机种树之后删，别处的树才不会跟着变）；山脚两边补两棵圆树
+NE=lambda p:p[0]>1 and p[1]<-4.2
+trees=[t for t in trees if not NE(t[0])]+[((2.05,-5.75),'M'),((6.15,-4.6),'M')]
+rocks=[r for r in rocks if not(NE(r[0]) and D(r[0],volcano)<volcano[2]+.55) and all(D(r[0],t)>.42 for t in [(2.05,-5.75),(6.15,-4.6)])]
 # 路面同色碎石、路边蒲公英和小野花
 def along(ln,step):
     acc=0
@@ -134,10 +140,13 @@ for ln in paths:
 # 人际沟通那片：普通圆树和情绪树都换成金合欢（前两棵是大的地标树）
 savanna=lambda u,v:v>2.9 and u<3.3
 acacia+=[p for p,d in trees if d=='M' and savanna(*p)];trees=[(p,d) for p,d in trees if d=='D' or not savanna(*p)]
+# 自我关怀的「满足」「难过」往南挪一点，别挡住温泉（同样放在种树之后）
+emo[11]=(emo[11][0],6.5,-.3);emo[3]=(emo[3][0],6.45,.85)
+assert all(D(e[1:],t[0])>.9 for e in(emo[11],emo[3]) for t in trees)
 emoAc=[i for i,(_,u,v) in enumerate(emo) if savanna(u,v)]
-# 水塘：浮萍叶子 (x,z,半径)、莲花 (x,z,大小)，只占一两格
-pads=[(4.72,-2.3,.17),(5.05,-2.42,.13),(4.85,-2.72,.15),(5.22,-2.78,.1),(4.45,-2.62,.09),(5.3,-2.2,.11)]
-lotus=[(4.85,-2.72,1.15),(5.12,-2.18,.9)]
+# 小溪里的浮萍叶子 (x,z,半径)、莲花 (x,z,大小)，只占一两格（温泉太烫，挪到榕树后面的小溪）
+pads=[(1.45,-4.4,.17),(1.78,-4.22,.13),(1.72,-4.62,.14),(2.12,-4.3,.12),(1.2,-4.7,.09),(2.35,-4.55,.1)]
+lotus=[(1.72,-4.62,1.15),(1.95,-4.2,.9)]
 assert all((cl(u),cl(v)) in WC for u,v,_ in pads+lotus)
 nD=sum(d=='D' for _,d in trees);nM=len(trees)-nD;total=len(trees)+len(emo)+len(acacia)
 print('land',len(cells),'pine',nD,'round',nM,'total+emo',total)
@@ -155,7 +164,7 @@ a('<clipPath id="land">'+''.join(f'<rect x="{X(u-.5):.1f}" y="{Y(v-.5):.1f}" wid
 pl=lambda ln:'M'+' L'.join(f'{X(x):.1f} {Y(y):.1f}' for x,y in ln)
 a('<g clip-path="url(#land)">')
 # 密林底色
-a(f'<path d="M{X(-7)} {Y(-7)} H{X(7)} V{Y(-4.7)} C{X(4)} {Y(-4.2)} {X(2)} {Y(-4.6)} {X(.6)} {Y(-3.6)} C{X(-.4)} {Y(-2.6)} {X(-2)} {Y(-2.2)} {X(-2.8)} {Y(-1.9)} C{X(-4)} {Y(-1.6)} {X(-6)} {Y(-1.5)} {X(-6.2)} {Y(.2)} V{Y(1.7)} H{X(-7)} Z" fill="#7fb971" opacity=".55"/>')
+a(f'<path d="M{X(-7)} {Y(-7)} H{X(1.2)} C{X(1.1)} {Y(-5.5)} {X(1)} {Y(-4.4)} {X(.6)} {Y(-3.6)} C{X(-.4)} {Y(-2.6)} {X(-2)} {Y(-2.2)} {X(-2.8)} {Y(-1.9)} C{X(-4)} {Y(-1.6)} {X(-6)} {Y(-1.5)} {X(-6.2)} {Y(.2)} V{Y(1.7)} H{X(-7)} Z" fill="#7fb971" opacity=".55"/>')
 a(f'<path d="{pl(stream)}" fill="none" stroke="#5cc3e8" stroke-width="44" stroke-linecap="round" stroke-linejoin="round"/>')
 a(f'<path d="{pl(branch)}" fill="none" stroke="#5cc3e8" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>')
 a('</g>')
@@ -183,7 +192,15 @@ for (u,v),d in sorted(trees,key=lambda t:t[0][1]):(pine if d=='D' else rnd)(X(u)
 # 道具
 hx,hy=X(house[0]),Y(house[1]);a(f'<g transform="translate({hx:.1f} {hy:.1f})"><rect x="-34" y="-28" width="68" height="56" rx="4" fill="#d6553f" stroke="#7a2c20" stroke-width="3"/><path d="M-34 0H34" stroke="#7a2c20" stroke-width="3"/></g>')
 tx,ty=X(tent[0]),Y(tent[1]);a(f'<path d="M{tx:.1f} {ty-32:.1f} L{tx+34:.1f} {ty+22:.1f} H{tx-34:.1f} Z" fill="#f4a14a" stroke="#8f551b" stroke-width="3" stroke-linejoin="round"/>')
-px,py=X(pond[0]),Y(pond[1]);a(f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="58" ry="46" fill="#5cc3e8"/>')
+px,py=X(spring[0]),Y(spring[1]);a(f'<ellipse cx="{px:.1f}" cy="{py:.1f}" rx="60" ry="54" fill="#9be3d8"/>')
+for i in range(20):
+    t0=i/20*2*math.pi;a(f'<ellipse cx="{px+math.cos(t0)*60:.1f}" cy="{py+math.sin(t0)*54:.1f}" rx="{10+i%3*1.5:.1f}" ry="{8.5+i%2:.1f}" fill="{("#a9a7b3","#bdbac6","#9895a5")[i%3]}" stroke="#77758a" stroke-width="1.5"/>')
+for dx in(-18,0,18):a(f'<path d="M{px+dx:.1f} {py-8:.1f} q-7 -8 0 -15 t0 -15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/>')
+vx,vy,vr=X(volcano[0]),Y(volcano[1]),volcano[2]*P
+for k0,c0 in((1,'#8fc56a'),(.8,'#c99a80'),(.55,'#d9ab8d'),(.34,'#f0b99a'),(.24,'#ff9f5a'),(.13,'#ffd27a')):
+    pts=' '.join(f'{vx+math.cos(t/40*2*math.pi)*vr*k0*(1+.035*math.sin(t/40*2*math.pi*5)):.1f},{vy+math.sin(t/40*2*math.pi)*vr*k0*(1+.035*math.sin(t/40*2*math.pi*5)):.1f}' for t in range(40))
+    a(f'<polygon points="{pts}" fill="{c0}"/>')
+T(vx,vy+vr*.72,'小火山',15,w=600,anchor='middle',halo=True)
 fx,fy=X(fire[0]),Y(fire[1]);a(f'<circle cx="{fx:.1f}" cy="{fy:.1f}" r="24" fill="#8b8f99"/><circle cx="{fx:.1f}" cy="{fy:.1f}" r="17" fill="#ff8a2a"/><circle cx="{fx:.1f}" cy="{fy:.1f}" r="8" fill="#ffe066"/>')
 for u,v in mush:a(f'<circle cx="{X(u):.1f}" cy="{Y(v):.1f}" r="12" fill="#e2473f" stroke="#fff" stroke-width="2"/><circle cx="{X(u)-4:.1f}" cy="{Y(v)-3:.1f}" r="3" fill="#fff"/><circle cx="{X(u)+4:.1f}" cy="{Y(v)+3:.1f}" r="2.5" fill="#fff"/>')
 for (u,v),s0 in rocks:a(f'<ellipse cx="{X(u):.1f}" cy="{Y(v):.1f}" rx="{12*s0:.1f}" ry="{9.5*s0:.1f}" fill="#a9a7b3" stroke="#77758a" stroke-width="2"/>')
@@ -215,7 +232,7 @@ for n,u,v in emo:
 T(hx,hy+20,'小木屋',16,'#fff',600,'middle');T(tx+36,ty-4,'帐篷',16,w=600,halo=True)
 T(X(bx),Y(by)+50,'木桥',16,w=600,anchor='middle',halo=True)
 T(gx,gy+52,'传送门',16,w=600,anchor='middle',halo=True)
-T(px,py+5,'水塘',15,'#0d4a66',600,'middle')
+T(px,py+24,'露天温泉',16,w=600,anchor='middle',halo=True)
 # 分区名牌
 def tag(x,y,s,c,w):
     a(f'<rect x="{x-w/2:.1f}" y="{y-19:.1f}" width="{w}" height="38" rx="19" fill="{c}" stroke="#fff" stroke-width="3"/>');T(x,y+7,s,20,'#fff',700,'middle')
@@ -238,7 +255,7 @@ T(RX,250,'每个分区放什么',24,w=700)
 rows=[(INK,'情绪 EBP','最开阔，出生点在这里',['地标：帐篷；旁边有篝火和悬赏板','情绪树：开心、满足']),
 (CA,'CBT 综合','过桥才到，中等疏密',['地标：小木屋（纸条：冯老师去采蘑菇了）','情绪树：生气、难过']),
 (CB,'焦虑应对','林子最密，路最弯，尽头豁然开朗',['地标：藤蔓山洞；蘑菇一路引来，冯老师在其中','萤火虫；情绪树：焦虑 ×2、平静']),
-(CD,'自我关怀','安静开阔，望向海的方向',['地标：水塘边带树洞的大榕树','情绪树：难过、平静、满足']),
+(CD,'自我关怀','安静开阔，望向海的方向',['地标：露天温泉（背后小火山）、树洞榕树','情绪树：难过、平静、满足']),
 (CC,'人际沟通','半开放，适合围坐聊天',['地标：关系剧场和金合欢；长颈鹿 1、豺狗 2','情绪树：生气、开心'])]
 y=288
 for c,n,f,ls in rows:
@@ -247,7 +264,7 @@ for c,n,f,ls in rows:
     T(RX+24,y+64,ls[0],17);T(RX+24,y+92,ls[1],17);y+=124
 y+=34
 T(RX,y,'疏密',24,w=700)
-pine(RX+18,y+38,.8);T(RX+48,y+44,f'密：松树 {nD} 棵，集中在北边和左上角',18)
+pine(RX+18,y+38,.8);T(RX+48,y+44,f'密：松树 {nD} 棵，集中在左上角',18)
 rnd(RX+18,y+74,.8);T(RX+48,y+80,f'中：圆树 {nM} 棵；人际沟通一带是金合欢 {len(acacia)} 棵',18)
 rnd(RX+18,y+110,.95);star(RX+18,y+110,13);T(RX+48,y+116,'情绪树 12 棵，每个分区 2～3 棵',18)
 a('</svg>')
@@ -259,15 +276,15 @@ for j in range(14):
     row=''
     for i in range(14):
         c=(i-6.5,j-6.5)
-        row+=' ' if c not in S0 else '~' if c in WC else KEY[ZC[c]] if c in ZC else '=' if c in PC else '#' if dens(c)=='D' else '.'
+        row+=' ' if c not in S0 else 'o' if c in SPR else '~' if c in WC else KEY[ZC[c]] if c in ZC else '=' if c in PC else '#' if dens(c)=='D' and not NE(c) else '.'
     rows.append(row)
 hs=[''.join(str(int(height((i-6.5,j-6.5))*4)) if (i-6.5,j-6.5) in S0 else ' ' for i in range(14)) for j in range(14)]
 rd=lambda x:round(x,2)
 P={'map':rows,'h':hs,'pine':[[rd(u),rd(v)] for (u,v),d in trees if d=='D'],'round':[[rd(u),rd(v)] for (u,v),d in trees if d!='D'],
  'emo':[[rd(u),rd(v)] for _,u,v in emo],'mush':mush,'house':house,'tent':tent,'fire':fire,'gate':gateP,'bridge':[bx,by],'logs':logs,
- 'animals':[[rd(u),rd(v)] for _,u,v in animals],'cave':cave,'banyan':banyan,'hut':hut,'acacia':[[rd(u),rd(v)] for u,v in acacia],'emoAcacia':emoAc,'pads':pads,'lotus':lotus,'board':board,'rock':[[rd(p[0]),rd(p[1]),rd(s0)] for p,s0 in rocks],
+ 'animals':[[rd(u),rd(v)] for _,u,v in animals],'cave':cave,'banyan':banyan,'spring':spring,'volcano':volcano,'hut':hut,'acacia':[[rd(u),rd(v)] for u,v in acacia],'emoAcacia':emoAc,'pads':pads,'lotus':lotus,'board':board,'rock':[[rd(p[0]),rd(p[1]),rd(s0)] for p,s0 in rocks],
  'pebble':[[rd(x) for x in p[:2]]+[round(p[2],3)] for p in pebble],'dande':[[rd(x) for x in p] for p in dande],'wild':[[rd(x) for x in p] for p in wild],'talk':[*Z['talk'][0],*Z['talk'][1]]}
-js='/* 情绪森林布局数据：由 tools/make_forest_plan.py 生成，别手改（草图和游戏用的是同一份）\n   map：E 情绪EBP · C CBT综合 · X 焦虑应对 · S 自我关怀 · T 人际沟通 · = 路 · ~ 水 · # 密林 · . 草地；h：高度（×0.25） */\nwindow.FOREST_PLAN={\n'+',\n'.join(f' {k}:'+('[\n'+',\n'.join('  '+json.dumps(x) for x in v)+']' if k in('map','h') else json.dumps(v,ensure_ascii=False,separators=(',',':'))) for k,v in P.items())+'\n};\n'
+js='/* 情绪森林布局数据：由 tools/make_forest_plan.py 生成，别手改（草图和游戏用的是同一份）\n   map：E 情绪EBP · C CBT综合 · X 焦虑应对 · S 自我关怀 · T 人际沟通 · = 路 · ~ 水 · o 温泉 · # 密林 · . 草地；h：高度（×0.25） */\nwindow.FOREST_PLAN={\n'+',\n'.join(f' {k}:'+('[\n'+',\n'.join('  '+json.dumps(x) for x in v)+']' if k in('map','h') else json.dumps(v,ensure_ascii=False,separators=(',',':'))) for k,v in P.items())+'\n};\n'
 open(ROOT+'/src/biomes/forest-plan.js','w').write(js)
 # ---------- 自检 ----------
 print('\n'.join(rows));print('\n'.join(hs))

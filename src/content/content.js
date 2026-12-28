@@ -91,6 +91,7 @@ window.CONTENT={
 
   // —— 情绪森林地标（训练营入口，正式内容还没接）——
   'mark-cave':       {type:'note',placeholder:true,title:'藤蔓山洞·焦虑应对',text:'洞口的藤蔓轻轻晃着。\n你往里喊了一声，\n回声一圈一圈，慢慢变小了。'},
+  'mark-spring':     {type:'soak',title:'露天温泉·自我关怀',lines:['呼……好暖和','今天先不赶路了','肩膀松下来了','再泡五分钟','什么都不用想']}, // 不弹卡片：跳进去泡着，头顶轮流冒这几句
   'mark-banyan':     {type:'note',placeholder:true,title:'树洞榕树·自我关怀',text:'你把耳朵贴近树洞。\n里面有个很小的声音说：\n「今天也辛苦啦。」'},
   // type letter＝一封信：list 是带序号的清单，sign 落款。看完榕树卡片后从树上掉下来
   'letter-care':     {type:'letter',placeholder:true,title:'自我关怀清单',list:['喝一杯温水，慢慢喝完。','对自己说一句：今天已经很不容易了。','找个舒服的姿势，发呆三分钟。','把一件「必须做」改成「可以明天做」。','想一个让你安心的人，或者一只猫。'],sign:'—— 老榕树'},
@@ -102,7 +103,7 @@ window.CONTENT={
     {title:'守火人',zone:'情绪EBP',key:'forest:campfire',reward:'+2 探索分',text:'在篝火边坐下，给今天的心情添一根柴。'},
     {title:'帐篷放映员',zone:'情绪EBP',key:'forest:tent',reward:'+2 探索分',text:'帐篷里好像在放什么，掀开帘子看一眼。'},
     {title:'回声探险',zone:'焦虑应对',key:'forest:vineCave',reward:'+2 探索分',text:'过桥，穿过最弯的那条林间路，找到藤蔓盖住的山洞。'},
-    {title:'树洞来信',zone:'自我关怀',key:'forest:树洞信',reward:'+4 探索分',text:'水塘边的老榕树会小声说话。听它说完，等一封信掉下来，拆开看看。'},
+    {title:'树洞来信',zone:'自我关怀',key:'forest:树洞信',reward:'+4 探索分',text:'温泉边的老榕树会小声说话。听它说完，等一封信掉下来，拆开看看。'},
     {title:'两种语言',zone:'人际沟通',key:'forest:talkHut',reward:'+2 探索分',text:'长颈鹿和豺狗同住一片草地。关系剧场还没开场，去听听它们在后台对什么词。'}]},
 
   // —— 视频（src 先留空 / 指到还不存在的文件，会显示占位）——
@@ -114,7 +115,7 @@ window.CONTENT={
  },
  place:{
   'forest:campfire':'product-mood',  'forest:house':'note-cabin',   'forest:tent':'video-tent',
-  'forest:vineCave':'mark-cave',     'forest:banyan':'mark-banyan',  'forest:树洞信':'letter-care',  'forest:talkHut':'mark-hut',    'forest:questBoard':'quest-forest',
+  'forest:vineCave':'mark-cave',     'forest:banyan':'mark-banyan',  'forest:hotSpring':'mark-spring',  'forest:树洞信':'letter-care',  'forest:talkHut':'mark-hut',    'forest:questBoard':'quest-forest',
   'desert:flag':'product-goal',      'desert:saloon#0':'note-saloon','desert:saloon#1':'video-saloon',
   'plains:mascot':'product-pomodoro','plains:greenhouse':'note-greenhouse','plains:barn':'video-barn',
   'town:cafe#0':'product-habit',     'town:cafe#1':'note-cafe2',    'town:supermarket':'note-market',
