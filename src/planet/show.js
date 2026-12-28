@@ -3,6 +3,7 @@
      top / bottom：画布上下留给文字的高度（像素），星球摆在中间剩下的地方，不会和文字重叠
    看：默认只能拖动转。zoom:true 时可以放大看细节（双指 / 滚轮 / 双击，最多 ZOOM 倍），只给审阅用，正式接入不要传
    放大到会碰到文字时，画布会带上 class="over"，页面可以借它把文字淡出
+   train:false 可以关掉番茄列车（路线和造型在 planet-train.js）
    show.pause() / show.resume()：翻页后停掉、回来再开。滑出屏幕、切到后台会自动停
    show.layout({top,bottom})：留白变了重新摆；show.destroy()：彻底移除
    打不开 3D 时 mount 返回 null，页面自己放一张静态图 */
@@ -78,7 +79,7 @@ function mount(canvas,opt={}){
  S.background=backdrop();S.add(cam);
  // 一盏主光跟着镜头，从左上方打，暗部留得亮一点；不加雾
  S.add(new THREE.HemisphereLight('#f4f7ff','#9a8fd0',.5));const sun=new THREE.DirectionalLight('#fff3dc',.6);sun.position.set(-7,9,8);cam.add(sun);
- const planet=PL.build(rend,{look:'clean'});S.add(planet.root);anims.push(...planet.anims);const sky=stars(S);ship(S,anims,VIEW);const placeFar=farPlanets(cam,anims);
+ const rail=opt.train===false?null:PlanetRail(),planet=PL.build(rend,{look:'clean',rail});S.add(planet.root);anims.push(...planet.anims);if(rail)rail.add(planet.root,anims);const sky=stars(S);ship(S,anims,VIEW);const placeFar=farPlanets(cam,anims);
  const pc=new THREE.OrbitControls(cam,canvas);
  Object.assign(pc,{enablePan:false,enableDamping:true,dampingFactor:.06,rotateSpeed:.6,minPolarAngle:.35,maxPolarAngle:PI-.35,autoRotate:true});
  cam.position.copy(VIEW).multiplyScalar(24);

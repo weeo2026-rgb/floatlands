@@ -45,7 +45,7 @@ python3 -m http.server 8731   # 同上
 | `index.html` | 只做一件事：跳到 planet.html |
 | `planet.html` | **游戏入口**：开场 → 捏脑花 → 驾驶舱 → 星球选地块降落；从地块回来也先进驾驶舱 |
 | `walk.html?b=forest` | 自由行走（`b=` forest / desert / plains / town / island）；加 `&debug` 显示开发提示和可走区域 |
-| `planet-show.html` | 星球展示版（深色太空 + 绕飞的小飞船；干净平涂画风，可整体拖动；放大只在这个审阅页里开着），给年度报告起始页嵌入用；逻辑和接法见 `src/planet/show.js` 开头 |
+| `planet-show.html` | 星球展示版（深色太空 + 绕飞的小飞船 + 穿过平原和峡谷、从城市地下经过的番茄列车；干净平涂画风，可整体拖动；放大只在这个审阅页里开着），给年度报告起始页嵌入用；逻辑和接法见 `src/planet/show.js` 开头 |
 | `旧版/` | 留档的早期页面：五块地展示页 `gallery.html`、立体星球 `planet-3d.html`、单文件版，说明见 `旧版/README.md` |
 | `catalog.html` | 物品清单（所有道具一览） |
 | `film.html` | 脑花巡游短片 |

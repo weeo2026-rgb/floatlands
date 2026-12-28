@@ -225,6 +225,7 @@ function build(rend,opt={}){
   for(let q=0;q<3;q++){col.set([cc.r,cc.g,cc.b],(f*3+q)*3);reg[f*3+q]=fd.i1}
   faceReg[f]=fd.i1}
  if(clean){const from=smoothEdges(geo,kinds),c0=col.slice();for(let f=0;f<fc;f++)if(from[f]!==f)for(let q=0;q<9;q++)col[f*9+q]=c0[from[f]*9+q]}
+ if(opt.rail)opt.rail.carve(geo,col); // 列车下沉坡道：把那一条地面挖开
  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('reg',new THREE.BufferAttribute(reg,1));
  geo.computeVertexNormals();
  if(clean){const N=geo.attributes.normal,v=new THREE.Vector3();for(let i=0;i<N.count;i++)if(kinds[(i/3)|0]<1000){v.fromBufferAttribute(pos,i).normalize();N.setXYZ(i,v.x,v.y,v.z)}} // 平地统一朝外：明暗分界是一条整齐的弧，没有碎三角
@@ -238,7 +239,7 @@ function build(rend,opt={}){
 
  /* 海面 */
  const water=new THREE.Mesh(new THREE.IcosahedronGeometry(RAD+.004,20),new THREE.MeshToonMaterial({color:clean?'#52d2f5':'#3fc4ec',gradientMap:GRAD,transparent:true,opacity:.62,depthWrite:false}));
- water.material.flatShading=!clean;water.renderOrder=2;root.add(water);
+ water.material.flatShading=!clean;water.renderOrder=2;if(opt.rail)water.geometry=opt.rail.drain(water.geometry);root.add(water);
  anims.push(t=>water.scale.setScalar(1+Math.sin(t*1.4)*.0015));
 
  /* 大气光晕 */
@@ -264,7 +265,8 @@ function build(rend,opt={}){
   kind('tree',vgeo([[G.cyl(.012,.016,.07,5),'#8a5f42',0,.035],[G.ico(.06,1),'#74c963',0,.11]]),.09);
   kind('rock',vgeo([[G.ico(.04,1),'#d08f62',0,.015,0,1,.7,1]]),.015);
   kind('cactus',vgeo([[G.cyl(.018,.02,.11,8),'#4fbb66',0,.055],[G.ico(.0182,1),'#4fbb66',0,.11],[G.ico(.017,1),'#4fbb66',.026,.08,0,1,1.7,1],[G.ico(.016,1),'#4fbb66',-.024,.065,0,1,1.6,1]]),.06)}
- const place=(name,d,h,s,ry,col,sv)=>{Q.setFromUnitVectors(Y,d);Qy.setFromAxisAngle(Y,ry);Q.multiply(Qy);P3.copy(d).multiplyScalar(RAD+h-.004);S3.set(...(sv||[s,s,s])).multiplyScalar(1.8);kit[name].list.push([M.compose(P3,Q,S3).clone(),col])};
+ const place=(name,d,h,s,ry,col,sv)=>{if(opt.rail&&opt.rail.near(d))return; // 给铁路让路
+  Q.setFromUnitVectors(Y,d);Qy.setFromAxisAngle(Y,ry);Q.multiply(Qy);P3.copy(d).multiplyScalar(RAD+h-.004);S3.set(...(sv||[s,s,s])).multiplyScalar(1.8);kit[name].list.push([M.compose(P3,Q,S3).clone(),col])};
  const rp0=rng(77),rp1=rng(78);let rp=rp0;const N=4200,ga=PI*(3-Math.sqrt(5)),d=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
  const flat=(d,h)=>{e1.set(-d.z,0,d.x);if(e1.lengthSq()<1e-6)e1.set(1,0,0);e1.normalize();e2.copy(d).cross(e1);
   for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=d.x+(e1.x*p+e2.x*q)*.012,y=d.y+(e1.y*p+e2.y*q)*.012,z=d.z+(e1.z*p+e2.z*q)*.012,l=Math.hypot(x,y,z);if(field(x/l,y/l,z/l).h!==h)return false}return true};
