@@ -95,6 +95,52 @@ function outMat(t,cy=0){return new THREE.ShaderMaterial({side:THREE.BackSide,uni
  vec3 d=normalize(position-vec3(0.,${cy.toFixed(3)},0.)+vec3(1e-4,2e-4,1e-4));vec4 w=m*vec4(position,1.);w.xyz+=normalize(mat3(m)*d)*t;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:`uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);}`})}
 const OUT_LM=outMat(.02);
+// 合并后的描边：每个零件原来的外扩方向存在顶点属性 od 里，合并后描边和合并前一样
+const OUT_MG=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:OUT_LM.uniforms,
+ vertexShader:`uniform float t;attribute vec3 od;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*od)*t;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:OUT_LM.fragmentShader});
+const VC_MG=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});VC_MG.flatShading=true;
+
+/* ---------- 合并不动的零件（像合并图层，减少手机每帧的绘制次数） ----------
+   root 下的零件按「跟着谁动」分组：不动的合成一块，会动的部件（树冠、风车叶片、摩天轮吊舱……）各自合成一块、照常动。
+   会动的部件不用手工标：把 anims 试跑几个时刻，位置 / 角度 / 大小变了的就是。
+   普通颜色并进顶点色；发光、会变色的材质各自一块；半透明的不合并 */
+function mergeParts(root,anims=[]){
+ const all=[],moved=new Set();root.traverse(o=>all.push(o));
+ const st=all.map(o=>[o.position.clone(),o.rotation.clone(),o.scale.clone()]);
+ const same=(o,[p,r,s])=>o.position.equals(p)&&o.rotation.equals(r)&&o.scale.equals(s);
+ for(const t of [.37,1.9,5.3]){for(const f of anims)f(t,.016);all.forEach((o,i)=>{if(!same(o,st[i]))moved.add(o)})}
+ all.forEach((o,i)=>{o.position.copy(st[i][0]);o.rotation.copy(st[i][1]);o.scale.copy(st[i][2])});
+ const plain=m=>m.isMeshToonMaterial&&!m.transparent&&!m.map&&!m.vertexColors&&m.emissive.getHex()===0;
+ const mergeUnder=base=>{const bins=new Map(),gone=[];
+  const walk=(o,M)=>{for(const c of o.children){
+   if(moved.has(c)){if(!c.isMesh)mergeUnder(c);continue}
+   c.updateMatrix();const L=M.clone().multiply(c.matrix);
+   if(c.isMesh&&!c.material.transparent){const k=c.material===OUT_LM?OUT_MG:plain(c.material)?VC_MG:c.material;
+    if(!bins.has(k))bins.set(k,[]);bins.get(k).push([c.geometry,L,c.material.color]);gone.push(c)}
+   walk(c,L)}};
+  walk(base,new THREE.Matrix4());
+  // 半透明零件挂在被合并的零件下面时，先挪到 base 上再删（现在的地标没有这种情况）
+  for(const c of gone)for(const k of [...c.children])if(!gone.includes(k)){base.updateMatrixWorld(true);base.attach(k)}
+  for(const c of gone)c.parent&&c.parent.remove(c);
+  for(const [mat,list] of bins){const m=new THREE.Mesh(joinGeo(list,mat===OUT_MG,mat===VC_MG),mat);base.add(m)}};
+ mergeUnder(root);return root}
+function joinGeo(list,outline,colored){
+ let nv=0,ni=0;for(const [g] of list){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+ const P=new Float32Array(nv*3),E=new Float32Array(nv*3),K=colored?new Float32Array(nv*3):null,X=new (nv>65535?Uint32Array:Uint16Array)(ni);
+ const v=new THREE.Vector3(),L3=new THREE.Matrix3(),N3=new THREE.Matrix3();let a=0,b=0;
+ for(const [g,L,col] of list){const p=g.attributes.position,n=g.attributes.normal,c=p.count,m=g.index?g.index.count:c,flip=L.determinant()<0;
+  L3.setFromMatrix4(L);N3.getNormalMatrix(L);
+  for(let i=0;i<c;i++){const q=(a+i)*3;
+   v.fromBufferAttribute(p,i).applyMatrix4(L).toArray(P,q);
+   if(outline)v.fromBufferAttribute(p,i).add(OD).normalize().applyMatrix3(L3).normalize().toArray(E,q);
+   else v.fromBufferAttribute(n,i).applyMatrix3(N3).normalize().toArray(E,q);
+   if(K)col.toArray(K,q)}
+  for(let i=0;i<m;i++){const j=flip?i-i%3+(2-i%3):i;X[b+i]=a+(g.index?g.index.getX(j):j)}
+  a+=c;b+=m}
+ const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute(outline?'od':'normal',new THREE.BufferAttribute(E,3));
+ if(K)o.setAttribute('color',new THREE.BufferAttribute(K,3));o.setIndex(new THREE.BufferAttribute(X,1));return o}
+const OD=new THREE.Vector3(1e-4,2e-4,1e-4); // 和 outMat 里的小偏移一致
 
 /* ---------- 构建 ---------- */
 function build(){
@@ -194,16 +240,18 @@ function build(){
  REG.forEach((r,i)=>{const[s,fn,top]=LM[r.id],f=field(r.v.x,r.v.y,r.v.z);
   const g=new THREE.Group();g.position.copy(r.v).multiplyScalar(RAD+f.h);g.quaternion.setFromUnitVectors(Y,r.v);root.add(g);
   const inner=new THREE.Group();inner.scale.setScalar(s);inner.rotation.y=.6;g.add(inner);
-  CUR=inner;A=anims;R=rng(500+i);fn();
+  const la=[];CUR=inner;A=la;R=rng(500+i);fn();A=anims;anims.push(...la);
   g.traverse(o=>{if(o.material===OUT)o.material=OUT_LM;o.castShadow=false;o.receiveShadow=false});
+  mergeParts(g,la);
   const an=new THREE.Object3D();an.position.set(0,top*s+.12,0);g.add(an);anchors.push(an);
   if(f.i1!==i)console.warn('地标不在自己的区里',r.id)});
 
  /* 绕星球飘的云 */
- const cm=tm('#ffffff');
+ const cm=tm('#ffffff');let cloud0=null; // 七朵云形状一样，合并一次、共用
  for(let k=0;k<7;k++){const piv=new THREE.Group(),ax=new THREE.Vector3(rp()-.5,1.5,rp()-.5).normalize();root.add(piv);
   const cl=new THREE.Group();cl.position.set(0,0,RAD*1.28+rp()*.25);piv.add(cl);
-  [[0,0,0,.16],[.15,.02,0,.12],[-.14,-.01,.02,.11],[.05,.08,0,.11]].forEach(([x,y,z,s])=>{const mm=new THREE.Mesh(G.ico(s,1),cm);mm.position.set(x,y,z);mm.add(new THREE.Mesh(mm.geometry,OUT_LM));cl.add(mm)});
+  if(!cloud0){[[0,0,0,.16],[.15,.02,0,.12],[-.14,-.01,.02,.11],[.05,.08,0,.11]].forEach(([x,y,z,s])=>{const mm=new THREE.Mesh(G.ico(s,1),cm);mm.position.set(x,y,z);mm.add(new THREE.Mesh(mm.geometry,OUT_LM));cl.add(mm)});
+   mergeParts(cl);cloud0=cl.children.slice()}else cloud0.forEach(m=>cl.add(new THREE.Mesh(m.geometry,m.material)));
   piv.quaternion.setFromUnitVectors(Y,ax);const ph=rp()*6.3,sp=.05+rp()*.05;
   anims.push(t=>{piv.rotation.set(0,0,0);piv.quaternion.setFromUnitVectors(Y,ax);piv.rotateY(ph+t*sp)})}
 

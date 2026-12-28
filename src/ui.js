@@ -6,7 +6,8 @@ window.BIOMES=[
  {id:"town",theme:"找回生活节奏",can:["咖啡店习惯打卡","长椅发呆看报","坐摩天轮"],area:6,zh:"好生活之城",en:"Skyport City",tag:"暖色公寓与红砖楼错落排开，老教堂和穹顶旧馆守着街角，楼下有超市和咖啡店，口袋公园遍布，摩天轮下是花园和旋转木马。",d:2,s1:"#ffd2b0",s2:"#fff3e6",dk:"#8a4a3a",acc:"#f2a07a",res:[["金币","#ffd166"],["咖啡","#a8743f"],["居民","#ff8fa3"]]},
  {id:"island",theme:"练习正念",can:["沙滩伞下呼吸","叫船划船","渴求冲浪","开宝箱"],area:"6 + 远海",zh:"正念海岛",en:"Coral Cove",tag:"三座小岛散落在层层变深的海面上，灯塔光束扫过浅滩，帆船在近海和远海间穿行。",d:3,s1:"#78ccff",s2:"#dcf6ff",dk:"#1f5a86",acc:"#4cc9f0",res:[["珍珠","#f4f0ff"],["椰子","#a8743f"],["鲜鱼","#4cc9f0"]]}
 ];
-{
+// 卡片只在有可见 #grid 的页面画（旧版/gallery.html）；别的页面只用上面的 BIOMES 数据
+if(document.getElementById('grid')&&!document.getElementById('grid').hidden){
  const I={
   rot:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M20 12a8 8 0 1 1-3-6.2"/><path d="M20 4v5h-5"/></svg>',
   reset:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>',
