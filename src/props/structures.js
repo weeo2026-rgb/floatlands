@@ -226,8 +226,9 @@ function pondPlants(pads,lotus,y){const g=grp(0,y,0),P=CUR,B=[];CUR=g;
  CUR=P;A.push(t=>{g.position.y=y+Math.sin(t*1.1)*.006});return g}
 /* 圆石头一类的小件合成一个网格，外面套一层描边壳：总共 2 次绘制 */
 let SOFT_OL=null; // 第一次用时才造（naohua.js 在后面加载）
-function bakeOL(B,to){if(!SOFT_OL){SOFT_OL=NH.out.clone();SOFT_OL.uniforms.t.value=.02;SOFT_OL.uniforms.c.value.set('#4e3f4c')}
- const P=CUR;CUR=to;const m=bake(B);CUR=P;m.add(new THREE.Mesh(m.geometry,SOFT_OL));return m}
+function bakeOL(B,to,t,c){if(!SOFT_OL){SOFT_OL=NH.out.clone();SOFT_OL.uniforms.t.value=.02;SOFT_OL.uniforms.c.value.set('#4e3f4c')}
+ const P=CUR;CUR=to;const m=bake(B);CUR=P;let o=SOFT_OL;if(t){const k=t+(c||'');o=OL_THIN[k];if(!o){o=OL_THIN[k]=SOFT_OL.clone();o.uniforms.t.value=t;if(c)o.uniforms.c.value.set(c)}}m.add(new THREE.Mesh(m.geometry,o));return m}
+const OL_THIN={}; // 细一点的描边：bakeOL 第三个参数给粗细、第四个给颜色
 /* 顶在脑花头上的毛巾（to＝脑花的 me.b） */
 function bathTowel(to,col){const t=new THREE.Group();t.position.y=NAOHUA_DATA.height;t.scale.setScalar(1/NH.sc);to.add(t);mk(G.box(.17,.045,.12),col,{p:[0,.005,0],to:t,cast:false});mk(G.box(.172,.012,.03),'#8fd3e8',{p:[0,.022,0],to:t,ol:false,cast:false});return t}
 /* 露天温泉（正面朝 +z，y＝水面高度）：一圈圆石头、竹筒引水、木桶和毛巾、水上漂着柚子；脑花会随机来泡一会儿 */
@@ -271,3 +272,63 @@ function volcano(x,y,z,r=1.3){const g=grp(x,y,z),N=30,PR=[[1,0],[.97,.12],[.86,.
 function letterProp(x,y,z,ry=0){const g=grp(x,y,z,ry);mk(G.box(.3,.022,.2),'#fff6dc',{p:[0,.02,0],to:g});
  [-1,1].forEach(k=>mk(G.box(.172,.006,.01),'#d9b98a',{p:[k*.074,.034,-.045],r:[0,k*.62,0],to:g,ol:false,cast:false}));
  mk(G.cyl(.032,.032,.012,10),'#e8564a',{p:[0,.037,.004],to:g,ol:false});return g}
+
+/* ---------- 发展峡谷的岩石：和地形同一套方块语言（侧面深、顶上一层浅、棱上细线），不用曲面 ----------
+   blocks：[x0,x1, y0,y1, z0,z1, 侧面色, 顶面色]，合成一个网格 + 一份棱线，总共 2 次绘制 */
+const ROCK_EDGE=new THREE.LineBasicMaterial({color:'#22162e',transparent:true,opacity:.3});
+function rockStack(blocks,to){const B=[],E=[],P=CUR;CUR=to;
+ for(const [x0,x1,y0,y1,z0,z1,side,top] of blocks){const w=x1-x0,d=z1-z0,h=y1-y0,cap=top?Math.min(.1,h*.4):0,x=(x0+x1)/2,z=(z0+z1)/2;
+  bk(B,G.box(w,h-cap,d),side,x,y0+(h-cap)/2,z);if(cap)bk(B,G.box(w,cap,d),top,x,y1-cap/2,z);
+  const e=new THREE.EdgesGeometry(G.box(w,h,d));e.translate(x,(y0+y1)/2,z);E.push(e)}
+ const m=bake(B);m.add(new THREE.LineSegments(THREE.BufferGeometryUtils.mergeBufferGeometries(E),ROCK_EDGE));CUR=P;return m}
+/* 崖居：岩壁凹进去的一格里，几间高低不齐的小土屋，顶上一块岩檐压着；正面朝 +z */
+function cliffHome(x,y,z,ry=0,s=1){const g=grp(x,y,z,ry,s),w='#e8bd8c',w2='#f3d3a4',w3='#dca873',t='#c98f5e';
+ rockStack([[-.48,-.04,0,.62,-.46,.06,w,w2],[-.02,.46,0,.42,-.46,.16,w2,w],[.04,.4,.42,.84,-.46,-.08,w3,w2],[-.44,-.16,.62,.86,-.46,-.2,w2,w],[-.5,.5,1.12,1.5,-.5,.02,'#6b6479','#6fb052'],[-.34,.3,1.5,1.72,-.5,-.18,'#5d566a','#5fa04e']],g);
+ const B=[],P=CUR;CUR=g; // 门窗和露在墙外的木梁头，合成一个网格
+ [[-.26,.17,.065,.17,.34],[.24,.14,.165,.16,.28],[.22,.6,-.075,.11,.13],[-.37,.46,.065,.09,.1],[-.13,.46,.065,.07,.1],[-.3,.74,-.195,.08,.09]].forEach(([a,b,c,ww,hh])=>bk(B,G.box(ww,hh,.02),'#5a3322',a,b,c));
+ [-.42,-.3,-.18,-.08].forEach(a=>bk(B,G.box(.035,.035,.07),'#7a4a2a',a,.55,.08));[.06,.18,.3,.4].forEach(a=>bk(B,G.box(.035,.035,.07),'#7a4a2a',a,.36,.18));
+ [0,.11].forEach(a=>bk(B,G.box(.022,.56,.022),'#a8743f',.36+a,.25,.27,0,[1,1,1],-.3));[.08,.18,.28,.38].forEach(h=>bk(B,G.box(.12,.02,.02),'#a8743f',.415,h,.32-h*.3)); // 靠墙的木梯
+ bk(B,G.box(.15,.13,.15),t,-.42,.065,.2);bk(B,G.box(.09,.09,.09),'#c4613c',-.27,.045,.26);bake(B);CUR=P;
+ return g}
+/* 风化石柱：一层层岩块歪着叠，上下错开，顶上压一块大石头；k 不同样子不同 */
+function pillarBlocks(k){const a='#c4613c',b='#d0703f',c='#b4552f';return [[[-.38,.3,0,.3,-.3,.38,c,'#e8925f'],[-.3,.22,.3,.86,-.22,.27,b],[-.16,.3,.86,1.16,-.24,.18,a,'#f0a46c'],[-.1,.24,1.16,1.62,-.16,.16,c],[-.34,.3,1.62,1.92,-.28,.24,a,'#f0a46c'],[-.28,.02,1.92,2.06,-.2,.12,b,'#e8925f'],[.3,.5,0,.18,-.1,.14,b,'#f0a46c']],
+  [[-.32,.36,0,.46,-.34,.28,a,'#e8925f'],[-.2,.26,.46,1.1,-.2,.22,c],[-.36,.2,1.1,1.5,-.24,.3,b,'#f0a46c'],[-.18,.16,1.5,1.66,-.14,.2,a,'#e8925f']],
+  [[-.4,.32,0,.36,-.3,.34,b,'#f0a46c'],[-.16,.3,.36,.7,-.2,.24,c],[-.24,.34,.7,1.0,-.28,.22,a,'#e8925f']]][k%3]}
+function rockPillar(x,y,z,s=1,k=0,ry=0){const g=grp(x,y,z,ry,s);rockStack(pillarBlocks(k),g);return g}
+/* 雨林大树：板根、直树干、一层层扁平的大树冠，挂几根藤；整棵 2 次绘制 */
+function rainTree(x,y,z,s=1,k=0){const g=grp(x,y,z,k*2.1,s),B=[],L=['#2f8f4e','#43a457','#6cbf5e'],BK='#7d5f4c';
+ bk(B,G.cyl(.075,.13,1.5,7),BK,0,.75,0);for(let i=0;i<5;i++){const a=i/5*PI*2+.4;bk(B,G.cone(.09,.5,4),'#6b4f40',Math.cos(a)*.15,.2,Math.sin(a)*.15,-a,[1.3,1,.45])}
+ [[0,1.62,0,.52,0],[-.42,1.42,.12,.34,1],[.44,1.48,.06,.36,0],[.08,1.4,.42,.32,1],[-.06,1.45,-.42,.34,0],[-.16,1.86,.06,.34,1],[.2,1.95,-.06,.26,2]].forEach(([a,b,c,r,i])=>bk(B,G.ico(r,1),L[i],a,b,c,i+a,[1.15,.62,1.15]));
+ [[-.6,.1,.5],[.62,.2,.62],[.2,.62,.45],[-.25,.5,.34]].forEach(([a,c,l])=>{bk(B,G.box(.018,l,.018),'#4b8a45',a,1.4-l/2,c);bk(B,G.ico(.035,0),L[2],a,1.4-l,c)});
+ bakeOL(B,g,.011);return g}
+/* 雨林大叶子：一圈往外弯的长叶，加进合并网格 */
+function broadLeaf(B,x,y,z,s=1,k=0){const C=['#3f9a55','#57b062','#7cc865'];
+ for(let i=0;i<7;i++){const a=i/7*PI*2+k*.7,t=i%2?.95:.5,l=(i%2?.4:.5)*s;bk(B,G.sph(.5,6,5),C[(i+k)%3],x+Math.sin(t)*Math.cos(a)*l*.5,y+Math.cos(t)*l*.5,z-Math.sin(t)*Math.sin(a)*l*.5,a,[.03,l*1.15,.2*s],0,-t)}}
+/* 皮艇：停在水面上（wy＝水面高度），坐上去能划。K.sp＝现在划多快（0~1），walk.js 每帧告诉它；没人坐时桨横搁在船上。
+   K.pose()＝划桨的人这一刻手怎么摆，手和桨用同一个节拍 */
+function kayak(x,wy,z,ry=0){const g=grp(x,wy,z,ry),P0=CUR,K=g.userData.kayak={ride:false,sp:0,ph:0,w:0,seat:-.13,spd:1.75};
+ // 船身：两头尖翘、中间宽，黄色两头、蓝色中段
+ const hull=()=>{const N=14,p=[],id=[];for(let i=0;i<=N;i++){const t=i/N*2-1,w=.175*Math.pow(1-Math.pow(Math.abs(t),2.4),.8)+.004,y1=.1+.07*t*t*t*t,y0=-.07+.1*t*t*t*t;p.push(-w,y1,t*.66, -w*.62,y0,t*.66, w*.62,y0,t*.66, w,y1,t*.66);if(i<N)for(let k=0;k<4;k++){const a=i*4+k,b=i*4+(k+1)%4;id.push(a,b,a+4,b,b+4,a+4)}}
+  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(p,3));q.setIndex(id);q.computeVertexNormals();return q};
+ const seg=(z0,z1,c,B)=>{const h=hull().toNonIndexed(),p=h.attributes.position,o=[];for(let i=0;i<p.count;i+=3){const m=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;if(m>=z0&&m<z1)for(let j=0;j<3;j++)o.push(p.getX(i+j),p.getY(i+j),p.getZ(i+j))}
+  const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(o,3));q.computeVertexNormals();q.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(o.length/3*2),2));bk(B,q,c,0,0,0)};
+ const B=[];seg(-9,-.28,'#ffd23f',B);seg(-.28,.28,'#4db4f0',B);seg(.28,9,'#ffd23f',B);
+ bk(B,G.cyl(.135,.135,.02,12),'#3a4a63',0,.1,-.02,0,[.92,1,1.35]);CUR=g;const hm=bake(B);
+ const ol=new THREE.Mesh(hull(),NH.out);hm.add(ol);
+ {const w=[];[-1,1].forEach(k=>{bk(w,G.box(.02,.006,.42),'#ffffff',k*.2,.006,-.62,-k*.3);bk(w,G.box(.018,.006,.24),'#ffffff',k*.3,.006,-.98,-k*.3)});const m=new THREE.Mesh(THREE.BufferGeometryUtils.mergeBufferGeometries(w),new THREE.MeshBasicMaterial({color:'#e6fbfb'}));g.add(m);K.wake=m;m.visible=false} // 船尾的水痕
+ const pd=new THREE.Group();g.add(pd);{const C=[];CUR=pd;bk(C,G.cyl(.014,.014,.8,6),'#ff4fa8',0,0,0,0,[1,1,1],0,PI/2);[-1,1].forEach(k=>bk(C,G.box(.15,.09,.02),'#ff4fa8',k*.43,0,0));bakeOL(C,pd,.009)}
+ CUR=P0;g.traverse(o=>o.userData.noBlock=true);
+ K.pose=(b,aL,aR)=>{const k=Math.sin(K.ph)*K.w,c=Math.cos(K.ph)*K.w,sL=Math.sign(NH.piv.armL[0]);b.rotation.z=k*.07;b.rotation.y=c*.16;b.rotation.x=0;aL.rotation.set(-1.05-c*.28,0,sL*(.1-k*sL*.3));aR.rotation.set(-1.05+c*.28,0,-sL*(.1+k*sL*.3))};
+ A.push((t,dt=1/60)=>{dt=Math.min(dt||0,.05);K.w+=((K.ride?Math.min(1,.12+K.sp*1.3):0)-K.w)*Math.min(1,dt*6);K.ph+=dt*(1.2+K.sp*4.2);
+  g.position.y=wy+Math.sin(t*1.7)*.012;const k=Math.sin(K.ph)*K.w;g.rotation.z=-k*.045+Math.sin(t*1.3)*.015;K.wake.visible=K.ride&&K.sp>.35;
+  if(K.ride){pd.position.set(0,.235,.18);pd.rotation.set(0,Math.cos(K.ph)*.42*K.w,k*.5)}else{pd.position.set(.02,.15,.2);pd.rotation.set(0,1.25,.03)}});
+ return g}
+/* 皮艇出发点：一小段木台伸到水上，边上立一块牌子，画着两支桨和左右箭头（两头都能去） */
+function kayakDock(x,y,z,ry=0){const g=grp(x,y,z,ry),B=[],P=CUR;CUR=g;
+ for(let k=0;k<5;k++)bk(B,G.box(.74+(k%2)*.05,.05,.17),k%2?'#a8743f':'#c48f55',0,.03,-.38+k*.19);
+ [-.33,.33].forEach(a=>{bk(B,G.cyl(.045,.045,.95,7),'#7a4a2a',a,-.38,.4);bk(B,G.cyl(.055,.055,.03,7),'#e0c08a',a,.1,.4)});
+ bake(B);
+ const s=[];bk(s,G.cyl(.025,.03,.62,6),'#7a4a2a',-.62,.31,-.2);bk(s,G.box(.46,.3,.04),'#fff6ea',-.62,.62,-.18);
+ [-1,1].forEach(k=>{bk(s,G.box(.26,.022,.012),'#ff4fa8',-.62,.66,-.155,0,[1,1,1],0,k*.5);[-1,1].forEach(e=>bk(s,G.box(.06,.045,.012),'#ff4fa8',-.62+e*.12,.66+e*k*.065,-.152,0,[1,1,1],0,k*.5));
+  bk(s,G.cone(.035,.06,3),'#2b86c9',-.62+k*.16,.53,-.155,0,[1,1,.3],0,-k*PI/2);bk(s,G.box(.09,.02,.012),'#2b86c9',-.62+k*.09,.53,-.155)});
+ bake(s).userData.noBlock=true;CUR=P;return g}

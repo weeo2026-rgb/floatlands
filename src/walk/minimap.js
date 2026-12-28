@@ -28,6 +28,8 @@ const GLYPH={
  questBoard(g){box(g,-.62,.2,.18,.7,'#8a5a38');box(g,.44,.2,.18,.7,'#8a5a38');box(g,-.85,-.7,1.7,1.1,'#d99a55');box(g,-.4,-.45,.8,.6,'#fffaf0')},
  mascot(g){dot(g,0,.1,.88,'#ee4a3a',.78);poly(g,[[-.5,-.6],[0,-.4],[.5,-.6],[.12,-.75],[0,-1.05],[-.12,-.75]],'#4a9e4a')},
  windmill(g){poly(g,[[-.4,.95],[-.22,-.2],[.22,-.2],[.4,.95]],'#fff3dc');g.save();g.lineWidth*=3;g.beginPath();for(const a of [.5,2.07]){g.moveTo(Math.cos(a)*.95,Math.sin(a)*.95-.25);g.lineTo(-Math.cos(a)*.95,-Math.sin(a)*.95-.25)}g.stroke();g.lineWidth/=2.4;g.strokeStyle='#fff';g.stroke();g.restore()},
+ cliffHome(g){box(g,-.95,-.85,1.9,1.7,'#b9603a');box(g,-.68,-.05,.62,.9,'#f3d3a4');box(g,.06,.25,.62,.6,'#e8bd8c')},
+ rockPillar(g){box(g,-.3,-.35,.6,1.25,'#c4613c');box(g,-.5,-.85,1,.55,'#f0a46c')},
  flag(g){box(g,-.5,-.95,.16,1.85,'#fff3dc');poly(g,[[-.34,-.95],[.85,-.5],[-.34,-.05]],'#3fae5a')},
  waterTower(g){box(g,-.4,.1,.14,.8,'#8a5a38');box(g,.26,.1,.14,.8,'#8a5a38');box(g,-.6,-.6,1.2,.8,'#c98b55');poly(g,[[-.72,-.6],[0,-1.05],[.72,-.6]],'#6f8fa8')},
  ferris(g){g.save();g.lineWidth*=2.6;g.beginPath();g.arc(0,0,.88,0,PI2);g.stroke();g.lineWidth/=2;g.strokeStyle='#ff8a7a';g.stroke();for(let i=0;i<3;i++){const a=i*Math.PI/3;g.beginPath();g.moveTo(Math.cos(a)*.8,Math.sin(a)*.8);g.lineTo(-Math.cos(a)*.8,-Math.sin(a)*.8);g.stroke()}g.restore();dot(g,0,0,.2,'#ffd166')},
@@ -36,8 +38,8 @@ const GLYPH={
  umbrella(g){box(g,-.08,-.3,.16,1.2,'#fff3dc');g.beginPath();g.arc(0,-.1,.92,Math.PI,0);g.closePath();g.fillStyle='#ff6b8b';g.fill();g.stroke()},
  carousel(g){dot(g,0,.3,.7,'#ffd166',.4);poly(g,[[-.85,.05],[0,-.85],[.85,.05]],'#ff9ac0')}
 };
-const SIZE={umbrella:.85,banyan:1.35,volcano:1.7,hotSpring:1.35,vineCave:1.35,ferris:2.2,campfire:.95,questBoard:.95,fountain:1.05,carousel:.9,mascot:1.1,flag:1.15,iceCream:.85,waterTower:1.1};
-const TREE={pine:['#3d8f4e',.27],roundTree:['#58ad4c',.3],acacia:['#9cb648',.34],palm:['#3fa866',.28],cactus:['#4f9c57',.17]};
+const SIZE={cliffHome:1.05,rockPillar:.7,umbrella:.85,banyan:1.35,volcano:1.7,hotSpring:1.35,vineCave:1.35,ferris:2.2,campfire:.95,questBoard:.95,fountain:1.05,carousel:.9,mascot:1.1,flag:1.15,iceCream:.85,waterTower:1.1};
+const TREE={rainTree:['#2f8a4c',.42],pine:['#3d8f4e',.27],roundTree:['#58ad4c',.3],acacia:['#9cb648',.34],palm:['#3fa866',.28],cactus:['#4f9c57',.17]};
 const BLOCK={town:'#ffe6cc'}; // 只有城市要把一栋栋楼画成方块，别的地块有地标小图就够了
 
 window.MiniMap=function(o){

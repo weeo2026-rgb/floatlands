@@ -48,7 +48,8 @@ function terrain(N,fn,o){
  FITN=N;const c=(N-1)/2,BASE=-1.2,CAP=.2,caps=[],lav=[],dirt=[],eds=[],wat=[];CELLS=[];
  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
   if(Math.min(i,N-1-i)+Math.min(j,N-1-j)<2)continue;
-  const u=i-c,v=j-c,cc=fn(u,v);H[key(u,v)]=cc;CELLS.push([u,v]);
+  const u=i-c,v=j-c,cc=fn(u,v);if(!cc)continue; // 返回空＝这格没有地（峡谷的外形不是方的）
+  H[key(u,v)]=cc;CELLS.push([u,v]);
   const dh=cc.h-CAP-BASE;
   if(dh>.01){const g=G.box(1,dh,1);g.translate(u,BASE+dh/2,v);paint(g,cc.side,true,BASE);dirt.push(g);eds.push(new THREE.EdgesGeometry(g))}
   const g=G.box(1,CAP,1);g.translate(u,cc.h-CAP/2,v);paint(g,cc.top);(cc.lava?lav:caps).push(g);eds.push(new THREE.EdgesGeometry(g));

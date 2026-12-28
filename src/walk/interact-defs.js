@@ -54,6 +54,7 @@ window.INTERACT_DEFS={
  talkHut:    {verb:'content', focus:true, front:.85},                       // 人际沟通的关系剧场（茅草顶小戏台）
  questBoard: {verb:'content', front:.42},                       // 篝火旁的任务悬赏板
  tent:       {verb:'content', focus:true},
+ cliffHome:  {verb:'content', focus:true, front:.8},                        // 发展峡谷：岩壁里的崖居（放映）
  saloon:     {verb:'content', focus:true},
  greenhouse: {verb:'content', focus:true},
  barn:       {verb:'content', focus:true},

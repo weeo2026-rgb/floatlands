@@ -49,7 +49,6 @@ window.CONTENT={
 
   // —— 纸条：任务提示 / 游玩线索 ——
   'note-cabin':      {type:'note',placeholder:true,title:'小木屋·CBT综合',text:'门缝里夹着一张纸条：\n「冯老师出门采蘑菇了。\n去森林里找找它吧。」',hint:'去蘑菇多的地方看看'},
-  'note-saloon':     {type:'note',placeholder:true,title:'酒馆告示板',text:'悬赏：谁能爬上最高的那座台地？\n峰顶插着一面小绿旗。',hint:'沿台阶登上峡谷顶峰'},
   'note-greenhouse': {type:'note',placeholder:true,title:'温室值班表',text:'今天的番茄熟了一大片，\n记得把红的摘下来。',hint:'去番茄田摘 5 颗番茄'},
   'note-market':     {type:'note',placeholder:true,title:'超市小票',text:'牛奶 ×1\n面包 ×1\n一点点耐心 ×∞'},
   'note-hall':       {type:'note',placeholder:true,title:'旧馆留言簿',text:'「慢慢来，比较快。」\n——某位路过的脑花',hint:'去喷泉边看看'},
@@ -106,9 +105,16 @@ window.CONTENT={
     {title:'树洞来信',zone:'自我关怀',key:'forest:树洞信',reward:'+4 探索分',text:'温泉边的老榕树会小声说话。听它说完，等一封信掉下来，拆开看看。'},
     {title:'两种语言',zone:'人际沟通',key:'forest:talkHut',reward:'+2 探索分',text:'长颈鹿和豺狗同住一片草地。关系剧场还没开场，去听听它们在后台对什么词。'}]},
 
+  // —— 发展峡谷 ——
+  'quest-desert':    {type:'quest',title:'发展峡谷 · 悬赏板',list:[
+    {title:'谁能登顶',zone:'有效努力',key:'desert:flag',reward:'+3 探索分',text:'最高的那座台地上插着一面小绿旗。有两段台阶，一段一段来。'},
+    {title:'划一趟河',zone:'优势探索',key:'desert:boat',reward:'+2 探索分',text:'两棵椰子树中间停着一只皮艇。坐上去，顺着河能绕雨林岛一整圈，东边的小河口有个漩涡。'},
+    {title:'树荫下歇一歇',zone:'优势探索',key:'desert:logSeat',reward:'+2 探索分',text:'往东走到河岸边，有一截木头凳。坐下来，看看河水往哪边流。'},
+    {title:'岩壁里的人家',zone:'优势探索',key:'desert:cliffHome',reward:'+2 探索分',text:'西岸的岩壁凹进去一块，里面好像在放映什么。'}]},
+
   // —— 视频（src 先留空 / 指到还不存在的文件，会显示占位）——
   'video-tent':      {type:'video',placeholder:true,title:'帐篷·情绪EBP',src:'assets/content/tent.mp4',text:'占位：这里放一段情绪营短片'},
-  'video-saloon':    {type:'video',placeholder:true,title:'酒馆放映会',src:'assets/content/saloon.mp4'},
+  'video-saloon':    {type:'video',placeholder:true,title:'崖居放映会',src:'assets/content/saloon.mp4'},
   'video-barn':      {type:'video',placeholder:true,title:'谷仓里的老电视',src:'assets/content/barn.mp4'},
   'video-church':    {type:'video',placeholder:true,title:'钟楼放映',src:'assets/content/church.mp4'},
   'video-tiki':      {type:'video',placeholder:true,title:'椰子小屋的电视',src:'assets/content/tiki.mp4'}
@@ -116,7 +122,7 @@ window.CONTENT={
  place:{
   'forest:campfire':'product-mood',  'forest:house':'note-cabin',   'forest:tent':'video-tent',
   'forest:vineCave':'mark-cave',     'forest:banyan':'mark-banyan',  'forest:hotSpring':'mark-spring',  'forest:树洞信':'letter-care',  'forest:talkHut':'mark-hut',    'forest:questBoard':'quest-forest',
-  'desert:flag':'product-goal',      'desert:saloon#0':'note-saloon','desert:saloon#1':'video-saloon',
+  'desert:flag':'product-goal',      'desert:questBoard':'quest-desert','desert:cliffHome':'video-saloon',
   'plains:mascot':'product-pomodoro','plains:greenhouse':'note-greenhouse','plains:barn':'video-barn',
   'town:cafe#0':'product-habit',     'town:cafe#1':'note-cafe2',    'town:supermarket':'note-market',
   'town:church':'video-church',      'town:oldHall':'note-hall',    'town:iceCream':'note-ice',
@@ -148,10 +154,11 @@ window.CONTENT={
    {key:'forest:talkHut',   after:'forest:questBoard'},
    {key:'forest:hotSpring', near:3.2, egg:true}],
   desert:[
-   {key:'desert:saloon#0'},                                               // 酒馆告示：悬赏登顶
-   {key:'desert:flag',      after:'desert:saloon#0'},
-   {key:'desert:saloon#1',  near:3, egg:true},
-   {key:'desert:waterTower',near:2.5, egg:true}],
+   {key:'desert:questBoard'},                                             // 先只标悬赏板，看过以后任务才铺开
+   {key:'desert:flag',      after:'desert:questBoard'},
+   {key:'desert:boat', pos:[2,-.4], after:'desert:questBoard'},
+   {key:'desert:logSeat',   after:'desert:questBoard'},
+   {key:'desert:cliffHome', after:'desert:questBoard'}],
   plains:[
    {key:'plains:mascot'},{key:'plains:greenhouse'},
    {key:'plains:tomatoPlant', n:5, after:'plains:greenhouse', egg:true, pos:[-2,-1.9], r:1.9}, // 值班表：去摘 5 颗番茄
