@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>暂停星球 · 展示版</title>
+<style>
+/* 标题是占位，接进年度报告时换成对方的；翻页按钮由年度报告自己放 */
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#0b1030}
+body{color:#fff;font:15px/1.5 "PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+header{position:fixed;left:0;right:0;text-align:center;pointer-events:none}
+header{top:0;padding:calc(env(safe-area-inset-top,0px) + 44px) 24px 12px}
+#cv.over~header{opacity:0}
+header{transition:opacity .25s}
+h1{font-size:28px;font-weight:800;letter-spacing:.08em}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="暂停星球，可以拖动旋转"></canvas>
+<header id="top"><h1>暂停星球</h1></header>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="vendor/BufferGeometryUtils.js"></script>
+<script src="src/core/core.js"></script>
+<script src="src/core/auto-dpr.js?v=2"></script>
+<script src="src/props/common.js"></script>
+<script src="src/props/structures.js"></script>
+<script src="src/props/bake.js"></script>
+<script src="src/props/farm.js"></script>
+<script src="src/props/city-living.js"></script>
+<script src="src/planet/planet-gen.js?v=13"></script>
+<script src="src/planet/show.js?v=5"></script>
+<script>
+const $id=i=>document.getElementById(i),pads=()=>({top:$id('top').offsetHeight,bottom:44});
+const show=PlanetShow.mount($id('cv'),{...pads(),zoom:true}); // zoom 只给审阅用，正式接入时去掉这一项
+if(show)addEventListener('resize',()=>show.layout(pads()));
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); // 微信里往下拖不要拉出网页来源那一条
+</script>
+</body>
+</html>

@@ -99,6 +99,15 @@ const OUT_LM=outMat(.02);
 const OUT_MG=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:OUT_LM.uniforms,
  vertexShader:`uniform float t;attribute vec3 od;void main(){vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*od)*t;gl_Position=projectionMatrix*viewMatrix*w;}`,
  fragmentShader:OUT_LM.fragmentShader});
+// 同色系描边（干净画风用）：线的颜色跟着零件走——红屋顶配深红线、绿树配深绿线，写在顶点色里，不多画
+const INK_MG=new THREE.ShaderMaterial({side:THREE.BackSide,vertexColors:true,uniforms:{t:OUT_LM.uniforms.t},
+ vertexShader:`uniform float t;attribute vec3 od;varying vec3 vC;void main(){vC=color;vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*od)*t;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:`varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.);}`});
+// 地形的同色系描边：直接用地面自己的颜色压深（算法和 inkOf 一样）
+const groundInk=t=>new THREE.ShaderMaterial({side:THREE.BackSide,vertexColors:true,uniforms:{t:{value:t},k:{value:new THREE.Color('#7a5c9c')}},
+ vertexShader:`uniform float t;uniform vec3 k;varying vec3 vC;void main(){vC=mix(color*.62,k,.22);vec4 w=modelMatrix*vec4(position,1.);w.xyz+=normalize(mat3(modelMatrix)*position)*t;gl_Position=projectionMatrix*viewMatrix*w;}`,
+ fragmentShader:INK_MG.fragmentShader});
+let selfInk=false;const inkOf=c=>c.clone().multiplyScalar(.62).lerp(new THREE.Color('#7a5c9c'),.22);
 const VC_MG=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});VC_MG.flatShading=true;
 
 /* ---------- 合并不动的零件（像合并图层，减少手机每帧的绘制次数） ----------
@@ -114,16 +123,16 @@ function mergeParts(root,anims=[]){
  const plain=m=>m.isMeshToonMaterial&&!m.transparent&&!m.map&&!m.vertexColors&&m.emissive.getHex()===0;
  const mergeUnder=base=>{const bins=new Map(),gone=[];
   const walk=(o,M)=>{for(const c of o.children){
-   if(moved.has(c)){if(!c.isMesh)mergeUnder(c);continue}
+   if(moved.has(c)){if(!c.isMesh)mergeUnder(c);else if(selfInk)for(const h of c.children)if(h.material===OUT_LM){h.material=OUT_LM.clone();h.material.uniforms.c.value.copy(inkOf(c.material.color))}continue}
    c.updateMatrix();const L=M.clone().multiply(c.matrix);
-   if(c.isMesh&&!c.material.transparent){const k=c.material===OUT_LM?OUT_MG:plain(c.material)?VC_MG:c.material;
-    if(!bins.has(k))bins.set(k,[]);bins.get(k).push([c.geometry,L,c.material.color]);gone.push(c)}
+   if(c.isMesh&&!c.material.transparent){const ink=selfInk&&c.material===OUT_LM,k=ink?INK_MG:c.material===OUT_LM?OUT_MG:plain(c.material)?VC_MG:c.material;
+    if(!bins.has(k))bins.set(k,[]);bins.get(k).push([c.geometry,L,ink?inkOf(c.parent.material.color):c.material.color]);gone.push(c)}
    walk(c,L)}};
   walk(base,new THREE.Matrix4());
   // 半透明零件挂在被合并的零件下面时，先挪到 base 上再删（现在的地标没有这种情况）
   for(const c of gone)for(const k of [...c.children])if(!gone.includes(k)){base.updateMatrixWorld(true);base.attach(k)}
   for(const c of gone)c.parent&&c.parent.remove(c);
-  for(const [mat,list] of bins){const m=new THREE.Mesh(joinGeo(list,mat===OUT_MG,mat===VC_MG),mat);base.add(m)}};
+  for(const [mat,list] of bins){const m=new THREE.Mesh(joinGeo(list,mat===OUT_MG||mat===INK_MG,mat===VC_MG||mat===INK_MG),mat);base.add(m)}};
  mergeUnder(root);return root}
 function joinGeo(list,outline,colored){
  let nv=0,ni=0;for(const [g] of list){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
@@ -140,10 +149,57 @@ function joinGeo(list,outline,colored){
   a+=c;b+=m}
  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute(outline?'od':'normal',new THREE.BufferAttribute(E,3));
  if(K)o.setAttribute('color',new THREE.BufferAttribute(K,3));o.setIndex(new THREE.BufferAttribute(X,1));return o}
+// 给星球以外的小物件用（展示页的飞船、远处的星球）：换成星球尺度的描边再合并；line=false 就不要描边
+function pack(g,line=true){if(!line){const h=[];g.traverse(o=>{if(o.material===OUT)h.push(o)});h.forEach(o=>o.parent.remove(o))}
+ g.traverse(o=>{if(o.material===OUT)o.material=OUT_LM;o.castShadow=o.receiveShadow=false});return mergeParts(g)}
 const OD=new THREE.Vector3(1e-4,2e-4,1e-4); // 和 outMat 里的小偏移一致
 
+/* 灯塔的光：原来是一截颜色均匀、末端一刀切的圆锥，远看像个灰喇叭。换成从灯口往外慢慢淡没的暖光（只改星球上的，地块里的灯塔不动） */
+function softBeam(g){const L=2.6,geo=new THREE.CylinderGeometry(.34,.05,L,20,10,true),p=geo.attributes.position,c=new Float32Array(p.count*4);
+ for(let i=0;i<p.count;i++){const k=clamp(p.getY(i)/L+.5,0,1);c.set([1,.9,.58,.5*(1-k)**1.8],i*4)}
+ geo.setAttribute('color',new THREE.BufferAttribute(c,4));geo.translate(0,L/2,0);geo.rotateZ(PI/2);
+ const mat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.FrontSide});
+ g.traverse(o=>{if(o.isMesh&&o.material.transparent&&o.material.blending===THREE.AdditiveBlending){o.geometry=geo;o.material=mat}})}
+
 /* ---------- 构建 ---------- */
-function build(){
+/* ---------- 干净画风（展示页用，游戏里的星球不用） ----------
+   平涂色块、边界清楚；明暗还是分层的，只是反差小一点；线变细、从近黑换成同色系（地形跟着地面颜色、地标跟着零件颜色），云和小树小楼不描边。不加雾、不加晕染，渲染负担不高于原版。
+   改的是整页共用的材质，所以一页里只能用一种画风 */
+function cleanLook(){GRAD.image={data:new Uint8Array([158,212,255]),width:3,height:1};GRAD.needsUpdate=true;selfInk=true;
+ VC_MG.flatShading=true;OUT_LM.uniforms.t.value=.013;OUT_LM.uniforms.c.value.set('#4a4078')}
+// 每块地只用两三个纯色：同一级台阶一个颜色，没有碎三角花纹；城市不画路，楼之间的空就是街
+const CLEAN={forest:['#62bd58','#56b052','#4ba24b'].map(C),desert:['#f6d68a','#f2b07c','#e99a68'].map(C),plains:['#a3db63','#93d05a','#f2d873','#ee8a5f'].map(C),town:C('#ecd4ae'),island:C('#93da78')};
+function cleanTop(rr,f,x,y,z){const h=f.h,id=REG[rr].id,k=Math.round(h/LV);
+ if(h<=LV+.001||(f.mtn>.15&&h>.38))return topColor(rr,f,x,y,z,0);
+ if(id==='forest')return CLEAN.forest[Math.min(2,Math.max(0,k-3))];
+ if(id==='desert')return h>.2?CLEAN.desert[1+k%2]:CLEAN.desert[0];
+ if(id==='plains'){const n=fbm(x*3.4+2,y*3.4+9,z*3.4+4),m=fbm(x*3.4+31,y*3.4+5,z*3.4+17);return CLEAN.plains[n>.3?3:m>.3?2:n<-.08?1:0]}
+ return CLEAN[id]}
+
+/* 把色块边、台阶边的三角锯齿捋成顺滑的曲线：只挪已有的点，不加面；生成时算一次。kind[f]=这个面的颜色编号 */
+function smoothEdges(geo,kind){const P=geo.attributes.position,n=P.count,ids=new Uint32Array(n),m=new Map(),pts=[];
+ for(let i=0;i<n;i++){const k=Math.round(P.getX(i)*2000)+','+Math.round(P.getY(i)*2000)+','+Math.round(P.getZ(i)*2000);let q=m.get(k);if(q===undefined){q=pts.length;m.set(k,q);pts.push(new THREE.Vector3().fromBufferAttribute(P,i))}ids[i]=q}
+ const N=pts.length,E=new Map(),F=n/3,nb=Array.from({length:F},()=>[]);
+ for(let f=0;f<F;f++)for(let e=0;e<3;e++){const a=ids[f*3+e],b=ids[f*3+(e+1)%3],k=a<b?a*N+b:b*N+a,o=E.get(k);if(o===undefined)E.set(k,f);else{nb[f].push([o,a,b]);nb[o].push([f,a,b])}}
+ // 单独冒出来的一颗牙：三边里有两边是同一种别的颜色，就跟着别人（崖壁不动）
+ const from=new Int32Array(F).map((_,f)=>f);
+ for(let f=0;f<F;f++){if(kind[f]>=1000)continue;const o=nb[f].filter(([g])=>kind[g]!==kind[f]&&kind[g]<1000);if(o.length>1&&kind[o[0][0]]===kind[o[1][0]])from[f]=o[0][0]}
+ const k2=kind.map((_,f)=>kind[from[f]]),link=Array.from({length:N},()=>[]);
+ for(let f=0;f<F;f++)for(const [g,a,b] of nb[f])if(g>f&&k2[g]!==k2[f]){link[a].push(b);link[b].push(a)}
+ const r=pts.map(p=>p.length());
+ for(let it=0;it<4;it++){const nx=pts.map((p,i)=>link[i].length!==2?p:pts[link[i][0]].clone().add(pts[link[i][1]]).multiplyScalar(.5).lerp(p,.45).setLength(r[i]));for(let i=0;i<N;i++)pts[i]=nx[i]}
+ // 挪过头、把面翻过去或挤扁了的，退回原位
+ const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3();
+ for(let it=0,bad=1;it<8&&bad;it++){bad=0;for(let f=0;f<F;f++){if(kind[f]>=1000)continue;const q=[ids[f*3],ids[f*3+1],ids[f*3+2]];
+  a.copy(pts[q[0]]);b.copy(pts[q[1]]);c.copy(pts[q[2]]);const o=a.clone().normalize();if(b.sub(a).cross(c.sub(a)).normalize().dot(o)>.75)continue;
+  for(let e=0;e<3;e++){c.fromBufferAttribute(P,f*3+e);if(pts[q[e]].distanceToSquared(c)>1e-9){pts[q[e]].lerp(c,it<6?.5:1);bad=1}}}}
+ for(let i=0;i<n;i++){const p=pts[ids[i]];P.setXYZ(i,p.x,p.y,p.z)}
+ return from}
+
+/* opt.look：'balanced' 地标缩到和周围树 / 楼协调的比例，空地收小、补上小道具；'clean' 在这基础上再加干净画风；不传就是游戏里原来的样子 */
+function build(rend,opt={}){
+ const clean=opt.look==='clean',bal=clean||opt.look==='balanced',CLEAR=bal?.16:HERO+.025;
+ if(clean)cleanLook();
  const root=new THREE.Group(),anims=[];
  const U={uSel:{value:-1},uTime:{value:0}};
 
@@ -154,31 +210,35 @@ function build(){
   const key=Math.round(v.x*1e4)+','+Math.round(v.y*1e4)+','+Math.round(v.z*1e4);
   let h=cache.get(key);if(h===undefined){h=field(v.x,v.y,v.z).h;cache.set(key,h)}
   v.multiplyScalar(RAD+h);pos.setXYZ(k,v.x,v.y,v.z)}
- const fc=pos.count/3,col=new Float32Array(pos.count*3),reg=new Float32Array(pos.count),faceReg=new Int8Array(fc);
+ const fc=pos.count/3,col=new Float32Array(pos.count*3),reg=new Float32Array(pos.count),faceReg=new Int8Array(fc),kinds=clean?new Int32Array(fc):null;
  const a=new THREE.Vector3(),b=new THREE.Vector3(),c=new THREE.Vector3(),n=new THREE.Vector3(),m=new THREE.Vector3();
  for(let f=0;f<fc;f++){a.fromBufferAttribute(pos,f*3);b.fromBufferAttribute(pos,f*3+1);c.fromBufferAttribute(pos,f*3+2);
   m.copy(a).add(b).add(c).normalize();
   n.copy(c).sub(b).cross(a.clone().sub(b)).normalize();
   const fd=field(m.x,m.y,m.z),hs=hash(m.x*91,m.y*91,m.z*91);
   // 交界处颜色按概率在两边之间斑驳过渡
-  const rr=hash(m.x*53+1,m.y*53,m.z*53)<.5+.5*sm(fd.t)?fd.i1:fd.i2;
-  const steep=n.dot(m)<.8;
-  const cc=steep?sideColor(rr,fd):topColor(rr,fd,m.x,m.y,m.z,hs);
+  const rr=clean?fd.i1:hash(m.x*53+1,m.y*53,m.z*53)<.5+.5*sm(fd.t)?fd.i1:fd.i2;
+  let steep=n.dot(m)<.8,bank=false;
+  if(clean&&steep){if(fd.h<=0)steep=false;else bank=[a,b,c].some(p=>{const l=p.length();return field(p.x/l,p.y/l,p.z/l).river});if(bank)steep=false} // 干净画风里水下不分崖壁，河岸并进河面：河是一条完整的带子
+  const cc=bank?RIVERBED:steep?sideColor(rr,fd):clean?cleanTop(rr,fd,m.x,m.y,m.z):topColor(rr,fd,m.x,m.y,m.z,hs);
+  if(clean)kinds[f]=(steep?1000:0)+cc.getHex()%997;
   for(let q=0;q<3;q++){col.set([cc.r,cc.g,cc.b],(f*3+q)*3);reg[f*3+q]=fd.i1}
   faceReg[f]=fd.i1}
+ if(clean){const from=smoothEdges(geo,kinds),c0=col.slice();for(let f=0;f<fc;f++)if(from[f]!==f)for(let q=0;q<9;q++)col[f*9+q]=c0[from[f]*9+q]}
  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('reg',new THREE.BufferAttribute(reg,1));
  geo.computeVertexNormals();
- const tmat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});tmat.flatShading=true;
+ if(clean){const N=geo.attributes.normal,v=new THREE.Vector3();for(let i=0;i<N.count;i++)if(kinds[(i/3)|0]<1000){v.fromBufferAttribute(pos,i).normalize();N.setXYZ(i,v.x,v.y,v.z)}} // 平地统一朝外：明暗分界是一条整齐的弧，没有碎三角
+ const tmat=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});tmat.flatShading=!clean;
  tmat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float reg;varying float vReg;').replace('#include <begin_vertex>','#include <begin_vertex>\nvReg=reg;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uSel,uTime;varying float vReg;')
    .replace('#include <dithering_fragment>','#include <dithering_fragment>\nif(uSel>-.5){if(abs(vReg-uSel)<.5)gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(1.,.96,.8),.14+.08*sin(uTime*3.5));else gl_FragColor.rgb*=.72;}')};
  const terrain=new THREE.Mesh(geo,tmat);root.add(terrain);
- terrain.add(new THREE.Mesh(geo,outMat(.035)));
+ terrain.add(new THREE.Mesh(geo,clean?groundInk(.018):outMat(.035)));
 
  /* 海面 */
- const water=new THREE.Mesh(new THREE.IcosahedronGeometry(RAD+.004,20),new THREE.MeshToonMaterial({color:'#3fc4ec',gradientMap:GRAD,transparent:true,opacity:.62,depthWrite:false}));
- water.material.flatShading=true;water.renderOrder=2;root.add(water);
+ const water=new THREE.Mesh(new THREE.IcosahedronGeometry(RAD+.004,20),new THREE.MeshToonMaterial({color:clean?'#52d2f5':'#3fc4ec',gradientMap:GRAD,transparent:true,opacity:.62,depthWrite:false}));
+ water.material.flatShading=!clean;water.renderOrder=2;root.add(water);
  anims.push(t=>water.scale.setScalar(1+Math.sin(t*1.4)*.0015));
 
  /* 大气光晕 */
@@ -198,15 +258,22 @@ function build(){
  kind('rock',vgeo([[G.dod(.04),'#c98a5a',0,.015,0,1,.7,1]]),.015);
  kind('palm',vgeo([[G.cyl(.01,.014,.14,5),'#a8743f',0,.07,0,0,0,0,.15],[G.cone(.09,.035,6),'#46b85a',.012,.15]]),.09);
  kind('bld',vgeo([[G.box(1,1,1),'#ffffff',0,.5],[G.box(.75,.12,.75),'#d8cfc2',0,1.06]]),.5,.009);
+ if(clean){ // 尖锥树换成圆头水滴形，圆树、石头更圆；楼保持干净的方块
+  const drop=(r,h,y,c)=>{const g=new THREE.LatheGeometry([[0,0],[1,.14],[.8,.5],[.4,.86],[0,1]].map(([a,b])=>new THREE.Vector2(a*r,b*h)),7);g.translate(0,y,0);return[g,c]};
+  kind('pine',vgeo([[G.cyl(.012,.016,.05,5),'#8a5f42',0,.025],drop(.066,.16,.035,'#3f9d58')]),.1);
+  kind('tree',vgeo([[G.cyl(.012,.016,.07,5),'#8a5f42',0,.035],[G.ico(.06,1),'#74c963',0,.11]]),.09);
+  kind('rock',vgeo([[G.ico(.04,1),'#d08f62',0,.015,0,1,.7,1]]),.015);
+  kind('cactus',vgeo([[G.cyl(.018,.02,.11,8),'#4fbb66',0,.055],[G.ico(.0182,1),'#4fbb66',0,.11],[G.ico(.017,1),'#4fbb66',.026,.08,0,1,1.7,1],[G.ico(.016,1),'#4fbb66',-.024,.065,0,1,1.6,1]]),.06)}
  const place=(name,d,h,s,ry,col,sv)=>{Q.setFromUnitVectors(Y,d);Qy.setFromAxisAngle(Y,ry);Q.multiply(Qy);P3.copy(d).multiplyScalar(RAD+h-.004);S3.set(...(sv||[s,s,s])).multiplyScalar(1.8);kit[name].list.push([M.compose(P3,Q,S3).clone(),col])};
- const rp=rng(77),N=4200,ga=PI*(3-Math.sqrt(5)),d=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
+ const rp0=rng(77),rp1=rng(78);let rp=rp0;const N=4200,ga=PI*(3-Math.sqrt(5)),d=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
  const flat=(d,h)=>{e1.set(-d.z,0,d.x);if(e1.lengthSq()<1e-6)e1.set(1,0,0);e1.normalize();e2.copy(d).cross(e1);
   for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=d.x+(e1.x*p+e2.x*q)*.012,y=d.y+(e1.y*p+e2.y*q)*.012,z=d.z+(e1.z*p+e2.z*q)*.012,l=Math.hypot(x,y,z);if(field(x/l,y/l,z/l).h!==h)return false}return true};
  const BLD=['#fff1dc','#ff9f6b','#ffcf6b','#7cc4e8','#f07a6a','#a8d86a','#e8a0c8','#fff1dc','#c9b8f0'].map(C);
- for(let k=0;k<N;k++){const yy=1-2*(k+.5)/N,r=Math.sqrt(1-yy*yy),th=ga*k;d.set(Math.cos(th)*r,yy,Math.sin(th)*r);
+ for(let k=0;k<N;k++){rp=rp0;const yy=1-2*(k+.5)/N,r=Math.sqrt(1-yy*yy),th=ga*k;d.set(Math.cos(th)*r,yy,Math.sin(th)*r);
   d.x+=(rp()-.5)*.01;d.z+=(rp()-.5)*.01;d.normalize();
   const f=field(d.x,d.y,d.z),id=REG[f.i1].id,x=rp(),ry=rp()*6.3,dens=sm(f.t);
-  if(f.h<=0||f.ha1<HERO+.025)continue;
+  if(f.h<=0||f.ha1<CLEAR)continue;
+  if(f.ha1<HERO+.025){rp=rp1;if(id==='island'&&x>.07)continue} // 收小空地后补的道具用另一串随机数，别处的树和楼不变；小岛上少补几棵，别挤着灯塔
   if(!flat(d,f.h))continue;
   const beach=f.h<=LV+.001;
   if(beach){if(x<.12&&(id==='island'||id==='plains'))place('palm',d,f.h,.9+rp()*.4,ry);continue}
@@ -216,17 +283,17 @@ function build(){
    case'desert':if(f.h<.2){if(x<.05)place('cactus',d,f.h,.9+rp()*.5,ry);else if(x<.08)place('rock',d,f.h,.8+rp()*.6,ry)}else if(x<.03)place('rock',d,f.h,1,ry);break;
    case'plains':if(x<.035)place('tree',d,f.h,.9+rp()*.3,ry);break;
    case'town':{const g=Math.min(Math.abs(Math.sin(d.x*PI*6)),Math.abs(Math.sin(d.y*PI*6)),Math.abs(Math.sin(d.z*PI*6)));
-    if(g<.12)break;
-    if(x<.8*dens){const w=.07+rp()*.04,hh=.05+(.05+.2*f.t*f.t)*rp();place('bld',d,f.h,1,Math.round(ry/1.57)*1.57,BLD[(rp()*BLD.length)|0],[w,hh,w*(.8+rp()*.4)])}
+    if(g<.12&&!(clean&&Math.max(Math.abs(d.x),Math.abs(d.y),Math.abs(d.z))>.975))break;
+    if(x<.8*dens){const w=.07+rp()*.04,hh=clean?.055+(.05+.13*f.t*f.t)*rp():.05+(.05+.2*f.t*f.t)*rp();place('bld',d,f.h,1,Math.round(ry/1.57)*1.57,BLD[(rp()*BLD.length)|0],[w,hh,w*(.8+rp()*.4)])}
     else if(x<.86)place('tree',d,f.h,.7,ry);break}
    case'island':if(x<.3)place('palm',d,f.h,.9+rp()*.4,ry);break;
   }}
- const VCI=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});VCI.flatShading=true;
+ const VCI=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});VCI.flatShading=!clean; // 圆的东西用光滑法线，明暗分界是一条干净的弧线
  let props=0;
  for(const name in kit){const K=kit[name];if(!K.list.length)continue;
   const im=new THREE.InstancedMesh(K.geo,name==='bld'?VCI.clone():VCI,K.list.length),io=new THREE.InstancedMesh(K.geo,outMat(K.olT,K.cy),K.list.length);
   K.list.forEach(([mm,cl],q)=>{im.setMatrixAt(q,mm);io.setMatrixAt(q,mm);if(name==='bld')im.setColorAt(q,cl||BLD[0])});
-  root.add(im,io);props+=K.list.length}
+  root.add(im);if(!clean)root.add(io);props+=K.list.length}
 
  /* 地标：复用地块里同一套模型，缩小立在各区中心 */
  const anchors=[];
@@ -237,11 +304,18 @@ function build(){
   town:[.34,()=>{ferris(0,0,0);church(-2.3,0,1.2,-PI/2)},6.2],
   island:[.62,()=>{lighthouse(0,0,0);palm(.75,0,.45,1);palm(-.7,0,-.3,.9);umbrella(.4,0,-.8,'#ff6b8b')},2.5]
  };
+ if(bal)Object.assign(LM,{
+  forest:[.42,()=>{house(0,0,0,.6,'#b97a4b','#d6553f');roundTree(.95,0,-.3,1.15,'#4fae47');pine(-.85,0,.4,1.15);pine(-.5,0,-.8,1);pine(.3,0,.95,.9);tent(.9,0,.75,-.4)},1.7],
+  desert:[.44,()=>{saloon(0,0,0,.5);waterTower(1,0,-.45);cactus(-.85,0,.5,.8);cactus(.5,0,.95,.65)},2.1],
+  plains:[.48,()=>{windmill(-.7,0,-.1,.5);mascot(.65,0,.3);hay(.1,0,.95,.4);hay(-.2,0,1.1,1.2)},2.2],
+  town:[.26,()=>{ferris(0,0,0);church(-2.6,0,1.2,-PI/2)},6.2],
+  island:[.5,()=>{lighthouse(0,0,0);palm(.75,0,.45,.9);palm(-.7,0,-.3,.8);umbrella(.4,0,-.8,'#ff6b8b')},2.5]});
  REG.forEach((r,i)=>{const[s,fn,top]=LM[r.id],f=field(r.v.x,r.v.y,r.v.z);
   const g=new THREE.Group();g.position.copy(r.v).multiplyScalar(RAD+f.h);g.quaternion.setFromUnitVectors(Y,r.v);root.add(g);
   const inner=new THREE.Group();inner.scale.setScalar(s);inner.rotation.y=.6;g.add(inner);
   const la=[];CUR=inner;A=la;R=rng(500+i);fn();A=anims;anims.push(...la);
   g.traverse(o=>{if(o.material===OUT)o.material=OUT_LM;o.castShadow=false;o.receiveShadow=false});
+  if(r.id==='island')softBeam(g);
   mergeParts(g,la);
   const an=new THREE.Object3D();an.position.set(0,top*s+.12,0);g.add(an);anchors.push(an);
   if(f.i1!==i)console.warn('地标不在自己的区里',r.id)});
@@ -250,11 +324,11 @@ function build(){
  const cm=tm('#ffffff');let cloud0=null; // 七朵云形状一样，合并一次、共用
  for(let k=0;k<7;k++){const piv=new THREE.Group(),ax=new THREE.Vector3(rp()-.5,1.5,rp()-.5).normalize();root.add(piv);
   const cl=new THREE.Group();cl.position.set(0,0,RAD*1.28+rp()*.25);piv.add(cl);
-  if(!cloud0){[[0,0,0,.16],[.15,.02,0,.12],[-.14,-.01,.02,.11],[.05,.08,0,.11]].forEach(([x,y,z,s])=>{const mm=new THREE.Mesh(G.ico(s,1),cm);mm.position.set(x,y,z);mm.add(new THREE.Mesh(mm.geometry,OUT_LM));cl.add(mm)});
+  if(!cloud0){[[0,0,0,.16],[.15,.02,0,.12],[-.14,-.01,.02,.11],[.05,.08,0,.11]].forEach(([x,y,z,s])=>{const mm=new THREE.Mesh(G.ico(s,1),cm);mm.position.set(x,y,z);if(!clean)mm.add(new THREE.Mesh(mm.geometry,OUT_LM));cl.add(mm)});
    mergeParts(cl);cloud0=cl.children.slice()}else cloud0.forEach(m=>cl.add(new THREE.Mesh(m.geometry,m.material)));
   piv.quaternion.setFromUnitVectors(Y,ax);const ph=rp()*6.3,sp=.05+rp()*.05;
   anims.push(t=>{piv.rotation.set(0,0,0);piv.quaternion.setFromUnitVectors(Y,ax);piv.rotateY(ph+t*sp)})}
 
  return{root,terrain,faceReg,pick:h=>faceReg[h.faceIndex],anims,anchors,U,REG,props}}
 
-return{build,REG,R:RAD,field}})();
+return{build,REG,R:RAD,field,pack}})();

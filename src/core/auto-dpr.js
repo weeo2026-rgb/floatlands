@@ -13,7 +13,7 @@ function autoDpr(rend,{key='floatlands-dpr',slow=26}={}){
  const go=(k,end)=>{i=k;if(end)done=true;rend.setPixelRatio(LV[i]);clear();wait=400;
   try{sessionStorage.setItem(key,JSON.stringify({max,i,done}))}catch(e){}};
  const tick=now=>{const d=now-prev;prev=now;if(done)return;
-  if(d>1000||d<=0){clear();wait=Math.max(wait,400);return} // 刚打开、切到后台又回来
+  if(d>250||d<=0){clear();wait=Math.max(wait,400);return} // 刚打开、切到后台又回来、被系统限速（一秒不到 4 帧，那不是画面太重）
   if(wait>0){wait-=d;return}
   buf.push(d);sum+=d;if(sum<1200||buf.length<8)return;
   const ms=buf.sort((a,b)=>a-b)[buf.length>>1];clear();
