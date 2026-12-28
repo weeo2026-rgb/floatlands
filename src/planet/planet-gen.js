@@ -138,13 +138,13 @@ function joinGeo(list,outline,colored){
  let nv=0,ni=0;for(const [g] of list){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
  const P=new Float32Array(nv*3),E=new Float32Array(nv*3),K=colored?new Float32Array(nv*3):null,X=new (nv>65535?Uint32Array:Uint16Array)(ni);
  const v=new THREE.Vector3(),L3=new THREE.Matrix3(),N3=new THREE.Matrix3();let a=0,b=0;
- for(const [g,L,col] of list){const p=g.attributes.position,n=g.attributes.normal,c=p.count,m=g.index?g.index.count:c,flip=L.determinant()<0;
+ for(const [g,L,col] of list){const ink=selfInk&&K?vivid(col.clone()):col;const p=g.attributes.position,n=g.attributes.normal,c=p.count,m=g.index?g.index.count:c,flip=L.determinant()<0;
   L3.setFromMatrix4(L);N3.getNormalMatrix(L);
   for(let i=0;i<c;i++){const q=(a+i)*3;
    v.fromBufferAttribute(p,i).applyMatrix4(L).toArray(P,q);
    if(outline)v.fromBufferAttribute(p,i).add(OD).normalize().applyMatrix3(L3).normalize().toArray(E,q);
    else v.fromBufferAttribute(n,i).applyMatrix3(N3).normalize().toArray(E,q);
-   if(K)col.toArray(K,q)}
+   if(K)ink.toArray(K,q)}
   for(let i=0;i<m;i++){const j=flip?i-i%3+(2-i%3):i;X[b+i]=a+(g.index?g.index.getX(j):j)}
   a+=c;b+=m}
  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute(outline?'od':'normal',new THREE.BufferAttribute(E,3));
@@ -165,11 +165,14 @@ function softBeam(g){const L=2.6,geo=new THREE.CylinderGeometry(.34,.05,L,20,10,
 /* ---------- 干净画风（展示页用，游戏里的星球不用） ----------
    平涂色块、边界清楚；明暗还是分层的，只是反差小一点；线变细、从近黑换成同色系（地形跟着地面颜色、地标跟着零件颜色），云和小树小楼不描边。不加雾、不加晕染，渲染负担不高于原版。
    改的是整页共用的材质，所以一页里只能用一种画风 */
-function cleanLook(){GRAD.image={data:new Uint8Array([158,212,255]),width:3,height:1};GRAD.needsUpdate=true;selfInk=true;
+function cleanLook(){GRAD.image={data:new Uint8Array([168,218,255]),width:3,height:1};GRAD.needsUpdate=true;selfInk=true;
  VC_MG.flatShading=true;OUT_LM.uniforms.t.value=.013;OUT_LM.uniforms.c.value.set('#4a4078')}
 // 每块地只用两三个纯色：同一级台阶一个颜色，没有碎三角花纹；城市不画路，楼之间的空就是街
-const CLEAN={forest:['#62bd58','#56b052','#4ba24b'].map(C),desert:['#f6d68a','#f2b07c','#e99a68'].map(C),plains:['#a3db63','#93d05a','#f2d873','#ee8a5f'].map(C),town:C('#ecd4ae'),island:C('#93da78')};
+const CLEAN={forest:['#58cb58','#48bd52','#3cae4c'].map(C),desert:['#ffdb7a','#ffb070','#f79557'].map(C),plains:['#93dc55','#7fd04b','#ffd957','#ff8d57'].map(C),town:C('#ffdca6'),island:C('#7fdb62'),sea:['#a4f5e4','#4fdcec','#22b4ea'].map(C)};
+// 提鲜：只加饱和度、不加亮度，白和灰几乎不动。生成时算一次，不占每帧的时间
+const vivid=(c,k=1.22)=>{const h={};c.getHSL(h);return c.setHSL(h.h,Math.min(1,h.s*k),h.l)};
 function cleanTop(rr,f,x,y,z){const h=f.h,id=REG[rr].id,k=Math.round(h/LV);
+ if(h<=0&&!f.river)return CLEAN.sea[h>-.06?0:h>-.16?1:2];
  if(h<=LV+.001||(f.mtn>.15&&h>.38))return topColor(rr,f,x,y,z,0);
  if(id==='forest')return CLEAN.forest[Math.min(2,Math.max(0,k-3))];
  if(id==='desert')return h>.2?CLEAN.desert[1+k%2]:CLEAN.desert[0];
@@ -225,6 +228,7 @@ function build(rend,opt={}){
   for(let q=0;q<3;q++){col.set([cc.r,cc.g,cc.b],(f*3+q)*3);reg[f*3+q]=fd.i1}
   faceReg[f]=fd.i1}
  if(clean){const from=smoothEdges(geo,kinds),c0=col.slice();for(let f=0;f<fc;f++)if(from[f]!==f)for(let q=0;q<9;q++)col[f*9+q]=c0[from[f]*9+q]}
+ if(clean){const q=new THREE.Color();for(let i=0;i<col.length;i+=3){vivid(q.fromArray(col,i),1.08).toArray(col,i)}}
  if(opt.rail)opt.rail.carve(geo,col); // 列车下沉坡道：把那一条地面挖开
  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('reg',new THREE.BufferAttribute(reg,1));
  geo.computeVertexNormals();
@@ -243,10 +247,10 @@ function build(rend,opt={}){
  anims.push(t=>water.scale.setScalar(1+Math.sin(t*1.4)*.0015));
 
  /* 大气光晕 */
- const atm=new THREE.Mesh(new THREE.SphereGeometry(RAD*1.1,48,32),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+ const atm=new THREE.Mesh(new THREE.SphereGeometry(RAD*1.1,48,32),new THREE.ShaderMaterial({uniforms:{g:{value:1}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
   vertexShader:`varying vec3 vN,vV;void main(){vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
-  fragmentShader:`varying vec3 vN,vV;void main(){float f=pow(1.-max(dot(vN,vV),0.),3.);gl_FragColor=vec4(vec3(.55,.8,1.)*f*.75,1.);}`}));
- root.add(atm);
+  fragmentShader:`uniform float g;varying vec3 vN,vV;void main(){float f=pow(1.-max(dot(vN,vV),0.),3.);gl_FragColor=vec4(vec3(.55,.8,1.)*f*.75*g,1.);}`}));
+ root.add(atm);const glow=atm.material;
 
  /* 道具（全部实例化） */
  const Q=new THREE.Quaternion(),Qy=new THREE.Quaternion(),M=new THREE.Matrix4(),S3=new THREE.Vector3(),P3=new THREE.Vector3();
@@ -270,7 +274,7 @@ function build(rend,opt={}){
  const rp0=rng(77),rp1=rng(78);let rp=rp0;const N=4200,ga=PI*(3-Math.sqrt(5)),d=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
  const flat=(d,h)=>{e1.set(-d.z,0,d.x);if(e1.lengthSq()<1e-6)e1.set(1,0,0);e1.normalize();e2.copy(d).cross(e1);
   for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=d.x+(e1.x*p+e2.x*q)*.012,y=d.y+(e1.y*p+e2.y*q)*.012,z=d.z+(e1.z*p+e2.z*q)*.012,l=Math.hypot(x,y,z);if(field(x/l,y/l,z/l).h!==h)return false}return true};
- const BLD=['#fff1dc','#ff9f6b','#ffcf6b','#7cc4e8','#f07a6a','#a8d86a','#e8a0c8','#fff1dc','#c9b8f0'].map(C);
+ const BLD=['#fff1dc','#ff9f6b','#ffcf6b','#7cc4e8','#f07a6a','#a8d86a','#e8a0c8','#fff1dc','#c9b8f0'].map(C);if(clean)BLD.forEach(c=>vivid(c,1.3));
  for(let k=0;k<N;k++){rp=rp0;const yy=1-2*(k+.5)/N,r=Math.sqrt(1-yy*yy),th=ga*k;d.set(Math.cos(th)*r,yy,Math.sin(th)*r);
   d.x+=(rp()-.5)*.01;d.z+=(rp()-.5)*.01;d.normalize();
   const f=field(d.x,d.y,d.z),id=REG[f.i1].id,x=rp(),ry=rp()*6.3,dens=sm(f.t);
@@ -291,6 +295,7 @@ function build(rend,opt={}){
    case'island':if(x<.3)place('palm',d,f.h,.9+rp()*.4,ry);break;
   }}
  const VCI=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});VCI.flatShading=!clean; // 圆的东西用光滑法线，明暗分界是一条干净的弧线
+ if(clean)for(const n in kit){const a=kit[n].geo.attributes.color,q=new THREE.Color();for(let i=0;i<a.count;i++){vivid(q.fromBufferAttribute(a,i));a.setXYZ(i,q.r,q.g,q.b)}}
  let props=0;
  for(const name in kit){const K=kit[name];if(!K.list.length)continue;
   const im=new THREE.InstancedMesh(K.geo,name==='bld'?VCI.clone():VCI,K.list.length),io=new THREE.InstancedMesh(K.geo,outMat(K.olT,K.cy),K.list.length);
@@ -331,6 +336,6 @@ function build(rend,opt={}){
   piv.quaternion.setFromUnitVectors(Y,ax);const ph=rp()*6.3,sp=.05+rp()*.05;
   anims.push(t=>{piv.rotation.set(0,0,0);piv.quaternion.setFromUnitVectors(Y,ax);piv.rotateY(ph+t*sp)})}
 
- return{root,terrain,faceReg,pick:h=>faceReg[h.faceIndex],anims,anchors,U,REG,props}}
+ return{root,glow,terrain,faceReg,pick:h=>faceReg[h.faceIndex],anims,anchors,U,REG,props}}
 
 return{build,REG,R:RAD,field,pack}})();

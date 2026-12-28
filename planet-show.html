@@ -15,12 +15,17 @@ header{position:fixed;left:0;right:0;text-align:center;pointer-events:none}
 header{top:0;padding:calc(env(safe-area-inset-top,0px) + 44px) 24px 12px}
 #cv.over~header{opacity:0}
 header{transition:opacity .25s}
+body.light{color:#123a7a}
+#times{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;padding:4px;border-radius:99px;background:rgba(255,255,255,.92)}
+#times button{padding:9px 16px;border:0;border-radius:99px;background:none;color:#123a7a;font:600 15px/1.4 inherit;font-family:inherit;white-space:nowrap;cursor:pointer}
+#times button[aria-pressed=true]{background:#2f7bf6;color:#fff}
 h1{font-size:28px;font-weight:800;letter-spacing:.08em}
 </style>
 </head>
 <body>
 <canvas id="cv" aria-label="暂停星球，可以拖动旋转"></canvas>
 <header id="top"><h1>暂停星球</h1></header>
+<div id="times" role="group" aria-label="时段"></div><!-- 换时段只给审阅用，正式接入时去掉 -->
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/OrbitControls.js"></script>
@@ -32,12 +37,16 @@ h1{font-size:28px;font-weight:800;letter-spacing:.08em}
 <script src="src/props/bake.js"></script>
 <script src="src/props/farm.js"></script>
 <script src="src/props/city-living.js"></script>
-<script src="src/planet/planet-gen.js?v=16"></script>
+<script src="src/planet/planet-gen.js?v=19"></script>
 <script src="src/planet/planet-train.js?v=11"></script>
-<script src="src/planet/show.js?v=7"></script>
+<script src="src/planet/show.js?v=12"></script>
 <script>
-const $id=i=>document.getElementById(i),pads=()=>({top:$id('top').offsetHeight,bottom:44});
-const show=PlanetShow.mount($id('cv'),{...pads(),zoom:true}); // zoom 只给审阅用，正式接入时去掉这一项
+const $id=i=>document.getElementById(i),pads=()=>({top:$id('top').offsetHeight,bottom:76});
+const TIMES={dawn:['清晨','#ffd9d2'],day:['晴空','#97d9ff'],dusk:['黄昏','#f58b8f'],night:['星空','#0b1030']},want=new URLSearchParams(location.search).get('sky'); // 地址后面加 ?sky=dawn 可以直接打开某个时段
+let sky=TIMES[want]?want:'dawn';
+const show=PlanetShow.mount($id('cv'),{...pads(),sky,zoom:true}); // zoom 只给审阅用，正式接入时去掉这一项
+const setTime=k=>{sky=k;show&&show.sky(k);document.body.classList.toggle('light',k==='dawn'||k==='day');document.body.style.background=TIMES[k][1];for(const b of $id('times').children)b.setAttribute('aria-pressed',b.dataset.k===k)};
+for(const k in TIMES){const b=document.createElement('button');b.type='button';b.dataset.k=k;b.textContent=TIMES[k][0];b.onclick=()=>setTime(k);$id('times').append(b)}setTime(sky);
 if(show)addEventListener('resize',()=>show.layout(pads()));
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false}); // 微信里往下拖不要拉出网页来源那一条
 </script>
