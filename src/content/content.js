@@ -25,7 +25,7 @@ window.CONTENT={
                        {date:'12月1日 周一',mood:'晴',col:'#ffc94a',text:'新的一个月，给自己定了三个小目标。'}]}},
   'product-goal':    {type:'product',placeholder:true,title:'峰顶 · 成就展示',text:'爬上来了！！\n（这里接产品的成就展示）',action:'插旗'},
   'product-pomodoro':{type:'product',placeholder:true,title:'番茄列车',text:'专心 25 分钟。',widget:'timer'},
-  'product-habit':   {type:'product',placeholder:true,title:'咖啡店 · 习惯打卡',text:'今天的小习惯完成了吗？\n（这里接产品的习惯打卡功能）',action:'打卡'},
+  'product-habit':   {type:'product',placeholder:true,title:'好食友街区·习惯打卡',text:'今天的小习惯完成了吗？\n（这里接产品的习惯打卡功能）',action:'打卡'},
   'product-breath':  {type:'product',placeholder:true,title:'沙滩伞下 · 迷你正念',text:'跟着圆圈，圈变大吸气，变小呼气。',widget:'breath'},
 
   // —— 情绪森林：情绪卡（藏在几棵树里，走过去点一下）——
@@ -50,7 +50,9 @@ window.CONTENT={
   // —— 纸条：任务提示 / 游玩线索 ——
   'note-cabin':      {type:'note',placeholder:true,title:'小木屋·CBT综合',text:'门缝里夹着一张纸条：\n「冯老师出门采蘑菇了。\n去森林里找找它吧。」',hint:'去蘑菇多的地方看看'},
   'note-greenhouse': {type:'note',placeholder:true,title:'番茄大棚·拖延改善进阶',text:'今天的番茄熟了一大片，\n记得把红的摘下来。',hint:'去番茄田摘 5 颗番茄'},
-  'note-market':     {type:'note',placeholder:true,title:'超市小票',text:'牛奶 ×1\n面包 ×1\n一点点耐心 ×∞'},
+  'mark-food':       {type:'note',placeholder:true,title:'好食友街区·饮食EBP'}, // 只放名字
+  'note-market':     {type:'note',placeholder:true,title:'超市·饮食EBP',text:'牛奶 ×1\n面包 ×1\n一点点耐心 ×∞'},
+  'mark-gym':        {type:'note',placeholder:true,title:'健身房·健康生活'}, // 只放名字
   'note-hall':       {type:'note',placeholder:true,title:'旧馆留言簿',text:'「慢慢来，比较快。」\n——某位路过的脑花',hint:'去喷泉边看看'},
   'note-cafe2':      {type:'note',placeholder:true,title:'咖啡杯垫上的字',text:'生活锚点Live'},
   'note-ice':        {type:'note',placeholder:true,title:'冰淇淋车 · 今日限定',text:'番茄味（真的有）\n海盐味\n冯老师定制'},
@@ -124,7 +126,7 @@ window.CONTENT={
   'video-tent':      {type:'video',placeholder:true,title:'帐篷·情绪EBP',src:'assets/content/tent.mp4',text:'占位：这里放一段情绪营短片'},
   'video-saloon':    {type:'video',placeholder:true,title:'崖居放映会',src:'assets/content/saloon.mp4'},
   'video-barn':      {type:'video',placeholder:true,title:'谷仓里的老电视',src:'assets/content/barn.mp4'},
-  'video-church':    {type:'video',placeholder:true,title:'钟楼放映',src:'assets/content/church.mp4'},
+  'video-church':    {type:'video',placeholder:true,title:'好睡楼·睡眠EBP',src:'assets/content/church.mp4'},
   'video-tiki':      {type:'video',placeholder:true,title:'椰子小屋·正念专项下',src:'assets/content/tiki.mp4'}
  },
  place:{
@@ -132,9 +134,9 @@ window.CONTENT={
   'forest:vineCave':'mark-cave',     'forest:banyan':'mark-banyan',  'forest:hotSpring':'mark-spring',  'forest:树洞信':'letter-care',  'forest:talkHut':'mark-hut',    'forest:questBoard':'quest-forest',
   'desert:flag':'product-goal',      'desert:questBoard':'quest-desert','desert:cliffHome':'video-saloon',
   'plains:railHouse':'product-pomodoro','plains:glassHouse':'note-greenhouse','plains:scarecrow':'mark-field',
-  'town:cafe#0':'product-habit',     'town:cafe#1':'note-cafe2',    'town:supermarket':'note-market',
+  'town:riceBowl':'mark-food',        'town:toastHouse':'product-habit',
   'town:ferris':'ferris-live',
-  'town:church':'video-church',      'town:oldHall':'note-hall',    'town:iceCream':'note-ice',
+  'town:gym':'mark-gym',             'town:church':'video-church',      'town:iceCream':'note-ice',
   'forest:冯老师':'cat-feng','town:bench':'bench-town',
   'forest:情绪树#0':'emo-joy','forest:情绪树#1':'emo-anxious','forest:情绪树#2':'emo-angry','forest:情绪树#3':'emo-sad','forest:情绪树#4':'emo-calm','forest:情绪树#5':'emo-content',
   // 6~11：同样六种情绪的第二棵树（顺序要和 0~5 一样，收集进度按六种情绪算）
@@ -180,9 +182,16 @@ window.CONTENT={
    {key:'plains:骑羊',      near:2.6, pos:[5.45,2], egg:true, r:1.1},
    {key:'plains:sheep#2',   near:2.6, pos:[5.05,-4.9], egg:true, r:1}],         // 溜进大棚睡觉的羊：走近了才圈
   town:[
-   {key:'town:cafe#0'},{key:'town:ferris'},{key:'town:oldHall'},
-   {key:'town:fountain',    after:'town:oldHall', egg:true},              // 留言簿：去喷泉边看看
-   {key:'town:冯老师',      near:3.5, egg:true, r:1}],
+   {key:'town:ferris'},                                                   // 先只标摩天轮，坐到最高处看过，全城的提示才铺开
+   {key:'town:metro',       egg:true, pos:[-1.1,2.5], r:1},               // 传送门藏在地铁口：唯一的出口，所以一开始就圈出来
+   {key:'town:gym',         after:'town:ferris'},
+   {key:'town:church',      after:'town:ferris'},
+   {key:'town:riceBowl',    after:'town:ferris'},                         // 好食友街区
+   {key:'town:toastHouse',  after:'town:ferris'},                         // 习惯打卡，也在街区里
+   {key:'town:bench#1',     after:'town:ferris'},                         // 社区公园的长椅
+   {key:'town:fountain',    after:'town:ferris', egg:true},
+   {key:'town:冯老师',      near:2.6, egg:true, r:1},
+   {key:'town:sheep#0',     near:2.4, egg:true, r:1},{key:'town:sheep#1', near:2.4, egg:true, r:1},{key:'town:sheep#2', near:2.4, egg:true, r:1}], // 树后睡着的羊：走近了才圈
   island:[
    {key:'island:lighthouse'},                                             // 先只标灯塔，登上去看过，全岛的提示才铺开
    {key:'island:umbrella',  after:'island:lighthouse'},

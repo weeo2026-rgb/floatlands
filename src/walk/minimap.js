@@ -20,6 +20,13 @@ const GLYPH={
  scarecrow(g){box(g,-.08,-.2,.16,1.1,'#8a5a38');box(g,-.75,-.05,1.5,.2,'#5a8fc0');dot(g,0,-.45,.34,'#f4e0b6');poly(g,[[-.65,-.6],[0,-1.15],[.65,-.6]],'#f2c94c')},
  saloon:house('#b8723f','#f0c690'),barn:house('#d6453a','#ffd9c4'),greenhouse:house('#8fdcc6','#e2fbf2'),supermarket:house('#ffb347'),
  cafe:house('#c0563f'),oldHall:house('#7a95b8'),gym:house('#2f6fd6','#ffe08a'),tiki:house('#dcab55','#b97a4b'),iceCream:house('#ff9ac0'),
+ riceBowl(g){dot(g,0,-.2,.72,'#fffdf4',.6);g.beginPath();g.moveTo(-.95,-.1);g.lineTo(.95,-.1);g.quadraticCurveTo(.8,.85,.35,.85);g.lineTo(-.35,.85);g.quadraticCurveTo(-.8,.85,-.95,-.1);g.closePath();g.fillStyle='#4f8fd0';g.fill();g.stroke()},
+ toastHouse(g){g.beginPath();g.moveTo(-.65,.85);g.lineTo(-.65,-.05);g.bezierCurveTo(-1.2,-.3,-.9,-.9,-.4,-.85);g.lineTo(.4,-.85);g.bezierCurveTo(.9,-.9,1.2,-.3,.65,-.05);g.lineTo(.65,.85);g.closePath();g.fillStyle='#ffcf8a';g.fill();g.stroke();box(g,-.25,-.45,.5,.4,'#ffe14a')},
+ onigiriHouse(g){poly(g,[[-.9,.8],[-.12,-.85],[.12,-.85],[.9,.8]],'#fffdf4');box(g,-.38,.1,.76,.7,'#35473f')},
+ milkHouse(g){box(g,-.55,-.25,1.1,1.15,'#ffffff');poly(g,[[-.55,-.25],[-.2,-.8],[.2,-.8],[.55,-.25]],'#5aa9e6')},
+ appleHouse(g){dot(g,0,.15,.8,'#e8473c',.72);box(g,-.07,-1,.14,.45,'#7a4a2a')},
+ puddingHouse(g){poly(g,[[-.9,.8],[-.6,-.45],[.6,-.45],[.9,.8]],'#ffd76a');box(g,-.65,-.6,1.3,.4,'#a85a26');dot(g,0,-.75,.2,'#e4384a')},
+ gazebo(g){box(g,-.6,-.1,.16,.9,'#fffaf0');box(g,.44,-.1,.16,.9,'#fffaf0');poly(g,[[-1,0],[0,-.85],[1,0]],'#e58f6b')},
  church(g){box(g,-.2,-1.05,.4,.9,'#fff3dc');house('#8d6fb0')(g)},
  talkHut(g){house('#e8b64c','#a85a4a')(g)},
  tent(g){poly(g,[[-.95,.7],[0,-.85],[.95,.7]],'#f29a4a');poly(g,[[-.28,.7],[0,-.1],[.28,.7]],'#8a4a2a')},
@@ -44,7 +51,7 @@ const GLYPH={
 const ISLE={house:house('#5fa9a6'), // 正念海岛自己的样子：青绿屋顶的小屋、大一号的红白灯塔
  lighthouse(g){const w=y=>.27+(y+.35)*.13;poly(g,[[-w(-.35),-.35],[w(-.35),-.35],[w(.95),.95],[-w(.95),.95]],'#ffffff');for(const [a,b] of [[-.1,.2],[.52,.95]])poly(g,[[-w(a),a],[w(a),a],[w(b),b],[-w(b),b]],'#ee5a4a');
   box(g,-.2,-.78,.4,.34,'#ffd84a');box(g,-.44,-.48,.88,.15,'#5a5f78');poly(g,[[-.32,-.76],[0,-1.14],[.32,-.76]],'#ee5a4a')}};
-const SIZE={cliffHome:1.05,rockPillar:.7,umbrella:.85,banyan:1.35,volcano:1.7,hotSpring:1.35,vineCave:1.35,ferris:2.2,campfire:.95,questBoard:.95,fountain:1.05,carousel:.9,mascot:1.6,railHouse:1.05,glassHouse:1.5,coldStore:1.35,scarecrow:.85,flag:1.15,iceCream:.85,waterTower:1.1};
+const SIZE={riceBowl:1.3,onigiriHouse:.85,milkHouse:.8,appleHouse:.8,puddingHouse:.85,cliffHome:1.05,rockPillar:.7,umbrella:.85,banyan:1.35,volcano:1.7,hotSpring:1.35,vineCave:1.35,ferris:2.2,campfire:.95,questBoard:.95,fountain:1.05,carousel:.9,mascot:1.6,railHouse:1.05,glassHouse:1.5,coldStore:1.35,scarecrow:.85,flag:1.15,iceCream:.85,waterTower:1.1};
 const TREE={rainTree:['#2f8a4c',.42],pine:['#3d8f4e',.27],roundTree:['#58ad4c',.3],acacia:['#9cb648',.34],palm:['#3fa866',.28],cactus:['#4f9c57',.17]};
 const BLOCK={town:'#ffe6cc'}; // 只有城市要把一栋栋楼画成方块，别的地块有地标小图就够了
 
@@ -53,6 +60,7 @@ window.MiniMap=function(o){
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,cells=CELLS.map(([u,v])=>[u,v,cell(u,v)]);
  const I=o.isle; // 正念海岛的布局数据：码头、浪、雾海
  const FM=o.farm; // 番茄平原的布局数据：直路、站台、大棚、羊圈
+ const CT=o.city; // 好生活之城的布局数据：步道、跑道、马路
  const RW=Math.max(...cells.map(([u,v])=>Math.hypot(Math.abs(u)+.5,Math.abs(v)+.5)))+.35;
 
  /* ---------- 分层：相近的颜色、差不多高的格子算同一片（棋盘格的深浅合并掉） ---------- */
@@ -96,6 +104,13 @@ window.MiniMap=function(o){
    for(const [c,w] of [[INK,2.4],['#fff3dc',1.1]]){g.strokeStyle=c;g.lineWidth=w*LW;g.beginPath();g.lineCap='round';for(const [a,b] of FM.pen){g.moveTo(...P(...a));g.lineTo(...P(...b))}g.stroke()} // 羊圈
    for(const [x,z] of FM.sheep){const [a,b]=P(x,z);g.strokeStyle=INK;g.lineWidth=DPR;g.fillStyle='#fff';g.beginPath();g.ellipse(a,b,K*.27,K*.2,0,0,PI2);g.fill();g.stroke();g.fillStyle=INK;g.beginPath();g.arc(a+K*.25,b-K*.06,K*.11,0,PI2);g.fill()}
    g.lineCap='butt'}
+  if(CT){const zone=(x,z)=>(CT.map[Math.floor(z)+7]||'')[Math.floor(x)+7],line=(pts,w,c,ds=[])=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(ds);g.beginPath();let on=false;for(const p of pts){if(!p){on=false;continue}const q=P(...p);on?g.lineTo(...q):g.moveTo(...q);on=true}g.stroke();g.setLineDash([])};
+   const cut=([a,b,c,d])=>{const n=Math.ceil(Math.hypot(c-a,d-b)/.05),o=[];for(let i=0;i<=n;i++){const x=a+(c-a)*i/n,z=b+(d-b)*i/n;o.push(zone(x,z)==='R'?null:[x,z])}return o}; // 跨马路的那段断开
+   g.lineCap='butt';g.lineJoin='round';line(CT.street.map(([x,z])=>[x,Math.max(-6.9,Math.min(6.9,z))]),K*.09,'#ffd166',[K*.4,K*.35]);
+   g.lineCap='round';for(const r of CT.road)line(cut(r),K*.54,'#f9e8bd');
+   const L=townTrack(CT.track);line([...L,L[0],L[1]],K*.5,'#f0906e');line(cut(CT.spur.flat()),K*.5,'#f0906e');g.lineCap='butt';
+   for(const [x,z,t] of CT.zebra)for(let k=-1;k<=1;k++)line(t?[[x-.36,z+k*.24],[x+.36,z+k*.24]]:[[x+k*.24,z-.36],[x+k*.24,z+.36]],K*.11,'#ffffff'); // 斑马线
+   const [x0,z0,x1,z1]=CT.metro,q=(a,b,c,d,f)=>{g.beginPath();[[a,b],[c,b],[c,d],[a,d]].forEach((p,i)=>i?g.lineTo(...P(...p)):g.moveTo(...P(...p)));g.closePath();g.fillStyle=f;g.fill();g.strokeStyle=INK;g.lineWidth=Math.max(DPR,K*.06);g.stroke()};q(x0,z0,x1,z1,'#e9dcc0');q(x0,z0,x0+.75,z1,'#e0604a')} // 地铁口
   if(o.train){const T=o.train.T;for(const [w,c,ds] of [[.3,'#8a6a52',[]],[.13,'#f3e6d0',[]]]){g.strokeStyle=c;g.lineWidth=K*w;g.setLineDash(ds);g.beginPath();let on=false; // 铁轨：只画地面上的，山洞里和崖壁下的不画
     for(let d=0;d<=T.L;d+=.1){const p=T.at(d),vis=p.y>.1&&!solidAt(p.x,p.y,p.z);if(vis){const q=P(p.x,p.z);on?g.lineTo(...q):g.moveTo(...q)}on=vis}g.stroke()}g.setLineDash([])}
   for(const t of o.props){const T=TREE[t.n];if(!T||!t.g.parent)continue;const [x,y]=P(t.x,t.z),r=K*T[1]*Math.min(1.15,Math.max(.6,t.s||1)),c=vivid(rgb(o.sc(T[0])));g.fillStyle=`rgb(${mul(c,.72)})`;g.beginPath();g.arc(x,y+r*.28,r,0,PI2);g.fill();g.fillStyle=`rgb(${c})`;g.beginPath();g.arc(x,y,r,0,PI2);g.fill()}

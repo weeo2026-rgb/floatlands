@@ -37,6 +37,10 @@ window.INTERACT_DEFS={
  palm:       {verb:'poke', r:.36, react:'wiggle'},
  windmill:   {verb:'poke', r:.75, react:'wiggle'},
  fountain:   {verb:'poke', r:.9,  react:'puff', color:'#9fe6ff'},
+ onigiriHouse:{verb:'poke', r:.95, react:'bounce'},              // 好食友街区其余几栋：碰一下弹一弹
+ milkHouse:  {verb:'poke', r:.95, react:'bounce'},
+ appleHouse: {verb:'poke', r:.95, react:'bounce'},
+ puddingHouse:{verb:'poke', r:.95, react:'bounce'},
  flowerBed:  {verb:'poke', r:.42, react:'puff', color:'#ff9ad0'},
 
  // —— 采集（只是好玩 + 探索分，不进背包、不存档）——
@@ -63,9 +67,12 @@ window.INTERACT_DEFS={
  railHouse:  {verb:'content', focus:true, front:.55},                       // 番茄平原招牌：车站（卡片标题「番茄列车」）→ 番茄钟（产品占位）
  scarecrow:  {verb:'content', focus:true, front:.45, r:.7},                 // 露天番茄田的地标
  glassHouse: {verb:'content', focus:true, front:.45, r:.8},                 // 番茄大棚：在门口看名字，也能直接走进去摘
- cafe:       {verb:'content', focus:true},                                  // 好生活之城招牌：咖啡店 → 习惯打卡（产品占位）
+ cafe:       {verb:'content', focus:true},                                  // 咖啡店（好生活之城已换成食物屋，留着给别的地块用）
  supermarket:{verb:'content', focus:true},
- church:     {verb:'content', focus:true},
+ church:     {verb:'content', focus:true, front:.95},                       // 好生活之城的好睡楼：睡眠EBP 的地标
+ gym:        {verb:'content', focus:true, front:.75},                       // 健身房：健康生活的地标
+ riceBowl:   {verb:'content', focus:true, front:1.05, r:1.35},              // 好食友街区的地标：饮食EBP
+ toastHouse: {verb:'content', focus:true, front:.7, r:1},                   // 好食友街区：吐司屋 → 习惯打卡（产品占位）
  oldHall:    {verb:'content', focus:true},
  iceCream:   {verb:'content', focus:true, front:.35},
  tiki:       {verb:'content', focus:true},
@@ -74,6 +81,7 @@ window.INTERACT_DEFS={
  boatSign:   {verb:'call', front:.3},
 
  // —— 番茄平原 ——
+ 'town:sheep':{verb:'collect', once:true, react:'bounce', pop:'#e7dcff', score:1}, // 好生活之城：树后睡着的三只，点一下数一只（walk.js 接着数、敲钟）
  sheep:      {verb:'content', r:.65},                           // 羊：咩咩叫 → 喂番茄 / 骑上去（坐骑）
  magazine:   {verb:'content', front:.3},                        // 站台上的《番茄列车手册》
  noticeBoard:{verb:'content', front:.35},                       // 隧道口告示牌
