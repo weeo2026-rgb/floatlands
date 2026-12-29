@@ -15,7 +15,10 @@ const box=(g,x,y,w,h,c)=>poly(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],c);
 const dot=(g,x,y,r,c,ry=r)=>{g.beginPath();g.ellipse(x,y,r,ry,0,0,PI2);g.fillStyle=c;g.fill();g.stroke()};
 const house=(roof,wall='#fff3dc')=>g=>{box(g,-.68,-.1,1.36,.9,wall);poly(g,[[-.98,0],[0,-.92],[.98,0]],roof)};
 const GLYPH={
- house:house('#e0604a'),saloon:house('#b8723f','#f0c690'),barn:house('#d6453a','#ffd9c4'),greenhouse:house('#8fdcc6','#e2fbf2'),supermarket:house('#ffb347'),
+ house:house('#e0604a'),railHouse:house('#d8402f'),glassHouse(g){g.save();g.scale(1.25,1);house('#a6e6e0','#e2fbf6')(g);g.restore();box(g,-.25,.15,.5,.65,'#5fae5b')},
+ coldStore(g){box(g,-.95,-.55,1.9,1.4,'#e6f3fa');box(g,-1.08,-.85,2.16,.36,'#7fb4d6');box(g,-.32,.05,.64,.8,'#8fc4de')},
+ scarecrow(g){box(g,-.08,-.2,.16,1.1,'#8a5a38');box(g,-.75,-.05,1.5,.2,'#5a8fc0');dot(g,0,-.45,.34,'#f4e0b6');poly(g,[[-.65,-.6],[0,-1.15],[.65,-.6]],'#f2c94c')},
+ saloon:house('#b8723f','#f0c690'),barn:house('#d6453a','#ffd9c4'),greenhouse:house('#8fdcc6','#e2fbf2'),supermarket:house('#ffb347'),
  cafe:house('#c0563f'),oldHall:house('#7a95b8'),gym:house('#2f6fd6','#ffe08a'),tiki:house('#dcab55','#b97a4b'),iceCream:house('#ff9ac0'),
  church(g){box(g,-.2,-1.05,.4,.9,'#fff3dc');house('#8d6fb0')(g)},
  talkHut(g){house('#e8b64c','#a85a4a')(g)},
@@ -41,7 +44,7 @@ const GLYPH={
 const ISLE={house:house('#5fa9a6'), // 正念海岛自己的样子：青绿屋顶的小屋、大一号的红白灯塔
  lighthouse(g){const w=y=>.27+(y+.35)*.13;poly(g,[[-w(-.35),-.35],[w(-.35),-.35],[w(.95),.95],[-w(.95),.95]],'#ffffff');for(const [a,b] of [[-.1,.2],[.52,.95]])poly(g,[[-w(a),a],[w(a),a],[w(b),b],[-w(b),b]],'#ee5a4a');
   box(g,-.2,-.78,.4,.34,'#ffd84a');box(g,-.44,-.48,.88,.15,'#5a5f78');poly(g,[[-.32,-.76],[0,-1.14],[.32,-.76]],'#ee5a4a')}};
-const SIZE={cliffHome:1.05,rockPillar:.7,umbrella:.85,banyan:1.35,volcano:1.7,hotSpring:1.35,vineCave:1.35,ferris:2.2,campfire:.95,questBoard:.95,fountain:1.05,carousel:.9,mascot:1.1,flag:1.15,iceCream:.85,waterTower:1.1};
+const SIZE={cliffHome:1.05,rockPillar:.7,umbrella:.85,banyan:1.35,volcano:1.7,hotSpring:1.35,vineCave:1.35,ferris:2.2,campfire:.95,questBoard:.95,fountain:1.05,carousel:.9,mascot:1.6,railHouse:1.05,glassHouse:1.5,coldStore:1.35,scarecrow:.85,flag:1.15,iceCream:.85,waterTower:1.1};
 const TREE={rainTree:['#2f8a4c',.42],pine:['#3d8f4e',.27],roundTree:['#58ad4c',.3],acacia:['#9cb648',.34],palm:['#3fa866',.28],cactus:['#4f9c57',.17]};
 const BLOCK={town:'#ffe6cc'}; // 只有城市要把一栋栋楼画成方块，别的地块有地标小图就够了
 
@@ -49,6 +52,7 @@ window.MiniMap=function(o){
  const cs=Math.cos(o.th0),sn=Math.sin(o.th0),mx=(x,z)=>x*cs-z*sn,my=(x,z)=>x*sn+z*cs; // 地块坐标 → 地图坐标（右、下）
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,cells=CELLS.map(([u,v])=>[u,v,cell(u,v)]);
  const I=o.isle; // 正念海岛的布局数据：码头、浪、雾海
+ const FM=o.farm; // 番茄平原的布局数据：直路、站台、大棚、羊圈
  const RW=Math.max(...cells.map(([u,v])=>Math.hypot(Math.abs(u)+.5,Math.abs(v)+.5)))+.35;
 
  /* ---------- 分层：相近的颜色、差不多高的格子算同一片（棋盘格的深浅合并掉） ---------- */
@@ -83,13 +87,22 @@ window.MiniMap=function(o){
   const cv=document.createElement('canvas');cv.width=cv.height=M;cv.getContext('2d').putImageData(im,0,0);return cv}
  function paintBase(px){const cv=document.createElement('canvas');cv.width=cv.height=px;const g=cv.getContext('2d'),K=px/(2*RW),P=(x,z)=>[(mx(x,z)+RW)*K,(my(x,z)+RW)*K];
   g.imageSmoothingQuality='high';g.drawImage(terrainImg(Math.min(900,px*2)),0,0,px,px);
+  if(FM){const quad=(x0,z0,x1,z1,c,line)=>{g.beginPath();[[x0,z0],[x1,z0],[x1,z1],[x0,z1]].forEach((p,i)=>i?g.lineTo(...P(...p)):g.moveTo(...P(...p)));g.closePath();if(c){g.fillStyle=c;g.fill()}if(line){g.strokeStyle=line;g.lineWidth=LW;g.stroke()}},LW=Math.max(1.4*DPR,K*.07),r=.27,road='#f7e6b4';
+   g.lineJoin='round';for(const [a,b,c,d] of FM.road)quad(Math.min(a,c)-r,Math.min(b,d)-r,Math.max(a,c)+r,Math.max(b,d)+r,road);quad(...FM.plaza,road); // 直路、站前广场
+   const [px0,,px1,pz1]=FM.plaza;quad(px0+.05,pz1,px1-.05,pz1+.52,'#e0604a',INK); // 站台（红雨棚）
+   g.fillStyle='#ee4a3a';FM.map.forEach((row,j)=>[...row].forEach((k,i)=>{if(k==='F'){g.beginPath();g.arc(...P(i-6.5,j-6.5),K*.15,0,PI2);g.fill()}})); // 番茄田
+   const [gx0,gz0,gx1,gz1]=FM.glass;quad(gx0,gz0,gx1,gz1,'#d9f7f1',INK);for(let i=0;i<FM.rack.length;i+=5){const [x,z]=FM.rack[i];quad(x-.1,z-.17,FM.rack[i+4][0]+.1,z+.17,'#5fae5b')} // 大棚：真实大小，里面一条条种植槽
+   g.strokeStyle=road;g.lineWidth=LW*2;g.beginPath();g.moveTo(...P(FM.door[0]+.1,gz1));g.lineTo(...P(FM.door[1]-.1,gz1));g.stroke();
+   for(const [c,w] of [[INK,2.4],['#fff3dc',1.1]]){g.strokeStyle=c;g.lineWidth=w*LW;g.beginPath();g.lineCap='round';for(const [a,b] of FM.pen){g.moveTo(...P(...a));g.lineTo(...P(...b))}g.stroke()} // 羊圈
+   for(const [x,z] of FM.sheep){const [a,b]=P(x,z);g.strokeStyle=INK;g.lineWidth=DPR;g.fillStyle='#fff';g.beginPath();g.ellipse(a,b,K*.27,K*.2,0,0,PI2);g.fill();g.stroke();g.fillStyle=INK;g.beginPath();g.arc(a+K*.25,b-K*.06,K*.11,0,PI2);g.fill()}
+   g.lineCap='butt'}
   if(o.train){const T=o.train.T;for(const [w,c,ds] of [[.3,'#8a6a52',[]],[.13,'#f3e6d0',[]]]){g.strokeStyle=c;g.lineWidth=K*w;g.setLineDash(ds);g.beginPath();let on=false; // 铁轨：只画地面上的，山洞里和崖壁下的不画
     for(let d=0;d<=T.L;d+=.1){const p=T.at(d),vis=p.y>.1&&!solidAt(p.x,p.y,p.z);if(vis){const q=P(p.x,p.z);on?g.lineTo(...q):g.moveTo(...q)}on=vis}g.stroke()}g.setLineDash([])}
   for(const t of o.props){const T=TREE[t.n];if(!T||!t.g.parent)continue;const [x,y]=P(t.x,t.z),r=K*T[1]*Math.min(1.15,Math.max(.6,t.s||1)),c=vivid(rgb(o.sc(T[0])));g.fillStyle=`rgb(${mul(c,.72)})`;g.beginPath();g.arc(x,y+r*.28,r,0,PI2);g.fill();g.fillStyle=`rgb(${c})`;g.beginPath();g.arc(x,y,r,0,PI2);g.fill()}
   if(I){g.lineCap='round';const line=(pts,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke()};
    const [dx,dz,n]=I.dock,a=P(dx,dz-.15),b=P(dx,dz+n*.27);g.lineCap='butt';line([a,b],K*.62,INK);line([a,b],K*.62-2.2*DPR,'#d39a5e');for(let i=1;i<4;i++){const z=dz-.15+(n*.27+.15)*i/4;line([P(dx-.27,z),P(dx+.27,z)],DPR,'#8a5a38')} // 码头
    g.lineCap='round';const S=I.surf;for(let i=0;i<3;i++){const x=S.x0+(S.x1-S.x0)*(i+.5)/3,q=[];for(let k=-6;k<=6;k++)q.push(P(x-.16*(1-(k/6)**2),S.z+k/6*S.w*.8));line(q,K*.3,'#3fa6e6');line(q,K*.13,'#ffffff')}} // 三道浪
-  const L=[...o.pts,...o.props].filter(p=>GLYPH[p.name||p.n]&&(!p.g||p.g.parent)).map(p=>({n:p.name||p.n,q:P(p.x,p.z)})).sort((a,b)=>a.q[1]-b.q[1]);
+  const L=[...o.pts,...o.props].filter(p=>GLYPH[p.name||p.n]&&!(FM&&(p.name||p.n)==='glassHouse')&&(!p.g||p.g.parent)).map(p=>({n:p.name||p.n,q:P(p.x,p.z)})).sort((a,b)=>a.q[1]-b.q[1]);
   for(const {n,q} of L){const s=Math.max(K*.62,px*.036)*(I&&n==='lighthouse'?1.9:SIZE[n]||1.15);g.save();g.translate(q[0],q[1]-s*(I&&n==='lighthouse'?.6:.25));g.scale(s,s);g.lineJoin='round';g.lineCap='round';g.strokeStyle=INK;g.lineWidth=Math.max(.13,1.1*DPR/s);(I&&ISLE[n]||GLYPH[n])(g);g.restore()}
   return cv}
 

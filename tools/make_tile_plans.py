@@ -1,5 +1,5 @@
 """另外四块地的分区草图：番茄平原 / 好生活之城 / 正念海岛 / 发展峡谷
-平原、城只画图，不改游戏；发展峡谷、正念海岛已经搭好，跑它们会同时重写 src/biomes/desert-plan.js、island-plan.js（草图和游戏同一份数据）。坐标和游戏一致（u 向东、v 向南，1 = 1 格），确认后按这份坐标搭。
+城只画图，不改游戏；峡谷、海岛、平原已经搭好，跑它们会同时重写 src/biomes/ 下的 desert-plan.js、island-plan.js、plains-plan.js（草图和游戏同一份数据）。坐标和游戏一致（u 向东、v 向南，1 = 1 格），确认后按这份坐标搭。
 改布局就改各地块函数里的坐标，再跑：python3 tools/make_tile_plans.py
 输出 docs/地块草图/<地块>_分区草图.svg / .png，并在终端打印自检（路通不通、宽敞地面估算）"""
 import math,random,os,subprocess,json,sys
@@ -184,67 +184,101 @@ CAL=.77 # 平面估算偏乐观：同一算法在峡谷上得 43%，游戏里实
 SUB='上方为北，一小格 = 游戏里 1 格。这是草图，游戏里还没动。'
 
 # ═════════ 番茄平原 10×10 → 14×14 ═════════
+# 叙事（用户 2026-12-29 定）：做番茄钟＝乘坐列车，在车站发车；大番茄是整块地的象征，立在出生点。番茄田和列车什么关系，不许提
+# 铁轨走向照星球展示页（planet-train.js 的 WAY）：东南从地下坡道出来 → 贴着地块边往西、往北 → 北边过红拱桥去发展峡谷；没有山
 def plains():
     cells=[(i-6.5,j-6.5) for i in range(14) for j in range(14)];cells=[c for c in cells if abs(c[0])+abs(c[1])<=11]
-    pond={(u,v) for u in(1.5,2.5,3.5) for v in(4.5,5.5)}
-    def h(u,v):
-        if (u,v) in pond:return 0
-        if u<=-3.5 and v<=-3.5 and -u-v>=9:return .75+.5*(-u-v-9)+.25     # 西北群山
-        if v==-6.5 and u<0:return .75
-        if abs(u)>=5.5 and 1.5<=v<=3.5:return 1.25 if abs(u)==5.5 else 1.75  # 两座隧道山
-        if u>=3.5 and v<=-4.5:return 1.0                                       # 风车坡
-        if u>=2.5 and v<=-3.5:return .6
-        return .25
-    s=Plan('番茄平原',14,cells,h,lambda u,v:(u,v) in pond);s.tags=[]
-    farm={(u,v) for u in(-3.5,-2.5,-1.5,-.5) for v in(-4.5,-3.5)}|{(u,v) for u in(-5.5,-4.5) for v in(-.5,.5)}
-    def gr(u,v):
-        if (u,v) in pond:return '#5cc3e8'
-        if (u,v) in farm:return '#b98a5c'
-        k=h(u,v);return '#c9e8a6' if k<.3 else '#b4da8c' if k<.7 else '#a3cd7c' if k<1.1 else '#8fbd6c' if k<1.6 else '#7dab60'
-    s.begin(SUB,gr);s.edges()
-    s.zone((-2.7,-.9),(1.7,1.35),'#ffd3c4');s.zone((3.2,-1.4),(1.35,1.3),'#ffe39a');s.zone((.4,1.0),(2.3,.85),'#cfe0ff')
-    c=(.2,-.6)
-    s.road('去基础',bez(c,(-.8,-.6),(-1.6,-.8),(-2.6,-.8)));s.road('去进阶',bez(c,(1.2,-.6),(2.0,-1.0),(3.2,-1.3)))
-    s.road('去站台',line(c,(.3,1.2)));s.road('去番茄田',bez((-1.6,-.7),(-2.0,-1.4),(-2.0,-2.0),(-2.0,-2.7)))
-    s.road('上风车坡',bez((3.2,-1.3),(3.0,-2.4),(3.3,-3.2),(3.9,-4.3)))
-    s.road('西道口',bez((-2.6,-.8),(-3.4,.4),(-3.3,1.6),(-3.0,2.6))+bez((-3.0,2.6),(-2.8,3.8),(-2.6,4.4),(-1.9,4.9)))
-    s.road('东道口',bez((3.2,-1.3),(4.1,-.2),(4.1,1.4),(3.9,2.6))+bez((3.9,2.6),(3.7,3.6),(2.2,3.6),(.9,3.7))+bez((.9,3.7),(-.2,3.9),(-1.0,4.3),(-1.9,4.9)))
-    for z,r,col in(((-2.7,-.9),(1.66,1.31),'#ffd3c4'),((3.2,-1.4),(1.31,1.26),'#ffe39a')):s.a(f'<ellipse cx="{s.X(z[0])}" cy="{s.Y(z[1])}" rx="{r[0]*62}" ry="{r[1]*62}" fill="{col}" opacity=".7"/>')
-    tr=bez((-5.05,2.55),(-2,2.75),(2,2.75),(5.05,2.55));s.rail(tr)
-    s.rail(line((-5.6,3.9),(-4.7,5.9),(-3.6,6.8),(3.6,6.8),(4.7,5.9),(5.6,3.9)),True);s.lab(0,6.72,'崖壁栈道（铁轨走在草地下面的悬崖上）',5,14)
-    for u in(-5.05,5.05):s.a(f'<path d="M{s.X(u)-15:.1f} {s.Y(2.95):.1f} v-26 a15 15 0 0 1 30 0 v26Z" fill="#3b3340" stroke="#fff" stroke-width="2"/>');s.lab(u*1.17,2.1,'隧道山')
-    for u in(-3.05,3.92):s.a(f'<rect x="{s.X(u)-24:.1f}" y="{s.Y(2.66)-17:.1f}" width="48" height="34" fill="#d9b98a" stroke="#8a6a48" stroke-width="2"/>');s.lab(u,2.66,'道口',5,14)
-    s.box(.4,2.06,3.6,.42,'#c9b8a0','长站台',size=14,fg=INK,solid=False);s.box(2.5,1.35,.8,.6,'#d6553f','站房',size=14)
-    s.a(f'<rect x="{s.X(-.75)-9:.1f}" y="{s.Y(1.55)-7:.1f}" width="18" height="14" rx="2" fill="#fff" stroke="#c0392b" stroke-width="3"/>');s.lab(-.75,1.55,'列车手册',-13,14)
-    s.R(-4.35,1.75,.5,.2);s.a(f'<rect x="{s.X(-4.35)-15:.1f}" y="{s.Y(1.75)-8:.1f}" width="30" height="16" rx="3" fill="#b9844b" stroke="#6b4526" stroke-width="2"/>');s.lab(-4.35,1.75,'告示牌',-13,14)
+    RAMP=[(2.5,5.5),(3.5,5.5),(4.5,5.5)] # 下沉坡道占的三格
+    KNOLL=[(-4.5,2.5),(-3.5,2.5),(-4.5,3.5),(-3.5,3.5)] # 风车脚下垫高的四格（.45，一步能迈上去）
+    s=Plan('番茄平原',14,cells,lambda u,v:.7 if (u,v) in KNOLL else .25);s.tags=[] # 除了风车那一小块，全平
+    farm={(u,-4.5) for u in(-3.5,-2.5,-1.5)}|{(u,-3.5) for u in(-3.5,-2.5,-1.5)}|{(u,-2.5) for u in(-4.5,-3.5,-2.5,-1.5)}|{(u,-1.5) for u in(-4.5,-3.5,-2.5)}|{(u,-.5) for u in(-4.5,-3.5,-2.5)}|{(-3.5,.5)}
+    s.begin('上方为北，一小格 = 游戏里 1 格。已搭进游戏，和游戏用同一份数据。',lambda u,v:'#b98a5c' if (u,v) in farm else '#c9e8a6')
+    SP=(-.1,1.4);TOM=(-.1,-.55)
+    # 路：横平竖直。东西向一条大路，往北两条（冻库、大棚），往南一条到站台；大番茄、出生点、站台、冻库门在同一条直线上
+    ROAD=[]
+    def road(n,ps):
+        for (x0,z0),(x1,z1) in zip(ps,ps[1:]):ROAD.append([x0,z0,x1,z1])
+        s.road(n,[(x0+(x1-x0)*i/16,z0+(z1-z0)*i/16) for (x0,z0),(x1,z1) in zip(ps,ps[1:]) for i in range(17)],30,'#ecd9a4')
+    road('去番茄田',[SP,(-2.45,1.4)]);road('去大棚',[SP,(3.8,1.4),(3.8,-1.0)])
+    road('去冻库',[(1.2,1.4),(1.2,-4.35),(-.1,-4.35)]);road('去车站',[SP,(-.1,3.4)])
+    PZ=[-1.6,3.05,1.35,4.6] # 站前小广场：西边是车站，南边是站台，路从北边直着进来
+    s.a(f'<rect x="{s.X(PZ[0]):.1f}" y="{s.Y(PZ[1]):.1f}" width="{(PZ[2]-PZ[0])*s.P:.1f}" height="{(PZ[3]-PZ[1])*s.P:.1f}" rx="6" fill="#ecd9a4"/>')
+    # 铁轨
+    TR=[(6.5,-.55,2.2),(6.5,-.55,3.8),(6.1,-.53,4.9),(5.3,-.47,5.42),(4.9,-.42,5.5),(4.0,-.2,5.5),(3.0,.05,5.5),(2.0,.22,5.5),(1.2,.25,5.5),(-.4,.25,5.5),(-2.0,.25,5.5),(-3.5,.25,5.5),(-4.75,.25,5.2),(-5.7,.25,4.4),(-6.3,.25,3.1),(-6.45,.25,1.0),(-6.45,.25,-2.6),(-6.05,.25,-4.25),(-5.2,.25,-5.2),(-4.6,.25,-6.2),(-4.45,.25,-7.4),(-4.45,.25,-10.4)] # x, 高, z：贴着地块边走。前五点在地下，最后两点在桥上，末端藏进云里
+    tr=[p for p in spline([(x,z) for x,y,z in TR[7:]]) if p[1]>-7.65]
+    P=s.P;s.a(f'<rect x="{s.X(-4.47)-19:.1f}" y="{s.Y(-7.72):.1f}" width="38" height="{1.1*P:.1f}" fill="#b92f2c"/>')
+    s.rail(tr)
+    s.a(f'<path d="M{s.X(-4.47)-19:.1f} {s.Y(-7.72):.1f} v{1.1*P:.1f} M{s.X(-4.47)+19:.1f} {s.Y(-7.72):.1f} v{1.1*P:.1f}" stroke="#e23b30" stroke-width="7" stroke-linecap="round"/>');s.lab(-3.95,-7.22,'红拱桥：往发展峡谷',0,15,'start')
+    # 下沉坡道：和地面齐平，铁轨慢慢没进去
+    s.R(3.5,5.5,3.0,1.0)
+    for i in range(12):s.a(f'<rect x="{s.X(2+i*.25):.1f}" y="{s.Y(5.2):.1f}" width="{.26*P:.1f}" height="{.6*P:.1f}" fill="{shade("#b99a74",1-i*.075)}"/>')
+    s.a(f'<rect x="{s.X(2):.1f}" y="{s.Y(5.17):.1f}" width="{3*P:.1f}" height="{.66*P:.1f}" fill="none" stroke="#8aa968" stroke-width="5"/>');s.lab(3.6,5.5,'地下坡道',38,15)
+    s.a(f'<path d="M{s.X(1.6):.1f} {s.Y(6.05):.1f} h-60 m10 -7 l-10 7 l10 7 M{s.X(-5.75):.1f} {s.Y(-.6):.1f} v-60 m-7 10 l7 -10 l7 10" fill="none" stroke="#1f6fe0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>')
+    s.box(-.1,4.9,2.85,.6,'#c9b8a0','长站台',size=14,fg=INK,solid=False)
+    HS=(-2.15,3.55);s.box(*HS,.62,.95,'#d6553f','车站',size=15);s.lab(-.1,3.75,'站前小广场',0,14)
+    s.a(f'<rect x="{s.X(.78)-9:.1f}" y="{s.Y(4.98)-7:.1f}" width="18" height="14" rx="2" fill="#fff" stroke="#c0392b" stroke-width="3"/>');s.lab(1.45,4.98,'列车手册',5,14,'start')
+    # 露天番茄田（初级）
+    def tom(u,v,r=8.5):s.a(f'<circle cx="{s.X(u):.1f}" cy="{s.Y(v):.1f}" r="{r}" fill="#5fae4c"/><circle cx="{s.X(u)+2:.1f}" cy="{s.Y(v)+1:.1f}" r="{r*.53:.1f}" fill="#e8392c"/>')
     for u,v in sorted(farm):
         for a1 in(-.25,.25):
-            for b1 in(-.25,.25):s.C(u+a1,v+b1,.07);s.a(f'<circle cx="{s.X(u+a1):.1f}" cy="{s.Y(v+b1):.1f}" r="8.5" fill="#5fae4c"/><circle cx="{s.X(u+a1)+2:.1f}" cy="{s.Y(v+b1)+1:.1f}" r="4.5" fill="#e8392c"/>')
-    s.lab(-2,-4,'大番茄田',5);s.lab(-5,0,'小番茄田',5)
-    s.box(-5.2,-1.85,1.5,.8,'#8fcfd0','温室',fg=INK)
-    s.disc(-3.1,-1.45,.5,'#e8392c');s.a(f'<path d="M{s.X(-3.1)-14:.1f} {s.Y(-1.45)-16:.1f} l14 8 14-8-8 14h-12Z" fill="#4c9a3f"/>');s.lab(-3.1,-1.45,'大番茄',8)
-    s.box(1.3,-3.2,1.3,1.1,'#c0483a','谷仓')
-    s.disc(4.9,-5.1,.45,'#f4efe6');s.a(f'<g transform="translate({s.X(4.9):.1f} {s.Y(-5.1):.1f}) rotate(20)" stroke="#d6553f" stroke-width="7" stroke-linecap="round"><path d="M-40 0H40M0-40V40"/></g>');s.lab(4.9,-5.1,'大风车',58)
-    x0,y0,x1,y1=4.75,-1.9,6.6,.3
-    s.a(f'<rect x="{s.X(x0):.1f}" y="{s.Y(y0):.1f}" width="{(x1-x0)*62:.1f}" height="{(y1-y0)*62:.1f}" rx="8" fill="#d3efb0" stroke="#a87b4a" stroke-width="5" stroke-dasharray="14 5"/>')
-    for w in((x0+x1)/2,y0,x1-x0,.06),((x0+x1)/2,y1,x1-x0,.06),(x1,(y0+y1)/2,.06,y1-y0),(x0,-1.35,.06,1.1):s.R(*w)
-    for u,v in((5.3,-1.2),(6.0,-.4)):s.C(u,v,.2);s.a(f'<ellipse cx="{s.X(u):.1f}" cy="{s.Y(v):.1f}" rx="17" ry="13" fill="#fff" stroke="#8a8a96" stroke-width="2.5"/><circle cx="{s.X(u)+15:.1f}" cy="{s.Y(v)-3:.1f}" r="6" fill="#4a4550"/>')
-    s.lab(5.7,-.75,'羊圈',5)
-    s.a(f'<path d="M{s.X(.85):.1f} {s.Y(5.0):.1f} L{s.X(1.7):.1f} {s.Y(4.85):.1f}" stroke="#6b4526" stroke-width="5" stroke-linecap="round"/>');s.lab(.55,5.0,'钓鱼',5);s.lab(2.5,5,'池塘',5,16)
-    s.board(-.85,-1.55);s.spawn(.2,-.45);s.gate(-1.95,5.0)
-    for u,v,k in((-5.7,-4.0,1),(-5.0,-5.0,1.1),(-4.2,-5.6,1),(-3.1,-6.4,.9),(-1.3,-6.45,.9),(-6.4,-3.3,.8),(6.3,1.75,.9),(5.7,3.2,.8),(6.4,3.3,.9),(-6.3,1.75,.9),(-6.4,3.2,.9)):s.pine(u,v,k)
-    big=s.scatter(11,1.7,lambda u,v:not((u+2.7)**2/3.6+(v+.9)**2/2.6<1 or (u-3.2)**2/2.6+(v+1.4)**2/2.6<1 or abs(v-2.6)<.75 or (abs(u-.4)<2.6 and .3<v<2.2)) and v>-6 and h(*s.cell((u,v)))<.7 and s.cell((u,v)) not in farm and not(x0<u<x1 and y0<v<y1),s.tree,5,.55)
-    s.lab(-5.0,-4.55,'西北群山',5,16)
-    s.tag(-2.35,-.35,'拖延改善·基础','#c8452f');s.tag(3.25,-1.75,'拖延改善·进阶','#a8740a');s.tag(.45,.72,'番茄列车','#1f6fe0')
-    s.goals=[('大番茄',(-2.9,-.7)),('风车',(4.5,-4.6)),('谷仓',(1.3,-2.3)),('温室',(-5,-1.2)),('羊圈',(5.2,-.4)),('钓鱼',(.7,4.9)),('传送门',(-1.95,5.0)),('手册',(-.75,1.4)),('告示牌',(-4.3,2))]
+            for b1 in(-.25,.25):s.C(u+a1,v+b1,.07);tom(u+a1,v+b1)
+    s.lab(-2.75,-3,'露天番茄田',5,17)
+    SC=(-2.45,.35);s.C(*SC,.1);s.a(f'<path d="M{s.X(SC[0]):.1f} {s.Y(SC[1])+14:.1f} v-30 M{s.X(SC[0])-15:.1f} {s.Y(SC[1])-4:.1f} h30" stroke="#8a5a32" stroke-width="5" stroke-linecap="round"/><circle cx="{s.X(SC[0]):.1f}" cy="{s.Y(SC[1])-16:.1f}" r="9" fill="#f2c94c" stroke="#8a5a32" stroke-width="2.5"/>');s.lab(*SC,'稻草人',30,14)
+    # 番茄大棚（进阶）：玻璃的，门开着，能走进去
+    G0,G1,G2,G3=1.6,-5.8,5.9,-1.2;s.a(f'<rect x="{s.X(G0):.1f}" y="{s.Y(G1):.1f}" width="{(G2-G0)*P:.1f}" height="{(G3-G1)*P:.1f}" rx="8" fill="#c9eef0"/>')
+    RACK=[];DOOR=(3.35,4.25) # 五排长槽，中间一条宽过道直通大门
+    for v in(-5.35,-4.45,-3.5,-2.6,-1.75):
+        for u0 in(2.0,4.5):
+            s.a(f'<rect x="{s.X(u0-.16):.1f}" y="{s.Y(v)-12:.1f}" width="{1.44*P:.1f}" height="24" rx="5" fill="#a97a50"/>')
+            for i in range(5):u=u0+i*.28;s.C(u,v,.1);tom(u,v,8.5);RACK.append([round(u,2),v])
+    for a,b in(((G0,G1),(G2,G1)),((G2,G1),(G2,G3)),((G0,G1),(G0,G3)),((G0,G3),(DOOR[0],G3)),((DOOR[1],G3),(G2,G3))):
+        s.a(f'<path d="M{s.X(a[0]):.1f} {s.Y(a[1]):.1f} L{s.X(b[0]):.1f} {s.Y(b[1]):.1f}" stroke="#4f9ea3" stroke-width="7" stroke-linecap="round"/>');s.R((a[0]+b[0])/2,(a[1]+b[1])/2,abs(a[0]-b[0])+.06,abs(a[1]-b[1])+.06)
+    s.lab(3.75,-3.05,'番茄大棚（能走进去）',5,16)
+    # 番茄冻库：传送门藏在门里
+    s.box(-.1,-5.55,1.7,1.25,'#7fb2d6',None);s.T(s.X(-.1),s.Y(-5.6),'番茄冻库',17,'#fff',700,'middle')
+    s.a(f'<rect x="{s.X(-.1)-17:.1f}" y="{s.Y(-4.95)-8:.1f}" width="34" height="13" rx="3" fill="#eafaff" stroke="#3a6d92" stroke-width="3"/>')
+    for i in range(5):s.a(f'<circle cx="{s.X(-.1)-22+i*11:.1f}" cy="{s.Y(-4.72)+(i%2)*4:.1f}" r="{8-(i%2)*2}" fill="#fff" opacity=".85"/>')
+    s.lab(-.1,-4.72,'门缝冒冷气＝传送门',27,14)
+    # 大番茄：整块地的象征
+    s.a(f'<ellipse cx="{s.X(TOM[0]):.1f}" cy="{s.Y(TOM[1])+6:.1f}" rx="{.98*P:.1f}" ry="{.95*P:.1f}" fill="#f4efe6" stroke="#c9b8a0" stroke-width="3"/>')
+    s.disc(*TOM,.8,'#e8392c',solid=.72);x,y=s.X(TOM[0]),s.Y(TOM[1]);s.a(f'<path d="M{x-26:.1f} {y-27:.1f} l26 13 26-13-14 24h-24Z" fill="#4c9a3f"/>');s.lab(*TOM,'大番茄',20,20)
+    # 风车 + 羊
+    W=(-4.0,3.0);s.a(f'<rect x="{s.X(-5):.1f}" y="{s.Y(2):.1f}" width="{2*P:.1f}" height="{2*P:.1f}" rx="8" fill="#dcf2bd" stroke="#8aa968" stroke-width="4"/>');s.disc(*W,.52,'#f4efe6');s.a(f'<g transform="translate({s.X(W[0]):.1f} {s.Y(W[1]):.1f}) rotate(20)" stroke="#d6553f" stroke-width="6" stroke-linecap="round"><path d="M-58 0H58M0-58V58"/></g>');s.lab(*W,'风车（垫高一级）',52,14)
+    HID=(5.05,-4.9);s.a(f'<circle cx="{s.X(HID[0]):.1f}" cy="{s.Y(HID[1]):.1f}" r="25" fill="#f8e6a8" stroke="#a8740a" stroke-width="3" stroke-dasharray="6 6"/>')
+    def sheep(u,v):s.a(f'<ellipse cx="{s.X(u):.1f}" cy="{s.Y(v):.1f}" rx="15" ry="11" fill="#fff" stroke="#8a8a96" stroke-width="2.5"/><circle cx="{s.X(u)+13:.1f}" cy="{s.Y(v)-3:.1f}" r="5.5" fill="#4a4550"/>')
+    sheep(*HID);s.lab(4.9,-4.9,'溜进来睡觉的羊',38,14)
+    x0,y0,x1,y1=4.3,1.0,6.6,3.1
+    s.a(f'<rect x="{s.X(x0):.1f}" y="{s.Y(y0):.1f}" width="{(x1-x0)*P:.1f}" height="{(y1-y0)*P:.1f}" rx="8" fill="#d3efb0"/>')
+    PEN=(((x0,y0),(5.2,y0)),((6.0,y0),(x1,y0)),((x1,y0),(x1,y1)),((x0,y1),(x1,y1)),((x0,y0),(x0,1.6)),((x0,2.4),(x0,y1)))
+    for a,b in PEN:
+        s.a(f'<path d="M{s.X(a[0]):.1f} {s.Y(a[1]):.1f} L{s.X(b[0]):.1f} {s.Y(b[1]):.1f}" stroke="#a87b4a" stroke-width="6" stroke-linecap="round"/>');s.R((a[0]+b[0])/2,(a[1]+b[1])/2,abs(a[0]-b[0])+.06,abs(a[1]-b[1])+.06)
+    HOOF=spline([(5.6,1.4),(5.45,.4),(4.7,-.45),(3.95,-1.0),(3.8,-2.4),(3.85,-4.2),(4.5,-4.85)],5)
+    for u,v in HOOF:s.a(f'<circle cx="{s.X(u):.1f}" cy="{s.Y(v):.1f}" r="3.6" fill="#8a6a3a"/>')
+    for u,v in((5.0,1.8),(5.95,2.25)):s.C(u,v,.2);sheep(u,v)
+    s.lab(5.45,2.85,'羊圈',5);s.lab(5.6,.35,'缺口、蹄印',5,13,'start')
+    s.spawn(*SP)
+    big=[(-4.5,-3.6),(-5.5,-1.75),(-5.45,.15),(-1.7,-5.6),(-2.75,-5.65),(6.5,.05),(5.3,4.1),(6.5,4.0)] # 只留露天番茄田旁边和羊圈旁边的，中间空出来
+    for i,(u,v) in enumerate(big):s.tree(u,v,.95+(i%3)*.07)
+    s.tag(-3.9,1.4,'拖延改善·基础','#c8452f');s.tag(3.75,-6.35,'拖延改善·进阶','#a8740a');s.tag(-1.45,2.65,'番茄列车','#1f6fe0')
+    NH=[['hop',.85,2.2,.6],['wave',-1.2,2.3,.9],['idle',.85,3.9,.5]]
+    s.goals=[('大番茄',(-.1,.6)),('车站',(-1.5,3.55)),('稻草人',(-2.2,.7)),('大棚最里面',(3.8,-5.3)),('大棚侧道',(2.4,-4.0)),('冻库门',(-.1,-4.5)),('风车',(-3.2,2.3)),('羊圈',(4.7,2.0)),('大棚里的羊',(4.4,-4.9)),('站台',(.3,4.4)),('坡道边',(3.6,4.7))]
+    # —— 写进游戏：src/biomes/plains-plan.js ——
+    z=lambda c:'F' if c in farm else 'R' if c in RAMP else 'H' if c in KNOLL else '.'
+    DP=dict(track=TR,stop=[-1.93,5.5],spawn=SP,tomato=TOM,house=HS,road=ROAD,plaza=PZ,
+        glass=[G0,G1,G2,G3],door=DOOR,rack=RACK,cold=[-.1,-5.55],crow=SC,mill=W,hid=HID,pen=PEN,sheep=[[5.0,1.8],[5.95,2.25]],hoof=[[round(c,2) for c in p] for p in HOOF],
+        tree=[[round(u,2),round(v,2)] for u,v in big],nh=NH)
+    js=['/* 番茄平原布局数据：由 tools/make_tile_plans.py plains 生成，别手改（草图和游戏用的是同一份）','   map：F 番茄田 · R 下沉坡道 · H 风车脚下垫高的草地 · . 草地 */','window.PLAINS_PLAN={',' map:[']
+    js+=['  '+json.dumps(''.join(z((i-6.5,j-6.5)) for i in range(14)))+',' for j in range(14)]+[' ],']
+    js+=[f' {k}:{json.dumps(v,separators=(",",":"))},' for k,v in DP.items()]
+    with open(os.path.join(ROOT,'src/biomes/plains-plan.js'),'w') as f:f.write('\n'.join(js)[:-1]+'\n};\n')
     m=s.measure()
-    s.finish([('#c8452f','拖延改善·基础','出门就到，最好走',['地标：大番茄（番茄钟）','旁边：大小两片番茄田、温室']),
-      ('#a8740a','拖延改善·进阶','要往坡上走一段',['地标：大风车，立在坡顶，老远就能看见','旁边：谷仓、羊圈']),
-      ('#1f6fe0','番茄列车','横穿整块地',['地标：车站和站台；手册、告示牌都在沿线','南边过了道口是池塘钓鱼，专门用来歇脚'])],
-     [('密','西北群山和两座隧道山，松树都在山上'),('中',f'田边、池塘边散种圆树 {len(big)} 棵'),('空','三个分区、一圈环路、整片南边草地')],
-     [('W','← 西：铁轨过桥接到发展峡谷「有效努力」','#8a4a1d')],
-     ['地块 10×10 → 14×14，西北有群山，东西两头是隧道山，南边敞开','番茄 66 株 → 48 株，垄间留出走道',f'宽敞好走的地面 17% → 约 {m[2]*CAL:.0%}（估算，搭好后实测）'],
-     ['风车当「进阶」的地标，大番茄当「基础」的地标','羊、谷仓归进阶，温室和两片田归基础','北边只留矮丘和缓坡，不把四面围死'])
+    s.finish([('#c8452f','拖延改善·基础','出门左手边',['露天番茄田，田边立着稻草人']),
+      ('#a8740a','拖延改善·进阶','沿小路往东北',['室内番茄大棚：双连栋，五排长槽，走进去摘','羊圈篱笆缺一截，蹄印一路通进大棚','最里面两排番茄之间睡着一只羊']),
+      ('#1f6fe0','番茄列车','铁轨走向和星球上一致',['车站：在这里做番茄钟＝乘坐列车','车站、站台围着一块站前小广场','东南从地下开出来，沿西边往北，过桥去峡谷'])],
+     [('密',f'露天番茄田 {len(farm)*4} 株、大棚里 {len(RACK)} 株'),('中',f'圆树 {len(big)} 棵，只在番茄田和羊圈旁边'),('空','大番茄到站台之间一整片草地')],
+     [('E','→ 东：地下通好生活之城','#8a4a1d')],
+     ['地块 10×10 → 14×14，隧道山和池塘拿掉','大番茄搬到出生点放大，只当象征，番茄钟移到车站','谷仓 → 番茄冻库',f'宽敞好走的地面 17% → 约 {m[2]*CAL:.0%}（估算，搭好后实测）'],
+     ['传送门藏进冻库：门缝冒冷气当线索，推门就传送','铁轨过桥后伸出地块，列车开进云里再从地下回来','风车挪到西南空地，垫高一级、放大一半'])
 
 # ═════════ 好生活之城 12×12（不扩）═════════
 def town():

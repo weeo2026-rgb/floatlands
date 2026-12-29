@@ -20,6 +20,6 @@ function train(T,y,stop){const red='#d62828',dk='#3b2f3a',cars=[];
  A.push((t,dt)=>{
   if(wait>0)wait-=dt;else{const ahead=(sd-d+T.L*2)%T.L,behind=(d-sd+T.L*2)%T.L,sp=Math.min(1,Math.max(.18,ahead/1.6),Math.max(.25,behind/1.2));const nd=d+dt*sp;
    if(ahead>0&&ahead<=dt*sp+1e-6){d=sd;wait=3}else d=nd%T.L}
-  cars.forEach((c,k)=>{const p=T.at(d-gap[k]);c.position.set(p.x,(p.y!=null?p.y:y)+.05,p.z);if(p.ty!=null){M4.lookAt(V1.set(p.x+p.tx,p.y+p.ty,p.z+p.tz),V2.set(p.x,p.y,p.z),Y);c.quaternion.setFromRotationMatrix(M4)}else c.rotation.y=Math.atan2(p.tx,p.tz)});
+  cars.forEach((c,k)=>{const p=T.at(d-gap[k]);c.visible=!p.hid;c.position.set(p.x,(p.y!=null?p.y:y)+.05,p.z);if(p.ty!=null){M4.lookAt(V1.set(p.x+p.tx,p.y+p.ty,p.z+p.tz),V2.set(p.x,p.y,p.z),Y);c.quaternion.setFromRotationMatrix(M4)}else c.rotation.y=Math.atan2(p.tx,p.tz)});
   L0.updateMatrixWorld();
-  ps.forEach((q,k)=>{const p=(t*(wait>0?.35:.9)+k/6)%1;if(p<q.pp){L0.localToWorld(q.sp.set(0,.6,.24));PG.updateMatrixWorld(true);PG.worldToLocal(q.sp);q.hide=solidAt(L0.position.x,L0.position.y,L0.position.z)}q.pp=p;q.m.position.copy(q.sp).add(tmp.set(-.1*p,p*.6,0));q.m.scale.setScalar(.05+p*.16);q.m.material.opacity=q.hide?0:Math.min(1,(1-p)*1.6)})})}
+  ps.forEach((q,k)=>{const p=(t*(wait>0?.35:.9)+k/6)%1;if(p<q.pp){L0.localToWorld(q.sp.set(0,.6,.24));PG.updateMatrixWorld(true);PG.worldToLocal(q.sp);q.hide=!L0.visible||solidAt(L0.position.x,L0.position.y,L0.position.z)}q.pp=p;q.m.position.copy(q.sp).add(tmp.set(-.1*p,p*.6,0));q.m.scale.setScalar(.05+p*.16);q.m.material.opacity=q.hide?0:Math.min(1,(1-p)*1.6)})})}

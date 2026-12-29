@@ -59,7 +59,10 @@ window.INTERACT_DEFS={
  saloon:     {verb:'content', focus:true},
  greenhouse: {verb:'content', focus:true},
  barn:       {verb:'content', focus:true},
- mascot:     {verb:'content', focus:true, front:.45},                       // 番茄平原招牌：番茄吉祥物 → 番茄钟（产品占位）
+ mascot:     {verb:'poke', r:1.05, react:'bounce'},                         // 番茄平原的象征：大番茄，碰一下弹一弹
+ railHouse:  {verb:'content', focus:true, front:.55},                       // 番茄平原招牌：车站（卡片标题「番茄列车」）→ 番茄钟（产品占位）
+ scarecrow:  {verb:'content', focus:true, front:.45, r:.7},                 // 露天番茄田的地标
+ glassHouse: {verb:'content', focus:true, front:.45, r:.8},                 // 番茄大棚：在门口看名字，也能直接走进去摘
  cafe:       {verb:'content', focus:true},                                  // 好生活之城招牌：咖啡店 → 习惯打卡（产品占位）
  supermarket:{verb:'content', focus:true},
  church:     {verb:'content', focus:true},

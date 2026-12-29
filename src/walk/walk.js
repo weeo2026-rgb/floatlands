@@ -40,7 +40,7 @@ if(_sail)sailboat=function(...a){const n0=CUR.children.length;_sail.apply(this,a
 const SHEEP=[];const _sheep=window.sheep; // 羊：在羊圈里慢慢绕圈；能停下、能被骑走
 if(_sheep)sheep=function(x,y,z,s=1){const n0=CUR.children.length;_sheep.apply(this,arguments);const g=CUR.children.slice(n0).find(o=>o.isGroup);A.pop();
  const sh={g,cx:x,cz:z,y,ph:Math.random()*6,t:0,hold:0,ridden:false,hopT:0};SHEEP.push(sh);
- A.push((t,dt)=>{if(sh.ridden)return;if(sh.hold>0)sh.hold-=dt;else sh.t+=dt;const a=sh.t*.3+sh.ph,vx=-Math.sin(a)*.3,vz=Math.cos(a)*.22;
+ A.push((t,dt)=>{if(sh.ridden)return;if(sh.nap){g.position.set(x,sh.y-.12*s+Math.sin(t*1.6)*.008,z);g.rotation.y=.5;return}/* 睡着：趴在原地，肚子一起一伏 */if(sh.hold>0)sh.hold-=dt;else sh.t+=dt;const a=sh.t*.3+sh.ph,vx=-Math.sin(a)*.3,vz=Math.cos(a)*.22;
   const hp=sh.hopT>0?(sh.hopT-=dt,Math.sin(Math.max(0,sh.hopT)/.5*PI)*.18):0;
   g.position.set(sh.cx+Math.cos(a)*.3,sh.y+(sh.hold>0?0:Math.abs(Math.sin(t*5+sh.ph))*.03)+hp,sh.cz+Math.sin(a)*.22);if(sh.hold<=0)g.rotation.y=Math.atan2(-vz,vx)})};
 let FER=null;const _ferris=window.ferris; // 摩天轮：记下转轮和 12 个轿厢；能停下来上人，坐着时转快一点
@@ -52,7 +52,7 @@ let GYM=null;const _gym=window.gym; // 健身房：记下位置，冯老师蹲�
 if(_gym)gym=function(...a){const g=_gym.apply(this,a);GYM={x:g.position.x,y:g.position.y,z:g.position.z,ry:g.rotation.y};return g};
 // 小地图要画的树和不能互动的地标：顺手记下位置
 const MAPP=[];
-for(const n of ['pine','roundTree','acacia','palm','cactus','volcano','windmill','gym','carousel','fountain','rainTree']){const f=window[n];if(typeof f!=='function')continue;
+for(const n of ['pine','roundTree','acacia','palm','cactus','volcano','windmill','gym','carousel','fountain','rainTree','coldStore']){const f=window[n];if(typeof f!=='function')continue;
  window[n]=function(...a){const n0=CUR.children.length,r=f.apply(this,a),g=CUR.children[n0];if(g)MAPP.push({n,x:a[0],z:a[2],s:typeof a[3]==='number'&&!['gym','volcano','windmill'].includes(n)?a[3]:1,g});return r}}
 // 交互点：INTERACT_DEFS（src/walk/interact-defs.js）里登记的道具函数被地块代码调用时，记下位置、朝向和它造出来的东西
 const PTS=[],ptN={},DEFS=window.INTERACT_DEFS||{};
@@ -81,8 +81,8 @@ const fit=FITN>12?FITN/12*1.12:1,sb=11*fit+2;Object.assign(sun.shadow.camera,{le
 const N=FITN,C0=(N-1)/2,cellC=x=>Math.round(x+C0)-C0;
 
 /* ---------- 让路（第一步）：可移走的小东西 ---------- */
-// 门：五块地平行，每块地一扇门（进门选去哪块地 / 回星球）。SIDE＝陆地门放在地块哪一侧（只是选址，好进出、镜头看得见），海岛的门是海面上的漩涡，峡谷的门藏在瀑布后面
-const SIDE={town:[-1,0],forest:[-1,0],plains:[0,1]}; // 门落在 -SIDE 方向的边上；城市放东边公园那侧（西边被高楼挡住）
+// 门：五块地平行，每块地一扇门（进门选去哪块地 / 回星球）。SIDE＝陆地门放在地块哪一侧（只是选址，好进出、镜头看得见），海岛的门是海面上的漩涡，峡谷的门藏在瀑布后面，平原的门是冻库的门
+const SIDE={town:[-1,0],forest:[-1,0]}; // 门落在 -SIDE 方向的边上；城市放东边公园那侧（西边被高楼挡住）
 // 只动「没占格子」的小东西（树、石头、蘑菇、花），建筑都占了格子不会动
 const RM=[];// 候选：门选好后，门口和门前那条路上的会被移走
 {const keep=new Set();NH_ALL.forEach(n=>keep.add(n.g));
@@ -157,7 +157,7 @@ function comps(ST,FL){const c=new Int32Array(GW*GW).fill(-1),sizes=[];
 // 先假装可移走的小东西都不在，扫一遍：在最大的连通区域里，找最靠那一侧边、又最居中的平地，门前门后都要站得下
 const RMmesh=new Set();RM.forEach(r=>r.o.traverse(m=>RMmesh.add(m)));
 let gateK=-1,gateN=null,gatePath=[];
-if(B.id!=='island'&&B.id!=='desert'){const [sx,sz]=SIDE[B.id]||[1,0],nx=-sx,nz=-sz;gateN=[nx,nz];
+if(B.id!=='island'&&B.id!=='desert'&&B.id!=='plains'){const [sx,sz]=SIDE[B.id]||[1,0],nx=-sx,nz=-sz;gateN=[nx,nz];
  const P0=scan(stat.filter(m=>!RMmesh.has(m))),{c,sizes}=comps(P0.ST,P0.FL),main=sizes.indexOf(Math.max(...sizes));
  const okP=(x,z,f)=>{const k=at(x,z);return k>=0&&c[k]===main&&Math.abs(P0.FL[k]-f)<.13};
  const GP=B.id==='forest'&&window.FOREST_PLAN?FOREST_PLAN.gate:null; // 森林的门位置是布局里定好的
@@ -212,13 +212,6 @@ const GATE_LOOK={
   [[0,1.4,0,.32],[-.36,1.26,.05,.26],[.38,1.25,-.05,.27],[-.58,1.0,0,.2],[.59,.98,.03,.2],[0,1.2,.18,.2]].forEach(([x,y,z,r],i)=>mk(G.ico(r,0),i%2?'#6cc35a':'#4fae4c',{p:[x,y,z],to:g}));
   [-.66,.68].forEach((x,i)=>{mk(G.cyl(.025,.03,.09,6),'#f5e9d3',{p:[x,.045,.12],to:g});mk(G.sph(.065,8,5),i?'#ffd23f':'#e2476b',{p:[x,.1,.12],s:[1,.55,1],to:g})});
   portalDisc(g,col,.62,.4)},
- // 番茄平原：一颗立起来的大番茄圈，顶上绿色萼片和小梗
- plains(g,col){const T=mk(new THREE.TorusGeometry(.5,.13,10,28),'#e8392c',{p:[0,.68,0],to:g});
-  for(let i=0;i<5;i++){const a=i/5*PI*2;mk(G.cone(.07,.26,4),'#3f9a45',{p:[Math.sin(a)*.12,1.3,Math.cos(a)*.06],r:[PI/2-.5,a,0],to:g})}
-  mk(G.cyl(.03,.035,.16,6),'#2f7a35',{p:[0,1.38,0],r:[0,0,.25],to:g});
-  [-.2,.2].forEach(x=>mk(G.box(.16,.12,.24),'#b9844b',{p:[x,.06,0],to:g}));
-  A.push(t=>{T.rotation.z=Math.sin(t*1.2)*.05});
-  portalDisc(g,col,.68,.36)},
  // 好生活之城：红砖拱门，顶上一只会走的圆钟
  town(g,col){const br='#c9775a';[-.52,.52].forEach(x=>{mk(G.box(.17,1.05,.17),br,{p:[x,.52,0],to:g});mk(G.box(.22,.06,.22),'#f4efe6',{p:[x,1.08,0],to:g});mk(G.box(.22,.06,.22),'#f4efe6',{p:[x,.03,0],to:g})});
   mk(G.box(1.26,.14,.2),br,{p:[0,1.15,0],to:g});
@@ -254,6 +247,8 @@ if(B.id==='island'&&BOAT&&sea0>=0){// 漩涡放在默认镜头那一侧（+x +z�
  if(wk>=0){const x=kx(wk),z=kz(wk),l=Math.hypot(x,z)||1;whirlpool(x,wlv[wk]+.005,z,x/l,z/l)}else console.warn('[walk] 海岛漩涡找不到位置')}
 else if(B.id==='desert'&&BOAT&&window.DESERT_PLAN){// 峡谷：门藏在瀑布后面，坐皮艇撞进水帘就传送。复用漩涡那一套状态（whirl），只是动作换成直着冲进去 / 冲出来
  const [x,z,nx,nz]=DESERT_PLAN.gate,g=CUR.children.find(o=>o.userData.fall);if(g)GATES.push({x,z,nx,nz,armed:false,g,whirl:true,river:true,fall:g.userData.fall,key:'desert:waterfall'})}
+else if(B.id==='plains'&&window.PLAINS_PLAN){// 平原：门是番茄冻库的门。走近门自己推开，走到门口就传送
+ const [x,z]=PLAINS_PLAN.cold,g=CUR.children.find(o=>o.userData.cold);if(g)GATES.push({x,z:z+1,nx:0,nz:-1,armed:false,g,cold:g.userData.cold,key:'plains:coldStore'})}
 else if(gateK>=0)gate(kx(gateK),FL[gateK],kz(gateK),gateN[0],gateN[1],sc(B.acc));
 
 /* ---------- 主角出生 ---------- */
@@ -262,7 +257,7 @@ let mode='walk',sp0=-1,whirl=null;
 const fromGate=FROM&&GATES[0];
 if(fromGate&&fromGate.whirl&&BOAT){mode='boat';whirl={g:fromGate,ph:'out',t:0,r:.05,a:0}}
 else if(fromGate)sp0=nearestIn(LAND,fromGate.x-fromGate.nx*1.3,fromGate.z-fromGate.nz*1.3);
-if(sp0<0&&B.id==='island'&&window.ISLAND_PLAN)sp0=nearestIn(LAND,...ISLAND_PLAN.spawn,1); // 海岛的出生点是布局里定好的
+{const PL={island:window.ISLAND_PLAN,plains:window.PLAINS_PLAN}[B.id];if(sp0<0&&PL)sp0=nearestIn(LAND,...PL.spawn,1)} // 海岛、平原的出生点是布局里定好的
 if(sp0<0){// 离中心近、周围 1 格内空地多的地方（别一出生就埋在树林里）
  let bd=-1e9;for(let j=0;j<GW;j+=2)for(let i=0;i<GW;i+=2){const k=id(i,j);if(!ST[k]||ground[k]!==ground[k]||CP.c[k]!==MAIN)continue;let open=0;
   if(NH_ALL.some(n=>Math.hypot(n.g.position.x-gx(i),n.g.position.z-gx(j))<.75))continue; // 别贴着别的脑花出生
@@ -511,7 +506,7 @@ function step(dt){
  if(TRAIN){wantT-=dt;if(wantT<=0)wantTrain=false;const [k,d]=nearestCar();
   TRAIN.hold=!!(wantTrain&&trainStopped()&&d<3.5); // 正往火车走：让它在站台多等一会儿
   if(k>0&&trainStopped()&&wantTrain&&d<1.2){boardTrain(k);return}} // 上火车：点过车厢、走到 1.2 以内（或靠近时点气泡 / 按 E）
- for(const g of GATES){if(g.whirl)continue;const d=Math.hypot(g.x-px,g.z-pz);if(d>1)g.armed=true;if(g.armed&&d<.4)openPick(g)}
+ for(const g of GATES){if(g.whirl)continue;const d=Math.hypot(g.x-px,g.z-pz);if(d>1)g.armed=true;if(g.cold)g.cold.open=d<1.15?1:0;if(g.armed&&d<.4){if(g.key)discover({key:g.key,def:{score:3}});openPick(g)}}
  pokeFrame();
  if(iPend){const p=iPend;if(p.def.verb!=='poke'&&inRange(p)){doPt(p);return}if(!path&&!hop)iPend=null}} // 点了道具、走到够得着就执行（半路蹦台阶时先别忘掉）
 // 防卡死保险：站在不能站的格子上 0.5 秒，或者想走却往 8 个方向都迈不动 1.5 秒 → 蹦到最近的正常地面（优先主区域）
@@ -562,8 +557,11 @@ function shove(cf){
  if(ghostT<=0)for(const n of NPC){const mx=n.g.position.x,mz=n.g.position.z,ex=px-mx,ez=pz-mz,d=Math.hypot(ex,ez);
   if(d<.25+PR&&d>1e-4){const s1=.25+PR+.01,nx=mx+ex/d*s1,nz=mz+ez/d*s1;if(okAt(nx,nz,cf)){px=nx;pz=nz}}}}
 function trainTrack(dt){if(!TRAIN)return;const p=TRAIN.cars[0].position;
- if(TRAIN.last){const v=p.distanceTo(TRAIN.last)/Math.max(dt,1e-4);TRAIN.stopT=v<.02?TRAIN.stopT+dt:0}TRAIN.last=(TRAIN.last||new THREE.Vector3()).copy(p)}
+ if(TRAIN.last){const v=p.distanceTo(TRAIN.last)/Math.max(dt,1e-4);TRAIN.stopT=v<.02&&TRAIN.cars[0].visible?TRAIN.stopT+dt:0}TRAIN.last=(TRAIN.last||new THREE.Vector3()).copy(p)}
 function rideFollow(){if(mode!=='train'||hop)return;const c=TRAIN.cars[ride],v=c.localToWorld(new THREE.Vector3(0,RIDE_Y(ride),0));
+ const E=TRAIN.T.L1<TRAIN.T.L?TRAIN.T.at(TRAIN.T.L1):null; // 有头有尾的线：快开进云里时先用天色盖住，从地下那头出来再揭开
+ if(E&&!leaving)fade.style.opacity=!c.visible||Math.hypot(v.x-E.x,v.z-E.z)<1?1:0;
+ if(Math.hypot(v.x-px,v.z-pz)>3){const s=new THREE.Vector3(v.x-px,v.y-py,v.z-pz);C.target.add(s);cam.position.add(s)}
  px=v.x;py=v.y;pz=v.z;me.g.position.copy(v);fwd.set(0,0,1).applyQuaternion(c.quaternion);heading=Math.atan2(fwd.x,fwd.z);me.face=heading;moveK=trainStopped()?0:.7}
 
 // 走路姿态：叠在 naohua() 自己的呼吸动画之后
@@ -950,7 +948,7 @@ const ACTIONS={purr:()=>catPurr(),rua:()=>catRua(),
 /* 番茄平原的羊：靠近点它先咩咩叫，弹「喂番茄 / 骑上去」。骑上去跟划艇一样是坐骑：方向键 / 点地面走，比走路快，右下角按钮下来 */
 let RIDE=null;const RIDEY=.27,RIDESPD=1.7;
 for(const p of PTS){if(p.name!=='sheep')continue;const sh=SHEEP.find(s=>s.g===p.g);if(!sh)continue;p.sheep=sh;p.range=.65;
- p.onOpen=()=>{sh.hold=Math.max(sh.hold,4);const a=Math.atan2(px-sh.g.position.x,pz-sh.g.position.z);sh.g.rotation.y=a-PI/2;talk(sh.g,'咩～咩～',1.6,.55)}}
+ p.onOpen=()=>{if(sh.nap){sh.nap=false;sh.hopT=.5}sh.hold=Math.max(sh.hold,4);const a=Math.atan2(px-sh.g.position.x,pz-sh.g.position.z);sh.g.rotation.y=a-PI/2;talk(sh.g,'咩～咩～',1.6,.55)}}
 if(SHEEP_IN&&SHEEP.length){const sh=SHEEP[SHEEP.length-1];
  if(mode==='walk'){sh.ridden=true;RIDE=sh;sh.y=py;sh.g.position.set(px,py,pz)}
  else{const k=nearestIn(LAND,px,pz,4);if(k>=0){const a=sh.t*.3+sh.ph;sh.y=FL[k];sh.cx=kx(k)-Math.cos(a)*.3;sh.cz=kz(k)-Math.sin(a)*.22}}} // 海岛是坐船从漩涡出来的：羊先上岸等着
@@ -973,13 +971,14 @@ let ferBottom=0;
 if(FERPT){S.updateMatrixWorld(true);const [c,y]=ferLow();ferBottom=y;const v=ferSeat(c),k=nearestIn({ok:MAINOK,fl:FL},v.x,v.z+1.05,.8);
  Object.assign(FERPT,{x:v.x,y:k>=0?FL[k]:.3,z:v.z+.6,stand:k,top:y+.45});PTS.push(FERPT)}
 function boardFerris(){if(!FER||mode!=='walk')return;dropSheep();discover(FERPT);FER.hold=true;S.updateMatrixWorld(true);const [c]=ferLow(),v=ferSeat(c);
- startHop(v.x,v.y,v.z,()=>{mode='ferris';FER.cab=c;FER.turned=0;FER.top=false;FER.speed=1.7;FER.hold=false;camSet('ferris')})}
+ startHop(v.x,v.y,v.z,()=>{mode='ferris';FER.cab=c;FER.turned=0;FER.top=false;FER.cT=0;FER.speed=1.7;FER.hold=false;camSet('ferris')})}
 const ferAtBottom=()=>FER&&FER.cab&&ferSeat(FER.cab).y<ferBottom+.12;
 function offFerris(){if(mode!=='ferris'||!FER.cab)return;FER.hold=true;const v=ferSeat(FER.cab),k=FERPT.stand>=0?FERPT.stand:nearestIn(LAND,v.x,v.z+1,1.2);if(k<0){FER.hold=false;return}
  mode='walk';FER.cab=null;FER.speed=1;camSet(null);startHop(kx(k),FL[k],kz(k),()=>{FER.hold=false});hop.y0=v.y}
 function ferFollow(dt){if(mode!=='ferris'||hop||!FER.cab)return;const v=ferSeat(FER.cab);px=v.x;py=v.y;pz=v.z;me.g.position.copy(v);
  me.face=Math.atan2(cam.position.x-px,cam.position.z-pz);moveK=0;
- if(!FER.top&&v.y>ferBottom+4.5){FER.top=true;talk(me.g,'哇——',2.4,.9)}
+ if(!FER.top&&v.y>ferBottom+4.5){FER.top=true;FER.cT=1.6;talk(me.g,'哇——',2.4,.9)}
+ FER.hold=viewing;if(FER.cT>0&&(FER.cT-=dt)<=0)openContent(FERPT); // 过了最高处弹名字卡，看卡片时轮子停着
  if(Math.abs(FER.turned)>PI*2-.05&&ferAtBottom())offFerris()} // 转满一圈回到底下：自动下车
 
 /* 海岛帆船：靠近（走路或坐小船，2 以内；岸边离绕岛那艘最近 1.2~2.6）帆船停下、头顶冒气泡，点气泡 / 按 E 才弹「渴求冲浪」；走远就接着开 */
@@ -991,6 +990,8 @@ A.push((t,dt)=>{for(const sb of SAILS){const g=sb.g,p=sb.pt,d=Math.hypot(g.posit
 // 峡谷的牛轭湖：平时盖着雾。船穿过藤帘划进湖里，雾散开，记作发现一处；船离开，雾再合拢
 if(B.id==='desert'&&BOAT&&window.DESERT_PLAN){const g=CUR.children.find(o=>o.userData.fog),M=DESERT_PLAN.map;
  if(g)A.push(()=>{const inn=(M[Math.round(bz)+8]||'')[Math.round(bx)+8]==='o';g.userData.fog.open=inn?1:0;if(inn&&mode==='boat'&&!whirl)discover({key:'desert:oxbow',def:{score:2}})})}
+/* 番茄平原：大棚最里面睡着一只溜进来的羊。叫醒以后它就在那条过道里溜达 */
+if(B.id==='plains'&&window.PLAINS_PLAN){const [hx,hz]=PLAINS_PLAN.hid,sh=SHEEP.find(s=>s.cx===hx&&s.cz===hz);if(sh){const a=sh.t*.3+sh.ph;sh.nap=true;sh.cx-=Math.cos(a)*.3;sh.cz-=Math.sin(a)*.22}}
 /* 正念海岛
    雾海：船划进去，只有身边一小圈散开；塔光一直指着沙洲，跟着光划到跟前，整片雾才散（记作发现），离开又合拢
    念头冲浪：左边小岛近海，浪托起船、再自己过去；什么都不用做，过三道就算会了
@@ -1030,7 +1031,7 @@ if(DEBUG){console.table(PTS.map(p=>({编号:p.key,动词:p.def.verb,站位:p.rea
   m.position.set(k>=0?kx(k):p.x,(k>=0?FL[k]:p.y)+.3,k>=0?kz(k):p.z);S.add(m)}}
 
 /* ---------- 右上角小地图（src/walk/minimap.js；标哪些任务 / 彩蛋在 content.js 的 map） ---------- */
-const MM=window.MiniMap?MiniMap({id:B.id,isle:B.id==='island'?window.ISLAND_PLAN:null,th0,N,sc,water:WATERC,grid:{GW,RES,ORG,FL,ground},pts:PTS,props:MAPP,gates:GATES,train:TRAIN,marks:((window.CONTENT||{}).map||{})[B.id]||[],
+const MM=window.MiniMap?MiniMap({id:B.id,isle:B.id==='island'?window.ISLAND_PLAN:null,farm:B.id==='plains'&&window.PLAINS_PLAN,th0,N,sc,water:WATERC,grid:{GW,RES,ORG,FL,ground},pts:PTS,props:MAPP,gates:GATES,train:TRAIN,marks:((window.CONTENT||{}).map||{})[B.id]||[],
  boat:()=>BOAT&&mode!=='boat'?[bx,bz]:null,seen:()=>XS.seen,busy:()=>viewing||picking||leaving,focus:()=>canvas.focus(),
  state:()=>({x:px,z:pz,heading:me.face!=null?me.face:heading,look:sph.theta})}):null;
 
@@ -1046,7 +1047,7 @@ if(!PROFILE.flag('walk')&&!DEBUG){
  const STEPS=[
   {k:'move',t:'走一走',d:touch?'点一下地面，脑花就走过去；也可以用左下角的摇杆。':'用 WASD / 方向键走路，或者直接点地面。'},
   {k:'act',t:'和东西玩一玩',d:touch?'走近会冒出头顶气泡的东西，点气泡就能互动。':'走近会冒出头顶气泡的东西，点气泡或按 E 就能互动。'},
-  {k:'gate',t:'想换个地方？',d:B.id==='island'?'坐小船开进海上的漩涡，就能去别的地块，或者回飞船。':B.id==='desert'?'坐上河边的皮艇往上游划，瀑布后面好像透着光。撞进去看看？':'每块地边上都有一扇传送门，走进去就能去别的地块，或者回飞船。'}];
+  {k:'gate',t:'想换个地方？',d:B.id==='island'?'坐小船开进海上的漩涡，就能去别的地块，或者回飞船。':B.id==='desert'?'坐上河边的皮艇往上游划，瀑布后面好像透着光。撞进去看看？':B.id==='plains'?'北边有座冻库，门没关严，往外冒着冷气。推开门看看？':'每块地边上都有一扇传送门，走进去就能去别的地块，或者回飞船。'}];
  let i=0,tm=0;hint.classList.add('off');hinted=true;
  const show=()=>{const S=STEPS[i];if(!S||!COACH)return;box.innerHTML=`<span class="cn">${i+1} / ${STEPS.length}</span><b>${S.t}</b><p>${S.d}</p><button class="x" aria-label="跳过引导">×</button>`;
   box.hidden=false;box.classList.remove('pop');void box.offsetWidth;box.classList.add('pop');box.querySelector('.x').onclick=end;

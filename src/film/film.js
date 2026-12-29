@@ -63,7 +63,7 @@ const SHOTS=[
  tour('desert','发展峡谷','Growth Canyon',(twT-5+12.5)%6.25,C(...D),.62,function(t,dt,az){
   at(this,t,dt,5.0,()=>DL.one={k:'startle',t0:this.sc.clock});at(this,t,dt,5.45,()=>DL.face=az);at(this,t,dt,5.9,()=>DL.one={k:'wave',t0:this.sc.clock});
   D.slice(1).forEach((m,q)=>at(this,t,dt,5.2+q*.25,()=>m.face=az))}),
- tour('plains','番茄平原','Tomato Fields',3,mid(head(P[0]),head(P[1]),[-1.6,.65,3]),.78,function(t,dt,az){
+ tour('plains','番茄平原','Tomato Fields',3,mid(head(P[0]),head(P[1]),[.1,.9,-.55]),.78,function(t,dt,az){
   at(this,t,dt,5.0,()=>{P[0].face=az;P[1].face=az});at(this,t,dt,5.4,()=>{P[0].one={k:'hop',t0:this.sc.clock};P[1].one={k:'hop',t0:this.sc.clock+.08}});
   at(this,t,dt,6.1,()=>P[1].one={k:'wave',t0:this.sc.clock})}),
  tour('town','好生活之城','Life Anchor Skyport',5,C(...T),.7,function(t,dt,az){

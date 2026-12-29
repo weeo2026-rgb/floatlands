@@ -1,47 +1,48 @@
-/* 面积 4 · 10×10 · 番茄种植基地 + 悬崖铁路：地面穿行 → 钻进山洞 → 崖壁栈道 → 从另一座山钻出 */
-BUILD.plains=function(){ 
- const pond=[[1.5,2.5],[2.5,2.5],[1.5,3.5],[2.5,3.5]],fu=[-3.5,-2.5,-1.5,-.5];
- const ridge=(u,v)=>v===-1.5&&fu.includes(u); // 田埂：横穿番茄田，连通西边那条草地和中间的土路
- const isFarm=(u,v)=>fu.includes(u)&&fu.includes(v)&&!(u===-3.5&&v===-3.5)&&!ridge(u,v);
- const hillA=(u,v)=>u>=3.5&&v>=.5&&v<=2.5,hillB=(u,v)=>u<=-3.5&&v>=1.5&&v<=2.5;
- terrain(10,(u,v)=>{
-  const ch=(Math.floor(u)+Math.floor(v))&1;
-  if(hillA(u,v)||hillB(u,v))return{h:Math.abs(u)===4.5?1.5:1,top:ch?'#8fd062':'#84c558',side:'#8a6040'};
-  if(pond.some(([a,b])=>a===u&&b===v))return{h:0,water:.18,top:'#d8c48a',side:'#8a6040'};
-  if(u===.5||ridge(u,v))return{h:.25,top:'#ecd6a0',side:'#8a6040'};
-  if(isFarm(u,v))return{h:.25,top:(Math.floor(v)&1)?'#8e5f37':'#9c6a3f',side:'#8a6040'};
-  return{h:.25,top:ch?'#a9dc6c':'#9dd161',side:'#8a6040'}
- },{water:'#5ccff0',under:'#7a5a3f'});
- const T=track3([[-3,.25,1.6],[-2,.25,1.5],[-1,.25,1.15],[0,.25,1.1],[1,.25,1.25],[2,.25,1.6],[3,.25,1.6],
-  [3.7,.25,1.7],[3.92,-.14,2.3],[3.6,-.5,2.95],[3.05,-.76,3.6],[2.55,-.72,4.25],[2.2,-.55,5],[1.5,-.55,5.32],[0,-.55,5.36],[-1.5,-.55,5.32],[-2.2,-.55,5],[-2.55,-.72,4.25],[-3.05,-.76,3.6],[-3.6,-.5,2.95],[-3.92,-.14,2.3],[-3.7,.25,1.7]]);
- // ↑ 山洞到崖壁这段：出山之前先降到车顶低于草地，再从池塘底下、地块切角内侧绕过去（以前车顶冒出草地、擦到切角）
- for(const [u,v] of CELLS){if(u===.5||ridge(u,v)||hillA(u,v)||hillB(u,v)||T.near(u,v,.62))use(u,v)}
- // 隧道口：两座山的侧面 + 崖壁上两个
- portal(3,.25,1.6,-PI/2);portal(-3,.25,1.6,PI/2);portal(2.2,-.55,5,0);portal(-2.2,-.55,5,0);
- crossing(.05,.25,1.75,PI); // 北边那个道口牌被站台占了，只留南边
- const B=[];
- for(const u of fu)for(const v of fu){if(!isFarm(u,v))continue;use(u,v);for(const dz of [-.22,.22])for(const dx of [-.3,0,.3])tomatoPlant(B,u+dx,.25,v+dz)}
- greenhouse(-3,.25,.5,B);use(-3.5,.5);use(-2.5,.5);
- barn(2.5,.25,-2.7,-PI/2); // 门朝西边的土路
-[[2.5,-2.5],[1.5,-2.5],[3.5,-2.5],[2.5,-3.5]].forEach(c=>use(...c));
- [[1.4,-3.45],[1.66,-3.45],[1.53,-3.62],[1.53,-3.28]].forEach(([x,z])=>crate(B,x,.25,z));crate(B,1.53,.39,-3.45);
- const fy=.25;fence(1.05,-1.95,3.95,-1.95,fy);fence(3.95,-1.95,3.95,-.1,fy);fence(3.95,-.1,1.05,-.1,fy);fence(1.05,-.1,1.05,-1.2,fy);
- for(const u of [1.5,2.5,3.5])for(const v of [-1.5,-.5])use(u,v);
- sheep(2,fy,-1.2);sheep(3.1,fy,-.7);
- // 车站：火车头停在东边，4 节客车正好排在北侧长站台前
- const STOP=[1.8,1.5],sd=T.closest(...STOP);trackPlatform(T,sd,B);[-1.5,-.5,.5,1.5].forEach(u=>use(u,.5));
- {const p=T.at(sd-1.3),l=Math.hypot(p.tx,p.tz)||1;magazine(p.x+p.tz/l*.56,p.y+.1,p.z-p.tx/l*.56,Math.atan2(p.tx,p.tz)+.5)} // 站台上丢着一本《番茄列车手册》
- noticeBoard(-2.55,.25,2.2,PI*.35); // 西边隧道口旁的告示牌
- fishingSpot(.82,.25,3,PI/2);use(.5,3.5); // 池塘西岸（土路边）的钓鱼点，鱼竿伸向池塘
- mascot(-1.6,.25,3);use(-1.5,2.5);use(-1.5,3.5);
- naohuaCrew(['hop','wave'],-1.6,3); // 脑花：陪番茄吉祥物
- // 山顶：东山一片松林，西山上是风车
- windmill(-4.25,1.5,2,.6);pine(-3.5,1,1.4,.7);pine(-3.6,1,2.6,.6);
- [[3.4,1,.5],[3.5,1,2.6],[4.4,1.5,.4],[4.5,1.5,1.4],[4.3,1.5,2.5]].forEach(([x,y,z],k)=>pine(x+jit()*.5,y,z+jit()*.5,.65+k*.05));
- cliffGallery(T);
+/* 番茄平原 14×14：只有风车脚下垫高一级，其余全平。大番茄是整块地的象征，立在出生点；做番茄钟在车站（番茄列车）。
+   位置全在 plains-plan.js（和平面草图同一份数据，改布局先改 tools/make_tile_plans.py）。
+   西边露天番茄田（拖延改善·基础，稻草人站在田边）、东北能走进去的玻璃大棚（进阶）、北边番茄冻库＝传送门（walk.js 接上）。
+   列车走向和星球一致：东南从地下坡道开出来，贴着地块边往西、往北，过红拱桥开进云里，再从地下回来。
+   路横平竖直；树只留在番茄田和羊圈旁边，中间空着。有只羊溜进大棚，睡在最里面两排番茄之间（walk.js 接上）。
+   池塘、钓鱼点、隧道山、崖壁栈道、告示牌、谷仓这块地不用了，道具代码都还在 src/props/ */
+BUILD.plains=function(){const P=window.PLAINS_PLAN,Y0=.25,zone=(u,v)=>(P.map[v+6.5]||'')[u+6.5]||'.';
+ terrain(14,(u,v)=>{const k=zone(u,v),ch=(Math.floor(u)+Math.floor(v))&1,side='#8a6040';
+  if(Math.abs(u)+Math.abs(v)>11)return null;
+  if(k==='R')return{h:-.55,lava:true,top:'#6a4c38',side}; // 坡道的槽：不能走进去
+  if(k==='H')return{h:.7,top:ch?'#b4e27a':'#a6d86c',side};
+  if(k==='F')return{h:Y0,top:(Math.floor(v)&1)?'#8e5f37':'#9c6a3f',side};
+  return{h:Y0,top:ch?'#a9dc6c':'#9dd161',side}
+ },{under:'#7a5a3f'});
+ const B=[],T=track3(P.track,{open:true}),sd=T.closest(...P.stop),RC=CELLS.filter(([u,v])=>zone(u,v)==='R'),R3=RC.map(c=>c[0]),RZ=RC[0][1];
+ const near=(x,z,r)=>P.road.some(([a,b,c,d])=>x>Math.min(a,c)-r&&x<Math.max(a,c)+r&&z>Math.min(b,d)-r&&z<Math.max(b,d)+r)||x>P.plaza[0]-r&&x<P.plaza[2]+r&&z>P.plaza[1]-r&&z<P.plaza[3]+r||T.near(x,z,r);
+ // 铁路
+ {const x0=Math.min(...R3)-.5,x1=Math.max(...R3)+.5,prof=[];for(let i=0;i<=6;i++){const x=x0+(x1-x0)*i/6;let b=null;for(let d=0;d<9;d+=.05){const p=T.at(d);if(p.x<x1+.2&&Math.abs(p.z-RZ)<.4&&(!b||Math.abs(p.x-x)<Math.abs(b.x-x)))b=p}prof.push([x,Math.min(Y0-.01,b.y-.01)])}sunkRamp(x0,x1,RZ,1,Y0,prof)}
+ trackPlatform(T,sd,B,{side:1,house:false});railHouse(P.house[0],Y0,P.house[1],PI/2);
+ {const p=T.at(sd-2.7),l=Math.hypot(p.tx,p.tz)||1;magazine(p.x-p.tz/l*.52,p.y+.1,p.z+p.tx/l*.52,.5)} // 站台上丢着一本《番茄列车手册》
+ {const e=P.track[P.track.length-1];archBridge(e[0],Y0-.02,-7,e[2]+.1);cloudBank(e[0],Y0,e[2]-.05)}
+ // 大番茄
+ mascot(P.tomato[0],Y0,P.tomato[1],1.7,.42);
+ // 番茄：露天一格四株；大棚里十条种植槽，株高一截
+ for(const [u,v] of CELLS)if(zone(u,v)==='F')for(const dz of [-.25,.25])for(const dx of [-.25,.25])tomatoPlant(B,u+dx,Y0,v+dz);
+ scarecrow(P.crow[0],Y0,P.crow[1],PI/4);
+ glassHouse(Y0,P.glass,P.door);
+ {let i=0;while(i<P.rack.length){let j=i;while(j+1<P.rack.length&&P.rack[j+1][1]===P.rack[i][1]&&P.rack[j+1][0]-P.rack[j][0]<.4)j++;plantBed(B,P.rack[i][0],P.rack[j][0],Y0,P.rack[i][1]);i=j+1}}
+ P.rack.forEach(([x,z])=>tomatoPlant(B,x,Y0+.15,z,1.25));
+ coldStore(P.cold[0],Y0,P.cold[1],0);
+ // 风车、羊圈。最后一只羊溜进了大棚
+ windmill(P.mill[0],.7,P.mill[1],.6,1.5);
+ P.pen.forEach(([a,b])=>penFence(B,a,b,Y0));P.sheep.forEach(([x,z])=>sheep(x,Y0,z));sheep(P.hid[0],Y0,P.hid[1],.85);
+ P.tree.forEach(([x,z],i)=>roundTree(x,Y0,z,.85+(i%4)*.07,i%2?'#6cc35a':'#8bd05f'));
+ P.nh.forEach(([act,x,z,ry])=>naohua(x,Y0,z,ry,{act}));
  bake(B);
- for(const [u,v] of CELLS){if(!free(u,v))continue;if(R()<.6)[0,1,2].forEach(()=>mk(G.sph(.05,6,4),['#ff6b8b','#ffd23f','#ffffff','#e8392c'][R()*4|0],{p:[u+jit()*1.6,topH(u,v)+.05,v+jit()*1.6],ol:false,cast:false}));
-  else if(R()<.35)roundTree(u+jit(),topH(u,v),v+jit(),.8,R()<.5?'#6cc35a':'#8bd05f')}
- train(T,0,STOP);
- cloud(6.4,4.6,.1,0,1);cloud(5.8,5.4,.13,2.1,.75);
+ // 贴地的小东西：土路、蹄印、花，合成一个网格，不挡路
+ {const F=[],RW=.3,oval=new THREE.CircleGeometry(1,8).rotateX(-PI/2);
+  P.road.forEach(([a,b,c,d])=>bk(F,G.box(Math.abs(c-a)+RW*2,.01,Math.abs(d-b)+RW*2),'#ecd6a0',(a+c)/2,Y0+.003,(b+d)/2)); // 直路，拐角是方的
+  {const [a,b,c,d]=P.plaza;bk(F,G.box(c-a,.01,d-b),'#ecd6a0',(a+c)/2,Y0+.004,(b+d)/2)} // 站前小广场：车站在西、站台在南
+  {const [a,b,c,d]=P.glass;bk(F,G.box(c-a,.01,d-b),'#e8dcc4',(a+c)/2,Y0+.004,(b+d)/2)} // 大棚里的地面
+  P.hoof.forEach(([x,z],i)=>[-.035,.035].forEach(a=>bk(F,oval,z<P.glass[3]?'#c2a87c':'#6f8f42',x+a+(i%2?.07:-.07),Y0+.014,z,0,[.026,1,.045])));
+  const col=['#ff6b8b','#ffd23f','#ffffff','#b28dff'];
+  for(const [u,v] of CELLS){if(zone(u,v)!=='.'||R()>.5)continue;for(let i=0;i<3;i++){const x=u+(R()-.5)*.9,z=v+(R()-.5)*.9,c=col[R()*4|0];if(!near(x,z,.38)&&!(x>P.glass[0]-.1&&x<P.glass[2]+.1&&z>P.glass[1]-.1&&z<P.glass[3]+.1))bk(F,G.sph(.045,6,4),c,x,Y0+.03,z)}}
+  const m=bake(F);if(m)m.userData.noBlock=true}
+ train(T,0,P.stop);
+ cloud(9,4.8,.08,0,1.1);cloud(8.4,5.6,.1,2.1,.8);
 };

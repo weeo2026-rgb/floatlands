@@ -24,7 +24,7 @@ window.CONTENT={
                        {date:'12月3日 周三',mood:'彩虹',col:'#ff9ad0',text:'和朋友聊到很晚，被好好地听见了。'},
                        {date:'12月1日 周一',mood:'晴',col:'#ffc94a',text:'新的一个月，给自己定了三个小目标。'}]}},
   'product-goal':    {type:'product',placeholder:true,title:'峰顶 · 成就展示',text:'爬上来了！！\n（这里接产品的成就展示）',action:'插旗'},
-  'product-pomodoro':{type:'product',placeholder:true,title:'番茄吉祥物 · 番茄钟',text:'种一颗番茄：专心 25 分钟。',widget:'timer'},
+  'product-pomodoro':{type:'product',placeholder:true,title:'番茄列车',text:'专心 25 分钟。',widget:'timer'},
   'product-habit':   {type:'product',placeholder:true,title:'咖啡店 · 习惯打卡',text:'今天的小习惯完成了吗？\n（这里接产品的习惯打卡功能）',action:'打卡'},
   'product-breath':  {type:'product',placeholder:true,title:'沙滩伞下 · 迷你正念',text:'跟着圆圈，圈变大吸气，变小呼气。',widget:'breath'},
 
@@ -49,7 +49,7 @@ window.CONTENT={
 
   // —— 纸条：任务提示 / 游玩线索 ——
   'note-cabin':      {type:'note',placeholder:true,title:'小木屋·CBT综合',text:'门缝里夹着一张纸条：\n「冯老师出门采蘑菇了。\n去森林里找找它吧。」',hint:'去蘑菇多的地方看看'},
-  'note-greenhouse': {type:'note',placeholder:true,title:'温室值班表',text:'今天的番茄熟了一大片，\n记得把红的摘下来。',hint:'去番茄田摘 5 颗番茄'},
+  'note-greenhouse': {type:'note',placeholder:true,title:'番茄大棚·拖延改善进阶',text:'今天的番茄熟了一大片，\n记得把红的摘下来。',hint:'去番茄田摘 5 颗番茄'},
   'note-market':     {type:'note',placeholder:true,title:'超市小票',text:'牛奶 ×1\n面包 ×1\n一点点耐心 ×∞'},
   'note-hall':       {type:'note',placeholder:true,title:'旧馆留言簿',text:'「慢慢来，比较快。」\n——某位路过的脑花',hint:'去喷泉边看看'},
   'note-cafe2':      {type:'note',placeholder:true,title:'咖啡杯垫上的字',text:'生活锚点Live'},
@@ -66,7 +66,10 @@ window.CONTENT={
   'surf-audio':      {type:'product',placeholder:true,title:'渴求冲浪',text:'（接渴求冲浪音频）',action:'好的'},
 
   // —— 海岛灯塔：登上塔顶以后弹 ——
-  'lighthouse-live': {type:'note',placeholder:true,title:'灯塔·经典正念Live'}, // 只放名字
+  'lighthouse-live': {type:'note',placeholder:true,title:'经典正念Live'}, // 只放名字
+
+  // —— 城市摩天轮：转过最高处以后弹 ——
+  'ferris-live':     {type:'note',placeholder:true,title:'生活锚点Live'}, // 只放名字
 
   // —— 海岛宝箱：奖励（type card＝蓝黄卡片）——
   'reward-beans':    {type:'card',placeholder:true,title:'获得奖励',big:'暂停豆 ×100'}, // big＝居中大字
@@ -79,11 +82,11 @@ window.CONTENT={
   // —— 番茄平原 ——
   // type book＝分页手册：pages 每页 h 小标题 / text 正文 · done 结束按钮字 · then 读完再弹哪一条
   'manual':          {type:'book',placeholder:true,title:'《番茄列车手册》',done:'已阅',then:'manual-got',pages:[
-                       {h:'欢迎乘坐番茄列车',text:'（占位）番茄列车是番茄平原的小火车，\n每天绕着田野、山洞和悬崖跑一圈。'},
-                       {h:'乘车须知',text:'（占位）1. 在站台黄线后候车\n2. 列车进站停稳后再上车\n3. 进山洞时请把脑袋缩一缩'},
-                       {h:'沿途风景',text:'（占位）番茄田 → 东山隧道 → 崖壁栈道 → 西山隧道 → 回到车站'},
-                       {h:'车票',text:'（占位）车票在大番茄那里领。\n专心种完一颗番茄，就能换一张票。'}]},
-  'manual-got':      {type:'card',title:'获得「番茄列车手册」',text:'快去大番茄那里乘车吧！'},
+                       {h:'欢迎乘坐番茄列车',text:'（占位）番茄列车是番茄平原的小火车。'},
+                       {h:'乘车须知',text:'（占位）1. 在站台黄线后候车\n2. 列车进站停稳后再上车'},
+                       {h:'车票',text:'（占位）车票在车站领。\n专心 25 分钟，就能换一张票。'}]},
+  'manual-got':      {type:'card',title:'获得「番茄列车手册」',text:'快去车站乘车吧！'},
+  'mark-field':      {type:'note',placeholder:true,title:'番茄田·拖延改善基础'}, // 只放名字
   'tunnel-notice':   {type:'note',title:'告示牌',text:'交出 1000 个番茄，\n进入隧道。'},
   // 羊：选项 do＝动作 · feedSheep 喂番茄 · rideSheep 骑上去
   'sheep-choice':    {type:'choice',title:'小羊',text:'咩～咩～',options:[{label:'喂它吃番茄',do:'feedSheep'},{label:'骑上去！',do:'rideSheep'}]},
@@ -128,15 +131,17 @@ window.CONTENT={
   'forest:campfire':'product-mood',  'forest:house':'note-cabin',   'forest:tent':'video-tent',
   'forest:vineCave':'mark-cave',     'forest:banyan':'mark-banyan',  'forest:hotSpring':'mark-spring',  'forest:树洞信':'letter-care',  'forest:talkHut':'mark-hut',    'forest:questBoard':'quest-forest',
   'desert:flag':'product-goal',      'desert:questBoard':'quest-desert','desert:cliffHome':'video-saloon',
-  'plains:mascot':'product-pomodoro','plains:greenhouse':'note-greenhouse','plains:barn':'video-barn',
+  'plains:railHouse':'product-pomodoro','plains:glassHouse':'note-greenhouse','plains:scarecrow':'mark-field',
   'town:cafe#0':'product-habit',     'town:cafe#1':'note-cafe2',    'town:supermarket':'note-market',
+  'town:ferris':'ferris-live',
   'town:church':'video-church',      'town:oldHall':'note-hall',    'town:iceCream':'note-ice',
   'forest:冯老师':'cat-feng','town:bench':'bench-town',
   'forest:情绪树#0':'emo-joy','forest:情绪树#1':'emo-anxious','forest:情绪树#2':'emo-angry','forest:情绪树#3':'emo-sad','forest:情绪树#4':'emo-calm','forest:情绪树#5':'emo-content',
   // 6~11：同样六种情绪的第二棵树（顺序要和 0~5 一样，收集进度按六种情绪算）
   'forest:情绪树#6':'emo-joy','forest:情绪树#7':'emo-anxious','forest:情绪树#8':'emo-angry','forest:情绪树#9':'emo-sad','forest:情绪树#10':'emo-calm','forest:情绪树#11':'emo-content',
   'island:sailboat':'sail-surf','island:chest':'reward-beans','town:冯老师':'cat-gym',
-  'plains:magazine':'manual','plains:noticeBoard':'tunnel-notice','sheep':'sheep-choice','plains:fishingSpot':'fishing',
+  'plains:magazine':'manual','sheep':'sheep-choice',
+  'noticeBoard':'tunnel-notice','fishingSpot':'fishing','barn':'video-barn', // 平原改版后暂时没摆这几样，摆到哪块地都能用
   'island:umbrella':'product-breath','island:lighthouse':'lighthouse-live','island:house':'note-island',  'island:tiki':'video-tiki'
  },
  /* 右上角小地图上的提示：每块地一张单子，做过了自动消失。交互点编号同 place（写开头就行，'forest:tent' 包含 'forest:tent#0'）
@@ -167,12 +172,13 @@ window.CONTENT={
    {key:'desert:logSeat',   after:'desert:questBoard'},
    {key:'desert:cliffHome', after:'desert:questBoard'}],
   plains:[
-   {key:'plains:mascot'},{key:'plains:greenhouse'},
-   {key:'plains:tomatoPlant', n:5, after:'plains:greenhouse', egg:true, pos:[-2,-1.9], r:1.9}, // 值班表：去摘 5 颗番茄
+   {key:'plains:railHouse'},{key:'plains:scarecrow'},{key:'plains:glassHouse'},
+   {key:'plains:tomatoPlant', n:5, after:'plains:glassHouse', egg:true, pos:[-2.7,-2.2], r:2}, // 大棚的纸条：去番茄田摘 5 颗番茄
    {key:'plains:magazine'},
-   {key:'plains:train',     after:'plains:magazine', pos:[.6,1.1]},       // 看完手册：去站台坐车
-   {key:'plains:骑羊',      near:3, at:'plains:sheep', egg:true, r:1},
-   {key:'plains:fishingSpot',near:2.6, egg:true, r:1}],
+   {key:'plains:train',     after:'plains:magazine', pos:[-.1,5]},       // 看完手册：去站台坐车
+   {key:'plains:coldStore', egg:true, pos:[-.1,-4.7], r:1.2},              // 传送门藏在冻库里：唯一的出口，所以一开始就圈出来
+   {key:'plains:骑羊',      near:2.6, pos:[5.45,2], egg:true, r:1.1},
+   {key:'plains:sheep#2',   near:2.6, pos:[5.05,-4.9], egg:true, r:1}],         // 溜进大棚睡觉的羊：走近了才圈
   town:[
    {key:'town:cafe#0'},{key:'town:ferris'},{key:'town:oldHall'},
    {key:'town:fountain',    after:'town:oldHall', egg:true},              // 留言簿：去喷泉边看看

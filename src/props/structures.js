@@ -116,7 +116,7 @@ function barn(x,y,z,ry){const g=grp(x,y,z,ry);
  [.75,-.75].forEach(r=>mk(G.box(.035,.5,.04),'#f4efe6',{p:[0,.25,.45],r:[0,0,r],to:g,ol:false}));
  [-.42,.42].forEach(xx=>mk(G.box(.14,.14,.03),'#f4efe6',{p:[xx,.5,.43],to:g,ol:false}))}
 function hay(x,y,z,ry){mk(G.cyl(.17,.17,.3,10),'#f2c94c',{p:[x,y+.17,z],r:[0,ry,PI/2]})}
-function windmill(x,y,z,ry){const g=grp(x,y,z,ry);
+function windmill(x,y,z,ry,s=1){const g=grp(x,y,z,ry,s);
  mk(G.cyl(.2,.34,1.3,8),'#f4ead7',{p:[0,.65,0],to:g});mk(G.cone(.3,.4,8),'#d9483b',{p:[0,1.5,0],to:g});
  mk(G.box(.16,.26,.03),'#7a4a2a',{p:[0,.13,.33],to:g,ol:false});mk(G.box(.12,.12,.03),'#7a4a2a',{p:[0,.8,.27],to:g,ol:false});
  const hub=new THREE.Group();hub.position.set(0,1.18,.3);g.add(hub);mk(G.sph(.07),'#7a4a2a',{to:hub});
