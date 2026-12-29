@@ -35,7 +35,7 @@ if(_train)train=function(Tk,y,stop){const n0=CUR.children.length;_train(Tk,y,sto
  TRAIN={cars,all:new Set(all),T:Tk,hold:false,stopT:0,last:null};
  A[A.length-1]=(t,dt)=>{if(!TRAIN.hold)f(t,dt)}}; // hold=true 时火车原地等
 const SAILS=[];const _sail=window.sailboat; // 帆船：用自己的时钟，靠近时能停下
-if(_sail)sailboat=function(...a){const n0=CUR.children.length;_sail.apply(this,a);const g=CUR.children.slice(n0).find(o=>o.isGroup),f=A[A.length-1],sb={g,hold:false,t:0,armed:true,relT:0};
+if(_sail)sailboat=function(...a){const n0=CUR.children.length;_sail.apply(this,a);const g=CUR.children.slice(n0).find(o=>o.isGroup),f=A[A.length-1],sb={g,cx:a[5]||0,cz:a[6]||0,hold:false,t:0,armed:true,relT:0};
  A[A.length-1]=(t,dt)=>{if(!sb.hold)sb.t+=dt||0;f(sb.t,dt);if(sb.hold)g.position.y+=Math.sin(t*1.7)*.04-Math.sin(sb.t*1.7)*.04};SAILS.push(sb)};
 const SHEEP=[];const _sheep=window.sheep; // 羊：在羊圈里慢慢绕圈；能停下、能被骑走
 if(_sheep)sheep=function(x,y,z,s=1){const n0=CUR.children.length;_sheep.apply(this,arguments);const g=CUR.children.slice(n0).find(o=>o.isGroup);A.pop();
@@ -983,7 +983,7 @@ function ferFollow(dt){if(mode!=='ferris'||hop||!FER.cab)return;const v=ferSeat(
  if(Math.abs(FER.turned)>PI*2-.05&&ferAtBottom())offFerris()} // 转满一圈回到底下：自动下车
 
 /* 海岛帆船：靠近（走路或坐小船，2 以内；岸边离绕岛那艘最近 1.2~2.6）帆船停下、头顶冒气泡，点气泡 / 按 E 才弹「渴求冲浪」；走远就接着开 */
-for(const sb of SAILS){sb.pt={name:'sailboat',key:'island:sailboat',def:{verb:'content'},g:sb.g,objs:[sb.g],x:0,y:.1,z:0,ry:0,top:.9,half:.3,armed:true,cdT:-1,used:false,stand:-1,reach:'坐船',range:2.2,boatOK:true,sail:sb};PTS.push(sb.pt)}
+for(const sb of SAILS){sb.pt={name:'sailboat',key:'island:sailboat',def:{verb:'content'},g:sb.g,objs:[sb.g],x:sb.cx,y:.1,z:sb.cz,ry:0,top:.9,half:.3,armed:true,cdT:-1,used:false,stand:-1,reach:'坐船',range:2.2,boatOK:true,sail:sb};PTS.push(sb.pt)}
 A.push((t,dt)=>{for(const sb of SAILS){const g=sb.g,p=sb.pt,d=Math.hypot(g.position.x-px,g.position.z-pz);p.x=g.position.x;p.z=g.position.z;p.y=Math.max(.1,py-.1);p.top=g.position.y+1.15;
  if(d<2&&(mode==='walk'||mode==='boat'))sb.hold=true;else if(d>2.6&&!(viewing&&ovP===p))sb.hold=false}});
 
@@ -1030,7 +1030,7 @@ if(DEBUG){console.table(PTS.map(p=>({编号:p.key,动词:p.def.verb,站位:p.rea
   m.position.set(k>=0?kx(k):p.x,(k>=0?FL[k]:p.y)+.3,k>=0?kz(k):p.z);S.add(m)}}
 
 /* ---------- 右上角小地图（src/walk/minimap.js；标哪些任务 / 彩蛋在 content.js 的 map） ---------- */
-const MM=window.MiniMap?MiniMap({id:B.id,th0,N,sc,water:WATERC,grid:{GW,RES,ORG,FL,ground},pts:PTS,props:MAPP,gates:GATES,train:TRAIN,marks:((window.CONTENT||{}).map||{})[B.id]||[],
+const MM=window.MiniMap?MiniMap({id:B.id,isle:B.id==='island'?window.ISLAND_PLAN:null,th0,N,sc,water:WATERC,grid:{GW,RES,ORG,FL,ground},pts:PTS,props:MAPP,gates:GATES,train:TRAIN,marks:((window.CONTENT||{}).map||{})[B.id]||[],
  boat:()=>BOAT&&mode!=='boat'?[bx,bz]:null,seen:()=>XS.seen,busy:()=>viewing||picking||leaving,focus:()=>canvas.focus(),
  state:()=>({x:px,z:pz,heading:me.face!=null?me.face:heading,look:sph.theta})}):null;
 

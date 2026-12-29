@@ -38,6 +38,9 @@ const GLYPH={
  umbrella(g){box(g,-.08,-.3,.16,1.2,'#fff3dc');g.beginPath();g.arc(0,-.1,.92,Math.PI,0);g.closePath();g.fillStyle='#ff6b8b';g.fill();g.stroke()},
  carousel(g){dot(g,0,.3,.7,'#ffd166',.4);poly(g,[[-.85,.05],[0,-.85],[.85,.05]],'#ff9ac0')}
 };
+const ISLE={house:house('#5fa9a6'), // 正念海岛自己的样子：青绿屋顶的小屋、大一号的红白灯塔
+ lighthouse(g){const w=y=>.27+(y+.35)*.13;poly(g,[[-w(-.35),-.35],[w(-.35),-.35],[w(.95),.95],[-w(.95),.95]],'#ffffff');for(const [a,b] of [[-.1,.2],[.52,.95]])poly(g,[[-w(a),a],[w(a),a],[w(b),b],[-w(b),b]],'#ee5a4a');
+  box(g,-.2,-.78,.4,.34,'#ffd84a');box(g,-.44,-.48,.88,.15,'#5a5f78');poly(g,[[-.32,-.76],[0,-1.14],[.32,-.76]],'#ee5a4a')}};
 const SIZE={cliffHome:1.05,rockPillar:.7,umbrella:.85,banyan:1.35,volcano:1.7,hotSpring:1.35,vineCave:1.35,ferris:2.2,campfire:.95,questBoard:.95,fountain:1.05,carousel:.9,mascot:1.1,flag:1.15,iceCream:.85,waterTower:1.1};
 const TREE={rainTree:['#2f8a4c',.42],pine:['#3d8f4e',.27],roundTree:['#58ad4c',.3],acacia:['#9cb648',.34],palm:['#3fa866',.28],cactus:['#4f9c57',.17]};
 const BLOCK={town:'#ffe6cc'}; // 只有城市要把一栋栋楼画成方块，别的地块有地标小图就够了
@@ -45,6 +48,7 @@ const BLOCK={town:'#ffe6cc'}; // 只有城市要把一栋栋楼画成方块，�
 window.MiniMap=function(o){
  const cs=Math.cos(o.th0),sn=Math.sin(o.th0),mx=(x,z)=>x*cs-z*sn,my=(x,z)=>x*sn+z*cs; // 地块坐标 → 地图坐标（右、下）
  const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,cells=CELLS.map(([u,v])=>[u,v,cell(u,v)]);
+ const I=o.isle; // 正念海岛的布局数据：码头、浪、雾海
  const RW=Math.max(...cells.map(([u,v])=>Math.hypot(Math.abs(u)+.5,Math.abs(v)+.5)))+.35;
 
  /* ---------- 分层：相近的颜色、差不多高的格子算同一片（棋盘格的深浅合并掉） ---------- */
@@ -82,8 +86,11 @@ window.MiniMap=function(o){
   if(o.train){const T=o.train.T;for(const [w,c,ds] of [[.3,'#8a6a52',[]],[.13,'#f3e6d0',[]]]){g.strokeStyle=c;g.lineWidth=K*w;g.setLineDash(ds);g.beginPath();let on=false; // 铁轨：只画地面上的，山洞里和崖壁下的不画
     for(let d=0;d<=T.L;d+=.1){const p=T.at(d),vis=p.y>.1&&!solidAt(p.x,p.y,p.z);if(vis){const q=P(p.x,p.z);on?g.lineTo(...q):g.moveTo(...q)}on=vis}g.stroke()}g.setLineDash([])}
   for(const t of o.props){const T=TREE[t.n];if(!T||!t.g.parent)continue;const [x,y]=P(t.x,t.z),r=K*T[1]*Math.min(1.15,Math.max(.6,t.s||1)),c=vivid(rgb(o.sc(T[0])));g.fillStyle=`rgb(${mul(c,.72)})`;g.beginPath();g.arc(x,y+r*.28,r,0,PI2);g.fill();g.fillStyle=`rgb(${c})`;g.beginPath();g.arc(x,y,r,0,PI2);g.fill()}
+  if(I){g.lineCap='round';const line=(pts,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.stroke()};
+   const [dx,dz,n]=I.dock,a=P(dx,dz-.15),b=P(dx,dz+n*.27);g.lineCap='butt';line([a,b],K*.62,INK);line([a,b],K*.62-2.2*DPR,'#d39a5e');for(let i=1;i<4;i++){const z=dz-.15+(n*.27+.15)*i/4;line([P(dx-.27,z),P(dx+.27,z)],DPR,'#8a5a38')} // 码头
+   g.lineCap='round';const S=I.surf;for(let i=0;i<3;i++){const x=S.x0+(S.x1-S.x0)*(i+.5)/3,q=[];for(let k=-6;k<=6;k++)q.push(P(x-.16*(1-(k/6)**2),S.z+k/6*S.w*.8));line(q,K*.3,'#3fa6e6');line(q,K*.13,'#ffffff')}} // 三道浪
   const L=[...o.pts,...o.props].filter(p=>GLYPH[p.name||p.n]&&(!p.g||p.g.parent)).map(p=>({n:p.name||p.n,q:P(p.x,p.z)})).sort((a,b)=>a.q[1]-b.q[1]);
-  for(const {n,q} of L){const s=Math.max(K*.62,px*.036)*(SIZE[n]||1.15);g.save();g.translate(q[0],q[1]-s*.25);g.scale(s,s);g.lineJoin='round';g.lineCap='round';g.strokeStyle=INK;g.lineWidth=Math.max(.13,1.1*DPR/s);GLYPH[n](g);g.restore()}
+  for(const {n,q} of L){const s=Math.max(K*.62,px*.036)*(I&&n==='lighthouse'?1.9:SIZE[n]||1.15);g.save();g.translate(q[0],q[1]-s*(I&&n==='lighthouse'?.6:.25));g.scale(s,s);g.lineJoin='round';g.lineCap='round';g.strokeStyle=INK;g.lineWidth=Math.max(.13,1.1*DPR/s);(I&&ISLE[n]||GLYPH[n])(g);g.restore()}
   return cv}
 
  /* ---------- 页面元素 ---------- */
@@ -119,6 +126,9 @@ window.MiniMap=function(o){
   const ring=(x,y,r,c,w)=>{g.beginPath();g.arc(x,y,r,0,PI2);g.strokeStyle=c;g.lineWidth=w;g.stroke()};
   for(const G of o.gates){if(G.key&&!o.seen()[G.key])continue;/* 藏起来的门：没发现之前只有问号圈 */const [x,y]=P(G.x,G.z);ring(x,y,4.6*u,INK,4*u);ring(x,y,4.6*u,'#b98cff',2.2*u);g.fillStyle='#fff';g.beginPath();g.arc(x,y,2.4*u,0,PI2);g.fill()}
   if(o.train)o.train.cars.forEach((c,i)=>{const p=c.position;if(p.y<.05||solidAt(p.x,p.y,p.z))return;const [x,y]=P(p.x,p.z);g.fillStyle=INK;g.beginPath();g.arc(x,y,(i?2.4:3.2)*u,0,PI2);g.fill();g.fillStyle='#ee4a3a';g.beginPath();g.arc(x,y,(i?1.5:2.2)*u,0,PI2);g.fill()});
+  // 雾海：没划进去过就盖着雾，找到以后换成露出来的沙洲
+  if(I){if(!o.seen()['island:fog']){const F=I.fog.map((c,i)=>[...P(...c),.74+(i*7%5)*.07]);for(const [c,dy] of [['#8fb0c4',.2],['#dce9f0',-.06]]){g.fillStyle=c;for(const [x,y,k] of F){g.beginPath();g.arc(x,y+K*dy,K*k,0,PI2);g.fill()}}}
+   else{const [x,y]=P(...I.bar);for(const [c,dy] of [['#c9a869',.14],['#f7dfa0',0]]){g.fillStyle=c;g.beginPath();g.ellipse(x,y+K*dy,K*.95,K*.6,0,0,PI2);g.fill()}}}
   const b=o.boat();if(b){const [x,y]=P(...b);g.beginPath();g.moveTo(x-4.5*u,y-1*u);g.lineTo(x+4.5*u,y-1*u);g.lineTo(x+2.6*u,y+2.6*u);g.lineTo(x-2.6*u,y+2.6*u);g.closePath();g.fillStyle='#c97b45';g.fill();g.strokeStyle=INK;g.lineWidth=1.2*u;g.stroke()}
   // 视野扇形：镜头正朝哪边看
   const [x0,y0]=P(S.x,S.z),va=Math.atan2(my(-Math.sin(S.look),-Math.cos(S.look)),mx(-Math.sin(S.look),-Math.cos(S.look))),vr=Math.max(17*u,K*2.6),gr=g.createRadialGradient(x0,y0,0,x0,y0,vr);
