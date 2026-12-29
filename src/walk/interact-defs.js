@@ -9,7 +9,7 @@
      collect 采集：靠近冒气泡 → 点 / 按 E             cd 几秒后能再采 · once 只能一次（用过后再点＝原地弹一下） · pop 飞出的小东西颜色
      rest    歇脚：靠近冒气泡 → 点，坐下，镜头推近    seat 道具上的座位点（道具自己的坐标）· soak:true 泡水里（顶毛巾、冒水纹、自言自语）· under 坐在离中心多远（伞下）
      content 内容：靠近冒气泡 → 点，打开视频 / 纸条 / 产品卡（配什么见 src/content/content.js）
-     vista   观景：靠近冒气泡 → 点，镜头拉远慢慢环绕
+     vista   观景：靠近冒气泡 → 点，镜头拉远慢慢环绕  climb:true 进门爬到塔顶（海岛灯塔）
      call    叫船：靠近冒气泡 → 点，牌子附近的水里浮上来一只小船（最多 3 只，多的沉底）
    采集加 content:true：采完弹出内容（海岛宝箱 → 体验卡）
    通用：r 触发半径（离道具中心）· front 站位在道具正面多远 · score 第一次互动加几分探索分
@@ -24,7 +24,7 @@ window.INTERACT_DEFS={
  'town:bench':{verb:'rest', seat:[0,.18,.02], front:.32, content:true}, // 好生活之城的长椅：坐下 → 发呆 / 看看报纸
  logSeat:    {verb:'rest', seat:[0,.16,0], front:.34},          // 情绪森林人际沟通：剧场前的两根木头凳，坐下面朝舞台
  campfire:   {verb:'rest', front:.55, content:true},            // 情绪森林招牌：烤火 → 情绪记录（产品占位）
- umbrella:   {verb:'rest', front:.32, under:.16, content:true}, // 正念海岛招牌：伞下坐 → 呼吸练习（产品占位）
+ umbrella:   {verb:'rest', front:.32, under:.16, content:true, look:'lighthouse'}, // look：坐下时镜头把它也带进来，塔光跟着呼吸明暗。 正念海岛招牌：伞下坐 → 呼吸练习（产品占位）
 
  // —— 拨弄 ——
  mushroom:   {verb:'poke', r:.3,  react:'bounce', me:'boing'},
@@ -78,7 +78,7 @@ window.INTERACT_DEFS={
 
  // —— 观景 ——
  flag:       {verb:'vista', r:.75, score:3, content:true},      // 发展峡谷招牌：登顶 → 目标卡（产品占位）
- lighthouse: {verb:'vista', score:3},
+ lighthouse: {verb:'vista', score:3, front:.68, r:.95, climb:true, content:true}, // 正念海岛：进门爬上塔顶，镜头拉到三座岛都看得见，过一会儿弹名字卡
 
  // —— 会转的道具：只声明挡路（不然「动过的不算障碍」会让人从中间穿过去）——
  carousel:   {block:.42}

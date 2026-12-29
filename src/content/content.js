@@ -54,7 +54,7 @@ window.CONTENT={
   'note-hall':       {type:'note',placeholder:true,title:'旧馆留言簿',text:'「慢慢来，比较快。」\n——某位路过的脑花',hint:'去喷泉边看看'},
   'note-cafe2':      {type:'note',placeholder:true,title:'咖啡杯垫上的字',text:'生活锚点Live'},
   'note-ice':        {type:'note',placeholder:true,title:'冰淇淋车 · 今日限定',text:'番茄味（真的有）\n海盐味\n冯老师定制'},
-  'note-island':     {type:'note',placeholder:true,title:'漂流瓶',text:'如果你读到这张纸条，\n说明你已经划船到了最远的小岛。',hint:'去码头附近找找宝箱'},
+  'note-island':     {type:'note',placeholder:true,title:'海边小屋·正念专项上',text:'如果你读到这张纸条，\n说明你已经划船到了西南边的小岛。',hint:'宝箱在北边的雾海里'},
 
   // —— 冯老师（森林蘑菇里的彩蛋猫）：type choice＝几个选项按钮，go 打开另一条内容 · do:'purr' 喂猫条呼噜 · do:'rua' rua 一下的小动作 ——
   'cat-feng':        {type:'choice',title:'冯老师',text:'冯老师歪着头看你，尾巴竖得高高的。',options:[{label:'rua一下',do:'rua',go:'daily-feng'},{label:'喂猫条',do:'purr'}]},
@@ -64,6 +64,9 @@ window.CONTENT={
   // —— 海岛帆船：靠近时帆船停下、冒气泡，点了才弹 ——
   'sail-surf':       {type:'choice',title:'帆船',text:'帆船慢慢停了下来，海浪一下一下拍着船身。',options:[{label:'做一个渴求冲浪',go:'surf-audio'}]},
   'surf-audio':      {type:'product',placeholder:true,title:'渴求冲浪',text:'（接渴求冲浪音频）',action:'好的'},
+
+  // —— 海岛灯塔：登上塔顶以后弹 ——
+  'lighthouse-live': {type:'note',placeholder:true,title:'灯塔·经典正念Live'}, // 只放名字
 
   // —— 海岛宝箱：奖励（type card＝蓝黄卡片）——
   'reward-beans':    {type:'card',placeholder:true,title:'获得奖励',big:'暂停豆 ×100'}, // big＝居中大字
@@ -119,7 +122,7 @@ window.CONTENT={
   'video-saloon':    {type:'video',placeholder:true,title:'崖居放映会',src:'assets/content/saloon.mp4'},
   'video-barn':      {type:'video',placeholder:true,title:'谷仓里的老电视',src:'assets/content/barn.mp4'},
   'video-church':    {type:'video',placeholder:true,title:'钟楼放映',src:'assets/content/church.mp4'},
-  'video-tiki':      {type:'video',placeholder:true,title:'椰子小屋的电视',src:'assets/content/tiki.mp4'}
+  'video-tiki':      {type:'video',placeholder:true,title:'椰子小屋·正念专项下',src:'assets/content/tiki.mp4'}
  },
  place:{
   'forest:campfire':'product-mood',  'forest:house':'note-cabin',   'forest:tent':'video-tent',
@@ -134,7 +137,7 @@ window.CONTENT={
   'forest:情绪树#6':'emo-joy','forest:情绪树#7':'emo-anxious','forest:情绪树#8':'emo-angry','forest:情绪树#9':'emo-sad','forest:情绪树#10':'emo-calm','forest:情绪树#11':'emo-content',
   'island:sailboat':'sail-surf','island:chest':'reward-beans','town:冯老师':'cat-gym',
   'plains:magazine':'manual','plains:noticeBoard':'tunnel-notice','sheep':'sheep-choice','plains:fishingSpot':'fishing',
-  'island:umbrella':'product-breath','island:house':'note-island',  'island:tiki':'video-tiki'
+  'island:umbrella':'product-breath','island:lighthouse':'lighthouse-live','island:house':'note-island',  'island:tiki':'video-tiki'
  },
  /* 右上角小地图上的提示：每块地一张单子，做过了自动消失。交互点编号同 place（写开头就行，'forest:tent' 包含 'forest:tent#0'）
       key   做完哪个交互点就算完成 · n 要做几次才算（不写＝1）
@@ -175,8 +178,12 @@ window.CONTENT={
    {key:'town:fountain',    after:'town:oldHall', egg:true},              // 留言簿：去喷泉边看看
    {key:'town:冯老师',      near:3.5, egg:true, r:1}],
   island:[
-   {key:'island:umbrella'},{key:'island:lighthouse'},{key:'island:house'},
-   {key:'island:chest',     after:'island:house', egg:true},              // 漂流瓶：找找宝箱
+   {key:'island:lighthouse'},                                             // 先只标灯塔，登上去看过，全岛的提示才铺开
+   {key:'island:umbrella',  after:'island:lighthouse'},
+   {key:'island:house',     after:'island:lighthouse'},
+   {key:'island:tiki',      after:'island:lighthouse'},
+   {key:'island:surf',      after:'island:lighthouse', pos:[-3,5.65], egg:true, r:1.4}, // 念头冲浪：左边小岛的近海
+   {key:'island:chest',     after:'island:lighthouse', pos:[-1,-6.4], egg:true, r:1.7}, // 雾海里的沙洲
    {key:'island:sailboat',  near:3, egg:true, r:1.2}]
  }
 };

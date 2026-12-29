@@ -1,5 +1,5 @@
 """另外四块地的分区草图：番茄平原 / 好生活之城 / 正念海岛 / 发展峡谷
-前三块只画图，不改游戏；发展峡谷已经搭好，跑它会同时重写 src/biomes/desert-plan.js（草图和游戏同一份数据）。坐标和游戏一致（u 向东、v 向南，1 = 1 格），确认后按这份坐标搭。
+平原、城只画图，不改游戏；发展峡谷、正念海岛已经搭好，跑它们会同时重写 src/biomes/desert-plan.js、island-plan.js（草图和游戏同一份数据）。坐标和游戏一致（u 向东、v 向南，1 = 1 格），确认后按这份坐标搭。
 改布局就改各地块函数里的坐标，再跑：python3 tools/make_tile_plans.py
 输出 docs/地块草图/<地块>_分区草图.svg / .png，并在终端打印自检（路通不通、宽敞地面估算）"""
 import math,random,os,subprocess,json,sys
@@ -304,57 +304,87 @@ def town():
      ['地块大小不变，十字马路改成一圈环路','没功能的背景楼 约 22 栋 → 7 栋（含两间小屋）','地面没有铁轨，只有一个地铁口（列车走地下）',f'宽敞好走的地面 12% → 约 {m[2]*CAL:.0%}（估算，搭好后实测）'],
      ['摩天轮放正中；高楼从喷泉边移到西北角，不抢戏','教堂改当「钟楼」，做睡眠的地标','老市政厅（留言簿）不归任何分区'])
 
-# ═════════ 正念海岛 18×18（大小不变，主岛扩大）═════════
+# ═════════ 正念海岛 18×18（大小不变，主岛扩大成月牙形，灯塔是主角）═════════
 def island():
-    IS=[(0,.1,3.25,.3,1),(-6.0,5.2,1.45,.2,3),(5.9,-5.5,1.35,.2,2)]
+    MAIN=[(-.7,-.6,2.75),(-1.9,1.7,1.9),(1.5,-1.4,1.75)];BAY=(1.75,2.05,1.75) # 月牙：三团沙滩并起来，东南挖一个海湾
+    IS=[(-6.0,5.2,1.45,.2,3),(5.9,-5.5,1.35,.2,2)];BAR=[(-1.5,-6.5),(-.5,-6.5)] # 沙洲：藏在雾里
+    LH=(-.6,-1.1)
     def near(u,v):
-        b=(9,0)
+        b=(max(min(D((u,v),m)-m[2] for m in MAIN),BAY[2]-D((u,v),BAY)),0)
         for i,(x,z,R,a,p) in enumerate(IS):
             d=math.hypot(u-x,v-z)-(R+a*math.sin(3*math.atan2(v-z,u-x)+p))
-            if d<b[0]:b=(d,i)
-        return b
+            if d<b[0]:b=(d,i+1)
+        d=min(D((u,v),c) for c in BAR)-.5
+        return (d,3) if d<b[0] else b
     cells=[(i-8.5,j-8.5) for i in range(18) for j in range(18)];sea=lambda u,v:near(u,v)[0]>=0
-    def h(u,v):
-        d,i=near(u,v)
-        if d>=0:return .1
-        if i==0:return .5 if math.hypot(u+1,v+1)<.85 else .25
-        return .5 if d<-1 else .25
+    h=lambda u,v:.1 if sea(u,v) else .25 # 全平：没有坡和台阶
     s=Plan('正念海岛',18,cells,h,sea);s.tags=[]
     def gr(u,v):
         d,i=near(u,v)
         if d>=0:return '#a9e6ef' if d<1.2 else '#7fd0ee' if d<2.8 else '#5bb6e6'
-        return '#f8e6b4' if h(u,v)<.3 else '#a9dc84' if h(u,v)<.6 else '#8fcb70'
-    s.begin(SUB,gr,side='#4a90bd');s.edges(lim=.2)
+        return '#b5df8e' if i==0 and D((u,v),(-1.1,-1.4))<1.75 else '#f8e6b4'
+    s.begin('上方为北，一小格 = 游戏里 1 格。已搭进游戏，和游戏用同一份数据。',gr,side='#4a90bd')
     seaZ=lambda c,r,col:s.a(f'<ellipse cx="{s.X(c[0]):.1f}" cy="{s.Y(c[1]):.1f}" rx="{r[0]*s.P:.1f}" ry="{r[1]*s.P:.1f}" fill="none" stroke="{col}" stroke-width="4" stroke-dasharray="12 9"/>')
-    seaZ((0,.1),(4.5,4.35),'#0f7d8c');seaZ((-5.2,5.5),(3.55,2.9),'#6a3fc0');seaZ((5.85,-5.5),(2.9,2.8),'#1f6fe0')
-    s.road('环岛路',[(.0+2.4*math.cos(t/60*2*math.pi),.2+2.1*math.sin(t/60*2*math.pi)) for t in range(61)],44,'#eccf8c')
-    s.road('上灯塔',line((.5,.7),(-.3,-.25)),40,'#eccf8c');s.road('去码头',line((1.7,1.1),(2.75,.9)),44,'#eccf8c')
-    s.a(f'<ellipse cx="{s.X(.9):.1f}" cy="{s.Y(1.05):.1f}" rx="{1.45*s.P:.1f}" ry="{1.15*s.P:.1f}" fill="#fff4d2" stroke="#fff" stroke-width="4"/>')
-    s.disc(-.95,-.95,.45,'#ffffff',inner='#e2473f');s.a(f'<path d="M{s.X(-.95):.1f} {s.Y(-.95):.1f} L{s.X(1.0):.1f} {s.Y(-3.9):.1f} L{s.X(2.0):.1f} {s.Y(-3.0):.1f}Z" fill="#ffe88a" opacity=".45"/>');s.lab(-.95,-.95,'灯塔',40,16)
-    x,y=s.X(1.2),s.Y(.6);s.C(1.2,.6,.08);s.a(''.join(f'<path d="M{x:.1f} {y:.1f} L{x+27*math.cos(i*math.pi/4):.1f} {y+27*math.sin(i*math.pi/4):.1f} A27 27 0 0 1 {x+27*math.cos((i+1)*math.pi/4):.1f} {y+27*math.sin((i+1)*math.pi/4):.1f}Z" fill="{("#ff6b8b","#fff")[i%2]}" stroke="#c43a6b" stroke-width="1.5"/>' for i in range(8)));s.lab(1.25,.6,'呼吸伞',42,16)
-    s.box(3.75,.9,1.5,.42,'#b9844b',solid=False);s.lab(3.9,.9,'码头',5);s.R(2.85,1.7,.3,.12);s.a(f'<rect x="{s.X(2.85)-12:.1f}" y="{s.Y(1.7)-8:.1f}" width="24" height="16" rx="3" fill="#7fc8f0" stroke="#2b6f97" stroke-width="2"/>');s.lab(2.95,1.7,'叫船牌',24,14)
-    s.box(-2.25,-2.1,.5,.38,'#8a5a32');s.a(f'<rect x="{s.X(-2.25)-4:.1f}" y="{s.Y(-2.1)-4:.1f}" width="8" height="8" fill="#ffd23f"/>');s.lab(-2.25,-2.1,'宝箱',-14,14)
-    s.board(-1.1,1.0);s.spawn(.25,1.5)
-    for u,v in((-2.85,.75),(-1.75,2.6),(1.6,-2.6),(2.85,-1.3),(.9,3.0)):s.palm(u,v,1.15)
-    s.rock(.1,-2.95,.8)
-    # 专项·上
-    s.box(-6.1,4.95,1.1,.9,'#2f8f8a','小屋',size=14);s.palm(-6.95,5.9,1.05);s.palm(-5.2,4.4,.95)
-    for j,(u,v) in enumerate(((-3.9,5.1),(-3.3,5.75),(-3.9,6.4),(-3.3,7.05),(-4.6,7.3))):
-        X,Y=s.X(u),s.Y(v);s.a(f'<path d="M{X-34:.1f} {Y:.1f} q11 -16 22 0 t22 0 t22 0" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>')
-    X,Y=s.X(-3.0),s.Y(6.35);s.a(f'<path d="M{X-20:.1f} {Y+8:.1f} h40 l-9 13 h-22Z" fill="#c9855a" stroke="#6b4526" stroke-width="2"/><path d="M{X:.1f} {Y+5:.1f} v-36 l22 31Z" fill="#fff" stroke="#8a93a6" stroke-width="2"/>');s.lab(-3.25,7.05,'冲浪帆船',20,14)
+    seaZ((-.2,.2),(4.6,4.35),'#0f7d8c');seaZ((-5.4,5.75),(3.4,2.9),'#6a3fc0');seaZ((5.85,-5.5),(2.9,2.8),'#1f6fe0')
+    # 踩出来的沙径：不铺环路
+    def trail(n,ps):s.road(n,spline(ps),24,'#ecd193')
+    trail('海湾到灯塔',[(-.75,1.55),(-.85,.7),(-.5,-.35)]);trail('去伞',[(-.75,1.55),(-1.5,1.9),(-2.2,1.75)]);trail('去码头',[(-.5,-.35),(.7,-.75),(1.9,-.75)])
+    # 灯塔光：扫过雾海，指着沙洲
+    beam=lambda a,b,o:s.a(f'<path d="{s.d([LH,a,b])}Z" fill="#fff0a0" opacity="{o}"/>')
+    # 雾海
+    for dx,dy,rx,ry in((0,0,2.3,1.25),(-1.45,.3,1.2,.85),(1.4,-.25,1.25,.9),(.3,.65,1.5,.8)):
+        s.a(f'<ellipse cx="{s.X(-1+dx):.1f}" cy="{s.Y(-6.45+dy):.1f}" rx="{rx*s.P:.1f}" ry="{ry*s.P:.1f}" fill="#f4f8fb" opacity=".5"/>')
+    beam((-2.1,-7.4),(.2,-7.4),.6)
+    s.box(-1.15,-6.55,.5,.36,'#8a5a32');s.a(f'<rect x="{s.X(-1.15)-4:.1f}" y="{s.Y(-6.55)-4:.1f}" width="8" height="8" fill="#ffd23f"/>')
+    s.lab(-1,-6.55,'雾里的沙洲（宝箱）',34,14);s.lab(-3.55,-7.35,'雾海',0,17)
+    s.a(f'<circle cx="{s.X(LH[0]):.1f}" cy="{s.Y(LH[1]):.1f}" r="{.98*s.P:.1f}" fill="#fff0a0" opacity=".6"/>')
+    s.disc(*LH,.55,'#ffffff',inner='#e2473f');s.lab(*LH,'灯塔',50,20)
+    # 呼吸伞
+    U=(-2.45,1.35);x,y=s.X(U[0]),s.Y(U[1]);s.C(*U,.08);s.a(''.join(f'<path d="M{x:.1f} {y:.1f} L{x+25*math.cos(i*math.pi/4):.1f} {y+25*math.sin(i*math.pi/4):.1f} A25 25 0 0 1 {x+25*math.cos((i+1)*math.pi/4):.1f} {y+25*math.sin((i+1)*math.pi/4):.1f}Z" fill="{("#ff6b8b","#fff")[i%2]}" stroke="#c43a6b" stroke-width="1.5"/>' for i in range(8)));s.lab(*U,'呼吸伞',42,15)
+    # 海湾、码头、小船
+    s.box(2.0,.15,.42,1.3,'#b9844b',solid=False);s.lab(2.35,.35,'码头',0,15,'start')
+    def boat(u,v,c='#e08a4f'):X,Y=s.X(u),s.Y(v);s.a(f'<ellipse cx="{X:.1f}" cy="{Y:.1f}" rx="19" ry="10" fill="{c}" stroke="#6b4526" stroke-width="2.5"/><ellipse cx="{X:.1f}" cy="{Y:.1f}" rx="10" ry="4" fill="#f6d9b0"/>')
+    boat(1.35,1.1);s.lab(1.35,1.1,'小船',28,14);s.lab(1.6,2.6,'月牙海湾',0,16)
+    s.R(2.75,-.75,.3,.12);s.a(f'<rect x="{s.X(2.75)-12:.1f}" y="{s.Y(-.75)-8:.1f}" width="24" height="16" rx="3" fill="#7fc8f0" stroke="#2b6f97" stroke-width="2"/>');s.lab(2.75,-.75,'叫船牌',-14,14)
+    s.spawn(-.75,1.55)
+    PALM=[(-2.75,-1.5),(-2.45,-2.35),(1.3,-2.55),(2.5,-2.1),(-3.3,2.4),(-1.6,3.05)]
+    for u,v in PALM:s.palm(u,v,1.1)
+    # 专项·上：念头冲浪。浪从外海一道道推向小岛
+    s.box(-6.15,4.95,1.1,.9,'#2f8f8a','小屋',size=14);s.palm(-6.95,5.9,1.05);s.palm(-5.2,4.4,.95)
+    for j,u in enumerate((-4.35,-3.75,-3.15)):
+        s.a(f'<path d="M{s.X(u):.1f} {s.Y(4.75):.1f} q{-20-4*j} {.9*s.P:.1f} 0 {1.8*s.P:.1f}" fill="none" stroke="#fff" stroke-width="{5+2*j}" stroke-linecap="round"/>')
+    boat(-3.45,5.65);s.a(f'<path d="M{s.X(-3.2):.1f} {s.Y(7.0):.1f} H{s.X(-4.6):.1f} m11 -8 l-11 8 l11 8" fill="none" stroke="#6a3fc0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>');s.lab(-3.9,7.0,'念头冲浪',26,15)
+    X,Y=s.X(-6.1),s.Y(7.65);s.a(f'<path d="M{X-20:.1f} {Y+8:.1f} h40 l-9 13 h-22Z" fill="#c9855a" stroke="#6b4526" stroke-width="2"/><path d="M{X:.1f} {Y+5:.1f} v-36 l22 31Z" fill="#fff" stroke="#8a93a6" stroke-width="2"/>');s.lab(-6.1,7.65,'帆船',38,14)
     # 专项·下
-    s.box(5.9,-5.6,1.1,.8,'#c98b55','椰子小屋',size=13);s.palm(6.75,-4.85,1.05);s.palm(5.0,-6.2,.95)
+    s.box(5.9,-5.6,1.1,.8,'#c98b55','椰子小屋',size=13);s.palm(5.2,-4.3,1.05);s.palm(5.0,-6.2,.95)
     s.gate(5.3,4.7,'漩涡（传送）')
-    s.tag(0,3.95,'经典正念 Live','#0f7d8c');s.tag(-6.0,3.05,'正念专项·上','#6a3fc0');s.tag(5.85,-7.55,'正念专项·下','#1f6fe0')
-    s.goals=[('灯塔',(-.35,-.35)),('伞',(1.0,1.2)),('宝箱',(-1.9,-1.6)),('叫船',(2.7,1.4))]
+    s.tag(-.2,4.3,'经典正念 Live','#0f7d8c');s.tag(-6.0,3.0,'正念专项·上','#6a3fc0');s.tag(5.85,-7.55,'正念专项·下','#1f6fe0')
+    s.goals=[('灯塔',(-.5,-.35)),('伞',(-2.2,1.75)),('码头',(2.0,-.4)),('叫船',(2.6,-.4))]
+    # —— 写进游戏：src/biomes/island-plan.js（游戏和草图同一份数据）——
+    def z(u,v):
+        d,i=near(u,v)
+        if d<0:return 'g' if gr(u,v)=='#b5df8e' else 'S12B'[i]
+        return 'abcd'[0 if d<1.2 else 1 if d<2.8 else 2 if d<4.6 else 3]
+    fog=[c for c in cells if ((c[0]+1)/2.75)**2+((c[1]+6.45)/1.75)**2<1]
+    DP=dict(lh=LH,umb=U,spawn=[-.75,1.55],dock=[2.0,-.5,7],boat=[1.35,1.1],sign=[2.75,-.75],
+        palm=[[*q,1.1] for q in PALM]+[[-6.95,5.9,1.0],[-5.2,4.4,.9],[5.2,-4.3,1.0],[5.0,-6.2,.9]],
+        house=[-6.15,4.95],tiki=[5.9,-5.6],bar=[-1,-6.5],chest=[-1.15,-6.6],fog=fog,
+        surf=dict(x0=-1.7,x1=-4.35,z=5.65,w=1.25),sail=[-5.9,7.95,.42],gate=[5.3,4.7],
+        trail=[[[round(c,2) for c in q] for q in l] for _,l in s.paths],nh=[['wave',.4,-1.75,.5],['idle',-1.6,.45,.9],['hop',-2.65,3.2,.8]])
+    wet=[q for q in DP['palm']+[n[1:3] for n in DP['nh']]+[DP[k] for k in('lh','umb','spawn','sign','house','tiki','bar','chest')] if near(*s.cell(q[:2]))[0]>=0];assert not wet,('站在水里',wet)
+    js=['/* 正念海岛布局数据：由 tools/make_tile_plans.py island 生成，别手改（草图和游戏用的是同一份）',
+        '   map：S 沙滩 · g 灯塔下的草地 · 1 左边小岛 · 2 右边小岛 · B 雾里的沙洲 · a~d 由浅到深的海 */','window.ISLAND_PLAN={',' map:[']
+    js+=['  '+json.dumps(''.join(z(i-8.5,j-8.5) for i in range(18)))+',' for j in range(18)]+[' ],']
+    js+=[f' {k}:{json.dumps(v,separators=(",",":"))},' for k,v in DP.items()]
+    with open(os.path.join(ROOT,'src/biomes/island-plan.js'),'w') as f:f.write('\n'.join(js)[:-1]+'\n};\n')
     m=s.measure();n0=sum(near(*c)[0]<0 and near(*c)[1]==0 for c in cells)
-    s.finish([('#0f7d8c','经典正念 Live','灯塔主岛和周边近海，风平浪静',['地标：灯塔，立在西北小坡上','呼吸伞挪到空沙滩正中，一上岛就看见','宝箱藏到灯塔背后，绕过去才找得到']),
-      ('#6a3fc0','正念专项·上','左边小岛和周边近海',['岛上只放小屋（漂流瓶）和两棵椰子树','近海做「念头冲浪」：现有帆船的渴求冲浪挪过来']),
-      ('#1f6fe0','正念专项·下','另一座小岛和周边近海',['岛上只放椰子小屋；海面先留白'])],
-     [('密','没有密区，海岛整体走「空」'),('中','椰子树 9 棵，全靠岛边，不挡中间'),('空','主岛中间整片沙滩，外加大片海面')],
+    s.finish([('#0f7d8c','经典正念 Live','灯塔主岛，整块地的主角',['看得更辽阔：登塔远望，三座岛尽收眼底','找到安定：划进雾海看不清路，跟着塔光走','对所有人开放：塔门常开，不设任何条件','呼吸伞：坐下正对灯塔，塔光随呼吸明暗']),
+      ('#6a3fc0','正念专项·上','左边小岛和周边近海',['念头冲浪：浪一道道来，划船迎上去','不躲也不追，浪托起船，再自己过去','小屋留漂流瓶；帆船留渴求冲浪音频']),
+      ('#1f6fe0','正念专项·下','另一座小岛和周边近海',['只放椰子小屋，海面先留白'])],
+     [('密','没有密区，海岛整体走「空」'),('中','椰子树 10 棵，都靠岸边，不挡灯塔'),('空','月牙沙滩、海湾，外加大片海面')],
      [('W','← 西：靠近情绪森林「自我关怀」','#2f7d4b')],
-     [f'整块地大小不变，主岛 16 格 → {n0} 格','主岛多一圈环岛路，沿着走一圈就能逛完',f'宽敞好走的地面 3% → 约 {m[2]*CAL:.0%}（估算，搭好后实测）'],
-     ['帆船从主岛附近改到「专项·上」的海面绕圈','主岛的大树和坡减掉大半，换成空沙滩','两座小岛只放一栋小屋，不再加东西'])
+     [f'大小不变，主岛 16 格 → {n0} 格，全部压平',f'宽敞好走的地面 3% → 约 {m[2]*CAL:.0%}（估算，搭好后实测）'],
+     ['不放悬赏板：登塔后，小地图铺开全岛提示','宝箱藏在雾里的沙洲上，划近了雾才散','灯塔比现在放大约 1.4 倍，在哪都看得见'])
 
 # ═════════ 发展峡谷（蜿蜒版）：画草图，同时写 src/biomes/desert-plan.js ═════════
 def desert():

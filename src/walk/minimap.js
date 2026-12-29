@@ -50,7 +50,7 @@ window.MiniMap=function(o){
  /* ---------- 分层：相近的颜色、差不多高的格子算同一片（棋盘格的深浅合并掉） ---------- */
  const LAY=[{h:-1.4}],byCell=new Map(),add=(col,side,h)=>{const c=rgb(col),lv=Math.floor((h+.01)/.5);
   let i=LAY.findIndex(l=>l.raw&&l.lv===lv&&Math.hypot(l.raw[0]-c[0],l.raw[1]-c[1],l.raw[2]-c[2])<26);if(i<0)i=LAY.push({raw:c,c:vivid(c),s:mul(rgb(side),.96),h,lv})-1;return i};
- for(const [u,v,c] of cells){const w=c.water!=null;byCell.set(key(u,v),add(o.sc(w?c.wcol||o.water||'#4cc9f0':c.top),o.sc(c.side||'#8a6a4a'),w?c.water:c.h))}
+ for(const [u,v,c] of cells){const w=c.water!=null;if(c.hid){byCell.set(key(u,v),add(o.sc(c.hid),o.sc(c.side),.1));continue} /* 藏着的（雾里的沙洲）：地图上当成海 */byCell.set(key(u,v),add(o.sc(w?c.wcol||o.water||'#4cc9f0':c.top),o.sc(c.side||'#8a6a4a'),w?c.water:c.h))}
  // 楼房：从走路用的扫描结果里来，小的（树干、栏杆、番茄苗）不要
  const {GW,RES,ORG,FL,ground}=o.grid,blk=new Uint8Array(GW*GW),bc=rgb(BLOCK[o.id]||'#ffffff');let hasB=false;
  if(BLOCK[o.id]){const seen=new Uint8Array(GW*GW),hit=k=>FL[k]!==FL[k]&&ground[k]===ground[k];

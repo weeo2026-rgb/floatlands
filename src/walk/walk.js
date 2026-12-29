@@ -25,7 +25,7 @@ let WATERC=null; // 这块地的水色（小地图用）
 terrain=function(...a){WATERC=(a[2]||{}).water;const n0=CUR.children.length,r=_terrain.apply(this,a);CUR.children.slice(n0).forEach(o=>o.traverse(m=>TER.add(m)));return r};
 const CLOUDS=[],_cloud=cloud; // 云：飘到主角前面时变淡
 cloud=function(...a){const n0=CUR.children.length,r=_cloud.apply(this,a);CUR.children.slice(n0).forEach(g=>{const ms=[],sh=[];
- g.traverse(m=>{if(!m.isMesh)return;if(m.material.isShaderMaterial){sh.push(m);return}m.material=m.material.clone();m.material.transparent=true;ms.push(m)});CLOUDS.push({g,ms,sh,op:1})});return r};
+ g.traverse(m=>{if(!m.isMesh)return;m.raycast=()=>{};/* 云飘过来不挡点击 */if(m.material.isShaderMaterial){sh.push(m);return}m.material=m.material.clone();m.material.transparent=true;ms.push(m)});CLOUDS.push({g,ms,sh,op:1})});return r};
 let BOAT=null;const _dock=window.dock; // 码头小船：可以坐上去开
 if(_dock)dock=function(...a){const n0=CUR.children.length,r=_dock.apply(this,a);const g=CUR.children.slice(n0).find(o=>o.isGroup);if(g)BOAT={g};return r};
 if(window.kayak){const _k=window.kayak;kayak=function(...a){const g=_k.apply(this,a);BOAT={g,k:g.userData.kayak};return g}} // 峡谷的皮艇：和小船同一套开法
@@ -248,7 +248,7 @@ function whirlpool(x,y,z,nx,nz,river){const g=new THREE.Group();g.position.set(x
  const G1={x,z,nx,nz,armed:false,g,whirl:true,river};GATES.push(G1);return G1}
 const sea0=BOAT?nearestIn(SEA,BOAT.g.position.x,BOAT.g.position.z,2):-1;
 if(B.id==='island'&&BOAT&&sea0>=0){// 漩涡放在默认镜头那一侧（+x +z）的开阔海面，船从码头开得过去
- let wk=-1;for(const [tx,tz] of [[4.2,3.4],[3.4,4.2],[4.8,2.4],[2.4,4.8],[5.2,1],[1,5.2]]){const k=nearestIn(SEA,tx,tz,1.5);if(k<0)continue;
+ let wk=-1;for(const [tx,tz] of [...(window.ISLAND_PLAN?[ISLAND_PLAN.gate]:[]),[4.2,3.4],[3.4,4.2],[4.8,2.4],[2.4,4.8],[5.2,1],[1,5.2]]){const k=nearestIn(SEA,tx,tz,1.5);if(k<0)continue;
   let open=true;for(const [di,dj] of offs(.75)){const q=k+dj*GW+di;if(q<0||q>=BST.length||!BST[q]){open=false;break}}if(!open)continue;
   if(astar(SEA,sea0,k,null)){wk=k;break}}
  if(wk>=0){const x=kx(wk),z=kz(wk),l=Math.hypot(x,z)||1;whirlpool(x,wlv[wk]+.005,z,x/l,z/l)}else console.warn('[walk] 海岛漩涡找不到位置')}
@@ -262,6 +262,7 @@ let mode='walk',sp0=-1,whirl=null;
 const fromGate=FROM&&GATES[0];
 if(fromGate&&fromGate.whirl&&BOAT){mode='boat';whirl={g:fromGate,ph:'out',t:0,r:.05,a:0}}
 else if(fromGate)sp0=nearestIn(LAND,fromGate.x-fromGate.nx*1.3,fromGate.z-fromGate.nz*1.3);
+if(sp0<0&&B.id==='island'&&window.ISLAND_PLAN)sp0=nearestIn(LAND,...ISLAND_PLAN.spawn,1); // 海岛的出生点是布局里定好的
 if(sp0<0){// 离中心近、周围 1 格内空地多的地方（别一出生就埋在树林里）
  let bd=-1e9;for(let j=0;j<GW;j+=2)for(let i=0;i<GW;i+=2){const k=id(i,j);if(!ST[k]||ground[k]!==ground[k]||CP.c[k]!==MAIN)continue;let open=0;
   if(NH_ALL.some(n=>Math.hypot(n.g.position.x-gx(i),n.g.position.z-gx(j))<.75))continue; // 别贴着别的脑花出生
@@ -294,12 +295,14 @@ size();addEventListener('resize',size);
 // 平时的镜头两档：近景（默认，更沉浸，找路靠右上角小地图）/ 远景（原来的沙盘视角）。右上角按钮或 C 键切换，记住选择
 const OVER={near:{zoom:1.2,phi:1.02},far:{zoom:.8,phi:.95}};let camNear=localStorage.getItem('floatlands-cam')!=='far';
 const CAMP={get over(){const o=OVER[camNear?'near':'far'];return camNear&&innerWidth<innerHeight?{zoom:1.12,phi:o.phi}:o}, // 竖屏手机本来就窄，近景收一点
+ get tower(){const hh=HALF*Math.max(1,.75*innerHeight/innerWidth);return{zoom:Math.min(.58,hh*innerWidth/innerHeight/9.8,hh/6.6),phi:.8}}, // 灯塔顶上：横竖屏都要装得下三座岛
+ breath:{zoom:1.02,phi:1.05}, // 沙滩伞下：人和灯塔都在画面里
  rest:{zoom:1.85,phi:1.08},soak:{zoom:1.45,phi:1},vista:{zoom:.58,phi:.86},ride:{zoom:1.45,phi:1.05},ferris:{zoom:.62,phi:.9},focus:{zoom:1.8,phi:1.08}}; // over 平时（离垂直 54°）· rest 坐下推近 · vista 观景拉远 · ride 坐火车推近（交互时临时接管，结束缓回）
 let camTween=1.2,camOv=null,camTh=th0,leadX=0,leadZ=0; // camTh：四档朝向之一 = 45°+k·90°
 const sph=new THREE.Spherical(),off=new THREE.Vector3(),cp=new THREE.Vector3();
 const angTo=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const snapTh=t=>PI/4+Math.round((t-PI/4)/(PI/2))*PI/2;
-function rotCam(dir){if(camOv==='vista')return;camTh=snapTh(camTh)+dir*PI/2;used1()} // dir：+1 逆时针 / -1 顺时针
+function rotCam(dir){if(camOv==='vista'||camOv==='tower')return;camTh=snapTh(camTh)+dir*PI/2;used1()} // dir：+1 逆时针 / -1 顺时针
 let camFocus=null; // 正在凑近看的地标：{p,zoom,th 凑近时的朝向,th0 原来的朝向}
 /* 凑近看地标：镜头推近、对准人和地标之间；背对着镜头的地标会转到它正面那一档。关掉卡片后继续凑着看，一走动就拉回来 */
 function focusOn(p){const th0=camFocus?camFocus.th0:camTh,th=Math.abs(angTo(th0,p.ry||0))<1.2?th0:snapTh(p.ry||0);
@@ -310,11 +313,11 @@ let heading=0,moveK=0; // 当前行进方向、快慢（0~1）
 function camStep(dt){
  if(camFocus&&(camOv!=='focus'||(!viewing&&lockT<=0&&(spd>.15||hop||mode!=='walk'))))focusEnd();
  {const L=camNear&&!camOv&&!hop&&(mode==='walk'||mode==='boat')?.6*moveK:0,k=Math.min(1,dt*1.8);leadX+=(Math.sin(heading)*L-leadX)*k;leadZ+=(Math.cos(heading)*L-leadZ)*k} // 近景走路时镜头往前探一点，看得见前面的路
- const F=camFocus;if(F)cp.set(px+(F.p.x-px)*.65,F.p.y+Math.min(F.p.hgt||1,1.8)*.42,pz+(F.p.z-pz)*.65);else cp.set(px+leadX,(mode==='ferris'?ferBottom+(py-ferBottom)*.55:py)+.3,pz+leadZ);cp.sub(C.target).multiplyScalar(Math.min(1,dt*5));C.target.add(cp);cam.position.add(cp);
+ const F=camFocus;if(F)cp.set(px+(F.p.x-px)*.65,F.p.y+Math.min(F.p.hgt||1,1.8)*.42,pz+(F.p.z-pz)*.65);else if(iAct&&iAct.look)cp.set(px+(iAct.look.x-px)*.5,py+.5,pz+(iAct.look.z-pz)*.5);else cp.set(px+leadX,(mode==='ferris'?ferBottom+(py-ferBottom)*.55:py)+.3,pz+leadZ);cp.sub(C.target).multiplyScalar(Math.min(1,dt*5));C.target.add(cp);cam.position.add(cp);
  off.subVectors(cam.position,C.target);sph.setFromVector3(off);
  const P=CAMP[camOv||'over'];
  if(camTween>0){camTween-=dt;const k=Math.min(1,dt*4);sph.phi+=(P.phi-sph.phi)*k;cam.zoom+=((F?F.zoom:P.zoom)-cam.zoom)*k;cam.updateProjectionMatrix()}
- if(camOv==='vista')sph.theta+=dt*.2; // 观景：慢慢环绕
+ if(camOv==='vista'||camOv==='tower')sph.theta+=dt*(camOv==='tower'?.12:.2); // 观景：慢慢环绕
  else sph.theta+=angTo(sph.theta,camTh)*Math.min(1,dt*6); // 转到当前那一档
  off.setFromSpherical(sph);cam.position.copy(C.target).add(off)}
 for(const [id,d] of [['rotL',-1],['rotR',1]])document.getElementById(id).onclick=()=>{rotCam(d);canvas.focus()};
@@ -439,8 +442,9 @@ function riverDir(ux,uz){const ok=(x,z)=>okSea(bx+x*.2,bz+z*.2)&&okSea(bx+x*.45,
  return best||[ux,uz]}
 function followPath(x,z){if(!path)return[0,0];const [tx,tz]=path[0],l=Math.hypot(tx-x,tz-z);
  if(l<.1){path.shift();if(!path.length){path=null;arrive()}return[0,0]}
- const ease=path.length===1?Math.min(1,l/.35+.25):1;return[(tx-x)/l*ease,(tz-z)/l*ease]}
-function arrive(){if(mode==='boat'&&landGoal!=null){const g=landGoal;landGoal=null;const k=landingNear(bx,bz,kx(g),kz(g));if(k>=0)jumpOut(k,g)}}
+ const slow=mode==='boat'&&!BOAT.k,ease=path.length===1?slow?Math.min(1,l/1.5+.12):Math.min(1,l/.35+.25):1;return[(tx-x)/l*ease,(tz-z)/l*ease]}
+let brakeT=0; // 海岛小船开到点的地方：收住，别再滑出去两格
+function arrive(){if(mode==='boat'&&!BOAT.k)brakeT=.8;if(mode==='boat'&&landGoal!=null){const g=landGoal;landGoal=null;const k=landingNear(bx,bz,kx(g),kz(g));if(k>=0)jumpOut(k,g)}}
 function startHop(x,y,z,then){hop={t:0,d:.42,x0:px,y0:py,z0:pz,x,y,z,then};me.face=Math.atan2(x-px,z-pz);path=null}
 function walkTo(g){fellBack=false;if(g==null||g<0)return;let p=plan(LAND,px,pz,g);
  if(!p){const s=nearestIn(LAND,px,pz),pc=s>=0?CP.c[s]:-1;if(pc<0)return; // 点的地方走不到（悬崖上、田里…）→ 走到离那里最近、走得到的点
@@ -469,7 +473,7 @@ function step(dt){
   me.g.position.set(px,py+Math.sin(k*PI)*.4,pz);ring.visible=false;moveK=0;if(k>=1){const f=hop.then;hop=null;f&&f()}return}
  if(lockT>0){lockT-=dt;spd=0;moveK=0;return} // 采集：站定伸手的那一下
  const [ix,iz,none]=inputDir();if(!none){landGoal=null;wantBoard=false;wantTrain=false;iPend=null}
- if(mode==='rest'||mode==='vista'){ring.visible=false;spd=0;moveK=0;if(iAct&&iAct.cT>0){iAct.cT-=dt;if(iAct.cT<=0)openContent(iAct.p)}if(!none)endAct();return} // 坐着 / 观景：一动就起身
+ if(mode==='rest'||mode==='vista'){ring.visible=false;spd=0;moveK=0;if(iAct&&iAct.cT>0&&!(iAct.climb&&iAct.st<2)){iAct.cT-=dt;if(iAct.cT<=0)openContent(iAct.p)}if(!none)endAct();return} // 坐着 / 观景：一动就起身
  if(whirl)return; // 漩涡里：船被带着转，不听操作
  if(mode==='ferris'){ring.visible=false;spd=0;if(!none){if(ferAtBottom())offFerris();else if(T-nudgeT>1.3){nudgeT=T;me.one={k:'hop',t0:T}}}return} // 摩天轮上：到底下才能下
  if(mode==='train'){ring.visible=false;spd=0;if(!none){if(trainStopped())getOff();else if(T-nudgeT>1.3){nudgeT=T;me.one={k:'hop',t0:T}}}return} // 坐车时：到站后按方向键/点地面下车；开着车按键＝探头蹦一下（意思是到站再下）
@@ -477,7 +481,7 @@ function step(dt){
  const want=Math.hypot(dx,dz);
  if(mode==='boat'){
   if(BOAT.k&&!none&&want>.01){const r=riverDir(dx/want,dz/want);dx=r[0]*want;dz=r[1]*want}
-  const a=Math.min(1,dt*(want>.01?2.2:1.2));bvx+=(dx*BSPD-bvx)*a;bvz+=(dz*BSPD-bvz)*a; // 有惯性
+  brakeT-=dt;const a=Math.min(1,dt*(want>.01?(BOAT.k?2.2:3):brakeT>0?6:1.2));bvx+=(dx*BSPD-bvx)*a;bvz+=(dz*BSPD-bvz)*a; // 有惯性
   const ux=bvx*dt,uz=bvz*dt;
   if(okSea(bx+ux,bz+uz)){bx+=ux;bz+=uz}else if(okSea(bx+ux,bz)){bx+=ux;bvz*=.5}else if(okSea(bx,bz+uz)){bz+=uz;bvx*=.5}else{bvx*=.3;bvz*=.3}
   const sp=Math.hypot(bvx,bvz);if(sp>.15)bhd+=angTo(bhd,Math.atan2(bvx,bvz))*Math.min(1,dt*4);
@@ -705,6 +709,7 @@ function doPt(p){iPend=null;if(!p||hop||(mode!=='walk'&&!(mode==='boat'&&p.boatO
   puff(p.x,Math.min(p.top,p.y+.5),p.z,p.def.pop||'#ffd166',6);react(p,p.def.react);discover(p);if(p.def.content)setTimeout(()=>{if(!viewing)openContent(p)},650)}
  else if(v==='call')callBoat(p);
  else if(v==='rest')startRest(p);
+ else if(v==='vista'&&p.def.climb)climb(p);
  else if(v==='vista'){mode='vista';iAct={p,cT:p.def.content?1.8:-1};path=null;spd=0;me.face=Math.atan2(px,pz);camSet('vista');camTween=2;discover(p)}
  else if(v==='content'){me.face=Math.atan2(p.x-px,p.z-pz);path=null;spd=0;
   if(p.def.focus&&mode==='walk'){const near=camFocus&&camFocus.p===p;if(!near)focusOn(p);lockT=near?0:.8;discover(p); // 地标：先凑近，再弹卡片
@@ -721,7 +726,7 @@ function startRest(p){const d=p.def,k=p.stand;let sx,sy,sz,face;
  else{const ox=k>=0?kx(k):px,oz=k>=0?kz(k):pz,dx=ox-p.x,dz=oz-p.z,l=Math.hypot(dx,dz)||1;sy=k>=0?FL[k]:py;
   if(d.under){sx=p.x+dx/l*d.under;sz=p.z+dz/l*d.under;face=Math.atan2(dx,dz)}else{sx=ox;sz=oz;face=Math.atan2(-dx,-dz)}} // under：坐在伞下背对伞柱；否则坐在站位上面朝道具（篝火）
  mode='rest';const act={p,ret:k>=0?k:nearestIn(LAND,px,pz,1),cT:-1};iAct=act;path=null;spd=0;
- startHop(sx,sy,sz,()=>{me.face=face;if(d.content&&iAct===act)act.cT=.3}); /* 落座后停 0.3 秒再弹内容（篝火 / 沙滩伞 / 城里长椅） */if(d.soak)soakIn(p,act);else camSet('rest');discover(p)}
+ startHop(sx,sy,sz,()=>{me.face=face;if(d.content&&iAct===act)act.cT=.3}); /* 落座后停 0.3 秒再弹内容（篝火 / 沙滩伞 / 城里长椅） */if(d.soak)soakIn(p,act);else{const lk=d.look&&PTS.find(q=>q.name===d.look&&q.g);act.th0=camTh;camSet(lk?'breath':'rest');if(lk){act.look=lk;camTh=act.th=th0}else delete act.th0}discover(p)}
 /* 泡温泉：跳进池子 → 溅水花、顶上毛巾、泡着的脑花打招呼，头顶隔一会儿冒一句（content.js 的 lines）；一走动就上岸 */
 let SOAK=null;
 function soakIn(p,act){act.th0=camTh;camSet('soak');if(Math.abs(angTo(camTh,p.ry))>1.2)camTh=snapTh(p.ry);act.th=camTh;const land=hop.then;hop.then=()=>{land();if(iAct!==act)return;
@@ -729,8 +734,18 @@ function soakIn(p,act){act.th0=camTh;camSet('soak');if(Math.abs(angTo(camTh,p.ry
   if(bs.length&&!bs.some(b=>b.on))bs[0].set(true,40);bs.forEach(b=>{if(b.g.visible)b.me.one={k:'wave',t0:T+.5}})}} // 池子里没人就来一只作伴
 function soakOut(){if(!SOAK)return;const s=SOAK;SOAK=null;if(s.towel)me.b.remove(s.towel);if(s.p.g.userData.guest)s.p.g.userData.guest.visible=false;puff(px,py+.25,pz,'#d9fbf4',8);if(SAY.g===me.g)SAY.t=1e-3}
 function soakFrame(dt){if(!SOAK)return;SOAK.t-=dt;if(SOAK.t>0)return;const L=contentFor(SOAK.p).lines||[];if(L.length)talk(me.g,L[SOAK.i++%L.length],2.6,.95);SOAK.t=7}
-function endAct(){if(!iAct)return;const a=iAct;iAct=null;soakOut();{const keep=a.th0!=null&&Math.abs(angTo(camTh,a.th))<.1;camSet(null);if(keep)camTh=a.th0}
+function endAct(){if(!iAct)return;if(iAct.climb){if(iAct.st<2)return;climbDown();return}const a=iAct;iAct=null;soakOut();{const keep=a.th0!=null&&Math.abs(angTo(camTh,a.th))<.1;camSet(null);if(keep)camTh=a.th0}
  if(mode==='rest'){mode='walk';const k=a.ret>=0?a.ret:nearestIn(LAND,px,pz,1.5);if(k>=0)startHop(kx(k),FL[k],kz(k))}else mode='walk'}
+
+/* 爬灯塔：走进门 → 一小会儿看不见 → 从塔顶平台冒出来，跟着镜头绕着灯走，看三座岛；一走动就原路下来，从门口出来 */
+const CLIMB={r:.37,h:1.58,t:.7}; // 平台上站多远、多高（灯塔自己的坐标）、楼梯上走多久
+function climb(p){const k=p.stand>=0?p.stand:nearestIn(LAND,px,pz,1),s=p.g.scale.x,dx=p.x+Math.sin(p.ry)*.2*s,dz=p.z+Math.cos(p.ry)*.2*s;mode='vista';path=null;spd=0;
+ const a=iAct={p,climb:true,th0:camTh,st:0,t:0,ret:k,door:[dx,p.y,dz],cT:3.6};startHop(dx,p.y,dz,()=>{if(iAct!==a)return;a.st=1;a.t=0;me.g.visible=false;camSet('tower');camTween=3})}
+function climbDown(){const a=iAct;if(!a||a.st===3)return;a.st=3;a.t=0;me.g.visible=false;camSet(null);camTh=a.th0} // 塔顶镜头一直在转，下来转回上塔前的方向
+A.push((t,dt)=>{const a=iAct;if(!a||!a.climb||hop)return;const g=a.p.g,s=g.scale.x;a.t+=Math.min(dt||0,.05);
+ if(a.st===1&&a.t>CLIMB.t){a.st=2;me.g.visible=true;me.one={k:'wave',t0:T+.3};discover(a.p)}
+ if(a.st===2){const th=sph.theta;px=a.p.x+Math.sin(th)*CLIMB.r*s;pz=a.p.z+Math.cos(th)*CLIMB.r*s;py=a.p.y+CLIMB.h*s;me.face=th;me.g.position.set(px,py,pz)}
+ if(a.st===3&&a.t>.45){iAct=null;[px,py,pz]=a.door;me.g.visible=true;me.g.position.set(px,py,pz);mode='walk';const k=a.ret;if(k>=0)startHop(kx(k),FL[k],kz(k))}});
 
 /* 离开按钮：坐着 / 观景 / 火车到站 / 小船靠岸时出现 */
 const leaveBtn=document.getElementById('leave');let leaveK=-1,leaveChk=0;
@@ -752,7 +767,7 @@ function interactFrame(dt){
  hot=viewing||picking||leaving?null:pickHot();
  if(hot!==hotPrev){hotPrev=hot;if(hot){bub.innerHTML=SVG(ICO[iconOf(hot)]||ICO.note)+'<kbd>E</kbd>';bub.setAttribute('aria-label',VZH[iconOf(hot)]||VZH[hot.def.verb]||'互动');bub.hidden=false;bub.classList.remove('pop');void bub.offsetWidth;bub.classList.add('pop')}else bub.hidden=true}
  if(hot){sv1.set(hot.x,hot.top+.18,hot.z).project(cam);bub.style.left=(sv1.x+1)/2*innerWidth+'px';bub.style.top=(1-sv1.y)/2*innerHeight+'px'}
- let on=false;if(!hop&&!viewing&&!picking){if(mode==='walk'&&RIDE)on=true;else if(mode==='rest'||mode==='vista')on=true;else if(mode==='train')on=trainStopped();else if(mode==='ferris')on=ferAtBottom();
+ let on=false;if(!hop&&!viewing&&!picking){if(mode==='walk'&&RIDE)on=true;else if(mode==='rest'||mode==='vista')on=!(iAct&&iAct.climb&&iAct.st!==2);else if(mode==='train')on=trainStopped();else if(mode==='ferris')on=ferAtBottom();
   else if(mode==='boat'){leaveChk-=dt;if(leaveChk<=0){leaveChk=.25;leaveK=landingNear(bx,bz,bx,bz)}on=leaveK>=0}}
  leaveBtn.hidden=!on}
 
@@ -976,6 +991,24 @@ A.push((t,dt)=>{for(const sb of SAILS){const g=sb.g,p=sb.pt,d=Math.hypot(g.posit
 // 峡谷的牛轭湖：平时盖着雾。船穿过藤帘划进湖里，雾散开，记作发现一处；船离开，雾再合拢
 if(B.id==='desert'&&BOAT&&window.DESERT_PLAN){const g=CUR.children.find(o=>o.userData.fog),M=DESERT_PLAN.map;
  if(g)A.push(()=>{const inn=(M[Math.round(bz)+8]||'')[Math.round(bx)+8]==='o';g.userData.fog.open=inn?1:0;if(inn&&mode==='boat'&&!whirl)discover({key:'desert:oxbow',def:{score:2}})})}
+/* 正念海岛
+   雾海：船划进去，只有身边一小圈散开；塔光一直指着沙洲，跟着光划到跟前，整片雾才散（记作发现），离开又合拢
+   念头冲浪：左边小岛近海，浪托起船、再自己过去；什么都不用做，过三道就算会了
+   伞下呼吸：塔光照过来，跟着呼吸圈一明一暗 */
+if(B.id==='island'&&window.ISLAND_PLAN){const P=ISLAND_PLAN,fogG=CUR.children.find(o=>o.userData.fog),lh=PTS.find(p=>p.name==='lighthouse'),LT=lh&&lh.g.userData.light,fogs=new Set(P.fog.map(c=>key(...c)));
+ const slow=matchMedia('(prefers-reduced-motion: reduce)').matches?16:8; // 和 walk.html 里呼吸圈的一圈一样长
+ let surfN=0,br=null;const ahead=SURF.list.map(()=>false); // 这道浪还在船前面（东边）吗：从 true 变 false＝刚从船底下过去，船迎着浪划也算
+ A.push((t,dt)=>{dt=Math.min(dt||0,.05);const sea=mode==='boat'&&!hop&&!whirl;
+  if(fogG){const F=fogG.userData.fog,d=Math.hypot(px-P.bar[0],pz-P.bar[1]),f=fogs.has(key(cellC(px),cellC(pz))),was=F.open;
+   F.open=d<(was?1.9:1.35)?1:0;F.at=f?[px,pz]:null;
+   if(F.open&&!was)discover({key:'island:fog',def:{score:2}});
+   if(LT)LT.lock=f||d<3.6}
+  if(LT){const on=mode==='rest'&&!hop&&iAct&&iAct.look===lh;if(on){if(br==null||iAct.br!==1){iAct.br=1;br=0}else if(!iAct.open0&&viewing){iAct.open0=1;br=0}br+=dt;LT.look=[px,pz];LT.breath=.5-.5*Math.cos(br/slow*PI*2)}else{br=null;LT.look=null;LT.breath=null}}
+  // 浪托船：A 里前面几个函数刚把船的高低摆好，这里往上加
+  const q=BOAT.g;q.rotation.order='ZYX';const [y,sl]=SURF.at(bx,bz);if(y>.001){q.position.y+=y;q.rotation.z+=Math.max(-.4,Math.min(.4,Math.atan(sl)*.55));if(sea&&bx>SURF.x1+1.1&&okSea(bx-y*.3*dt,bz))bx-=y*.3*dt} // 顺着浪往岸边带一点点，靠近岸就不推了
+  const inZ=sea&&Math.abs(bz-SURF.z)<SURF.w+.1&&bx<SURF.x0+.2&&bx>SURF.x1-.3;
+  SURF.list.forEach((w,i)=>{const a=w.x>bx;if(inZ&&w.h>.2&&ahead[i]&&!a){if(surfN<3&&++surfN===3)discover({key:'island:surf',def:{score:3}})}ahead[i]=a});
+  if(Math.hypot(bx-(SURF.x0+SURF.x1)/2,bz-SURF.z)>3.6)surfN=0})} // 划远了再回来，重新数
 /* 码头「叫船」：牌子附近的水里浮上来一只小船，并且成为能坐的那只；小划艇同时最多 3 只，多的（最早的）沉底 */
 const ROWS=BOAT?[{g:BOAT.g,orig:true}]:[],ROWMAX=3;
 function callBoat(p){if(!BOAT||mode!=='walk')return;discover(p);lockT=.4;me.face=Math.atan2(p.x-px,p.z-pz);
