@@ -32,6 +32,7 @@ window.INTERACT_DEFS={
  'forest:pine':      {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#9fe07a', emo:true},
  'forest:roundTree': {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#9fe07a', emo:true},
  'forest:acacia':    {verb:'collect', once:true, content:true, score:2, react:'wiggle', pop:'#c5dc6a', emo:true}, // 人际沟通那片的情绪树长成金合欢
+ capybara:   {verb:'poke', r:.36, react:'bounce'},              // 发展峡谷河滩上的水豚
  cactus:     {verb:'poke', r:.34, react:'wiggle', me:'startle'},
  palm:       {verb:'poke', r:.36, react:'wiggle'},
  windmill:   {verb:'poke', r:.75, react:'wiggle'},

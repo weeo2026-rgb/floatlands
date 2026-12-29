@@ -356,131 +356,179 @@ def island():
      [f'整块地大小不变，主岛 16 格 → {n0} 格','主岛多一圈环岛路，沿着走一圈就能逛完',f'宽敞好走的地面 3% → 约 {m[2]*CAL:.0%}（估算，搭好后实测）'],
      ['帆船从主岛附近改到「专项·上」的海面绕圈','主岛的大树和坡减掉大半，换成空沙滩','两座小岛只放一栋小屋，不再加东西'])
 
-# ═════════ 发展峡谷 11×11 → 17×17：上半 沙漠台地（有效努力，大象），下半 峡谷河道（优势探索）═════════
-# 全部用方块搭，和别的地块一套风格：河道的自然感靠一格一格错落（忽宽忽窄、岸有高有低），不用曲面。
-# 这份数据同时写成 src/biomes/desert-plan.js，游戏和草图用的是同一份
-# 地图：E 沙地 · = 路 · M 台地 · X 沙岸 · g 绿地 · b 浅滩 · ~ 河 · C 西岸岩壁 · R 崖居凹进去的那格
-DMAP=['   EEEEEEMMMMM   ',
-      '  EEEEEEEMMMMMM  ',
-      ' EEEEEEEEMMMMMMM ',
-      ' EEEEEEEEMMMMMMM ',
-      ' EEEEEEEEMMMMMMM ',
-      'EEEEEEEEEMMMMMMMM',
-      '=================',
-      'CC=gggbbgg=gggggg',
-      'CR=gg~~~~~~~ggggg',
-      'CCg~~~~~~~~~~~~gg',
-      'CCg~~ggggggg~~~gg',
-      'CCg~~gggggggg~~~~',
-      'CCg~~~ggggggg~~~~',
-      ' Cgg~~ggggggg~~gg',
-      '  gg~~~~~~~~~~~gg',
-      '  gggg~~~~~~~ggg ',
-      '   gggggggggggg  '] # 从上到下 v=-8…8，从左到右 u=-8…8；空格＝没有地
-# 岸和岩壁的高低（没写的：沙地/岸 .25，河床 -.6，台地按台阶公式）
-DH={(-1,-1):0,(-2,-1):0,**{(-8,v):1.65 for v in range(-1,5) if v!=0},(-8,0):1.65,**{(-7,v):.95 for v in(-1,1,2,3,4,5)}}
-DP=dict(road=-2,       # 横贯的路在哪一行（上面是沙漠，下面是雨林）
-    whirl=[[7.5,3.5,1,0]], # 漩涡传送门，只有一个：东边岔出去的小河口。x, z, 朝外的方向
-    flow=[[-4.1,1],[-1,.55],[2,.5],[4.6,1.15],[5.5,2.6],[5.6,4.6],[4.9,6.2],[2.8,6.6],[-.6,6.55],[-3,6],[-3.6,4.7],[-4.4,3.2],[-4.5,1.7],[-4.1,1]], # 环形河道的中心线，水纹顺着它绕圈
-    board=[-.1,-3.85],home=[-7,0],flag=[4,-6.15],
-    dock=[2,-.38],     # 皮艇出发点：小木台中心（两棵椰子树中间）
-    boat=[2,.5,1.571], # 皮艇停的地方：x, z, 船头朝向
-    pillar=[[6.6,-2.1,.8],[7.3,-1.75,.5]],
-    seat=[4.6,.1,0],   # 北岸看河的木头凳：x, z, 朝向（朝河）
-    tree=[[-7.95,-.9,.95],[-7.9,1.5,1.1],[-7.9,3.7,1],[-6.95,3,.85],[-5.7,6.2,.75],[.6,3.4,.7],[-1.55,4.6,.64],[3.25,4.3,.62],[7.9,.1,.6]], # 雨林大树：高的都靠西边岩壁，不挡河
-    palm=[[-3.2,-.85],[.2,-.85],[3.75,-.7],[7.7,1.7]],
-    leaf=[[-4.1,.15,.8],[1.25,-.65,.8],[6.1,-.7,.9],[-6.1,1.25,1],[-5.85,2.5,1],[-7.1,1.15,.9],
-      [-2.7,1.95,.9],[-1.2,2.05,1],[.5,1.95,.9],[2.1,2.05,1],[3.1,2.75,1],[-2.5,3.1,1],[-1,3.3,1.1],[1.9,3.4,1.1],[3.95,3.2,.9],[-1.6,5.2,1],[.1,4.7,1.1],[1.4,4.9,1],[2.6,5.2,1],[4.1,4.7,.9],
-      [-4.6,7.1,1],[-3.3,7.95,1],[-1.5,8.1,.9],[.3,8,1],[1.9,8.1,.9],[3.6,8,1],[5.4,7.6,1],[6.7,6.3,1],[7.6,5.35,.9],[-5.5,5.2,.9],[7.1,.6,.9]],
-    bush=[[-4.7,-.6,1],[3.1,-.4,.9],[-6.1,3.9,1.1],[-2.1,2.4,.9],[.9,2.5,1],[2.6,3.7,1],[-.4,4.2,.9],[3.6,5.15,.9],[-5.5,7,1],[-.6,8.15,.9],[2.85,8.1,1],[6.9,5.4,1],[8,1.1,.9]],
-    pads=[[.95,-.25,.2],[1.4,-.32,.15],[-4.75,1.8,.18],[-4.7,3.35,.15],[-2.7,5.7,.17],[1.2,7.25,.2],[3.4,5.72,.16],[6.25,2.1,.17],[-1,1.27,.16]],
-    lotus=[[1,-.25,1],[1.22,7.25,.9],[6.25,2.1,.8],[-4.72,3.35,.8]],
-    stone=[[-3.15,-.2,.7],[-5.1,.85,.9],[-4.2,6.2,.9],[4.15,7.25,.8]], # 河里长青苔的石头：都贴着外侧拐角，不挡船
-    cactus=[[-5.7,-5.3],[-4.6,-7],[-.3,-7.9],[.72,-5.2],[3.1,-5.1],[5.6,-3.9],[.72,-7.3],[6.9,-4.2]],
-    rock=[[-5.6,-3.2,1.1],[-2.2,-7.6,1.3],[2.9,-7.2,1.1],[-7.6,-3.1,1]],
-    nh=[['wave',-1.35,-3.3,.7],['idle',5.7,.05,-.4]],
-    herd=[[-3,-5],[-2,-6],[-4,-5]])
+# ═════════ 发展峡谷（蜿蜒版）：画草图，同时写 src/biomes/desert-plan.js ═════════
 def desert():
-    rows=DMAP
-    cells=[(i-8,j-8) for j in range(17) for i in range(17) if rows[j][i]!=' ']
-    Z={(u,v):rows[v+8][u+8] for u,v in cells};bad=[c for c in cells if 16-abs(c[0])-abs(c[1])<2];assert not bad,bad # 四角 terrain() 会切掉
+    up=['   EEEEEEMMMMM   ','  EEEEEEEMMMMMM  ',' EEEEEEEEMMMMMMM ',' EEEEEEEEMMMMMMM ',' EEEEEEEEMMMMMMM ','EEEEEEEEEMMMMMMMM','EEEEEEEEEMMMMMMMM','EEEEEEEEEMMMMMMMM','='*17]
+    low=['CR=bbgggg=ggggggg','CCggggggggggggggg','CCggggggggggggggg','CCggggggggggggggg',' Cggggggggggggggg',' Cggggggggggggggg','  ggggggggggggg  ','   gggg     gg   ']
+    assert all(len(r)==17 for r in up+low)
+    riv=spline([(-6.4,2.5),(-5.6,2.6),(-5.5,4.4),(-4.9,6.1),(-3.5,6.5),(-2.1,6),(-1.5,4.5),(-1,3),(.5,2.5),(2,3),(2.5,4.5),(3.1,6),(4.3,6.5),(5.5,6.3),(6.4,5.6),(7.4,5.5),(8.5,5.5)])
+    Z={(i-8,j-8):r[i] for j,r in enumerate(up+low) for i in range(17) if r[i]!=' '}
+    # 分界不走直线：横路弯着走，雨林的草往沙漠里长，沙地和台地往雨林里伸。y＝半干的草地（过渡带）
+    for z,cs in {'E':[(-8,0),(3,1),(2,1),(8,2),(6,3),(7,3),(8,3)],'=':[(-8,-1),(-7,-1),(-6,-1),(-6,0),(-5,0),(-4,0),(-4,-1),(-3,-1),(-2,-1),(-1,-1),(0,-1),(0,0),(1,0),(2,0),(3,0),(4,0),(4,1),(5,1),(5,2),(6,2),(7,2)],
+        'M':[(5,0),(6,0),(7,0),(8,0),(6,1),(7,1),(8,1)],'g':[(-3,0),(-2,0),(-2,-2)],
+        'y':[(-7,0),(-1,0),(-3,-2),(-1,-2),(-2,-3),(-7,-2),(-8,-2),(-6,-3),(-5,-1),(0,1),(-3,1),(4,2),(5,3),(6,4),(8,4)]}.items():
+        for c in cs:Z[c]=z
+    for c in list(Z):
+        if c[1]>=2 and Z[c]=='g' and min(D(c,q) for q in riv)<.92:Z[c]='~'
+    for c in((-6,2),(-6,3),(-5,2),(-5,3)):Z[c]='~'          # 瀑布潭
+    for c in((0,6),(1,6),(0,7),(1,7),(2,7)):Z[c]='o'          # 牛轭湖：从 (2,7) 那条窄水道划进去，口上垂着藤帘
+    for c in((-4,5),(-3,5),(0,4),(1,4),(4,5),(5,5)):
+        if Z[c]=='g':Z[c]='s'                                 # 弯内侧的沙滩
+    cells=list(Z);W=lambda u,v:Z[u,v] in '~o'
     def h(u,v):
-        if (u,v) in DH:return DH[u,v]
-        if Z[u,v]=='~':return -.6
-        m=min(u,-2-v)
-        if m>=1:lv=min(4,m);return round(.25+lv*.7-(.25 if (u*7+v*3)%3==0 and lv<4 else 0),2)
+        z=Z[u,v]
+        if z in '~o':return -.6
+        if z=='b':return 0
+        if z=='s':return .1
+        if z=='C':return (1.95 if u==-8 else 1.55) if v in(2,3) else 1.65 if u==-8 else .95
+        m=max(1,min(u,-v)) if z=='M' else 0
+        if m>=1:lv=min(4,m);return round(.25+lv*.7-(.25 if (u*7)%3==0 and lv<4 else 0),2)
         return .25
-    js=['/* 发展峡谷布局数据：由 tools/make_tile_plans.py desert 生成，别手改（草图和游戏用的是同一份）',
-        '   map：E 沙地 · = 路 · M 台地 · X 沙岸 · g 绿地 · b 浅滩 · ~ 河 · C 西岸岩壁 · R 崖居；h：每格高度 */','window.DESERT_PLAN={',' map:[']
-    js+=['  '+json.dumps(r)+',' for r in rows]+[' ],',' h:[']
-    js+=['  ['+','.join(f'{h(i-8,j-8):g}' if (i-8,j-8) in Z else '0' for i in range(17))+'],' for j in range(17)]+[' ],']
-    js+=[f' {k}:{json.dumps(v,separators=(",",":"))},' for k,v in DP.items()]
-    open(os.path.join(ROOT,'src/biomes/desert-plan.js'),'w').write('\n'.join(js)[:-1]+'\n};\n')
-    s=Plan('发展峡谷',17,cells,h,lambda u,v:Z[u,v]=='~');s.tags=[];P=s.P
-    COL={'E':'#f6dc9c','=':'#fbeac0','X':'#f6dc9c','g':'#8fc46a','b':'#e9cf9a','~':'#46b9b0','C':'#8c8598','R':'#e9a878'}
+    s=Plan('发展峡谷',17,cells,h,W);s.tags=[];P=s.P;A=s.a;X=s.X;Y=s.Y
+    COL={'E':'#f6dc9c','=':'#fbeac0','g':'#6fae5a','y':'#c3c873','b':'#e9cf9a','s':'#f0dfae','~':'#46b9b0','o':'#58a88a','R':'#e9a878'}
     def gr(u,v):
         z=Z[u,v]
-        if z=='M':return ['#f3c08e','#eda878','#e59266','#dc7f56'][min(4,min(u,-2-v))-1]
-        if z=='C':return '#7fae66' if h(u,v)<1 else '#6b9a5c'
+        if z=='M':return ['#f3c08e','#eda878','#e59266','#dc7f56'][max(1,min(4,min(u,-v)))-1]
+        if z=='C':return '#5d9450' if u>-8 else '#4d8245'
         return COL[z]
-    s.begin('上方为北，一小格 = 游戏里 1 格。游戏已按这份数据搭好。',gr,side='#c98a4e');s.edges('#7a3f22')
-    # 岸：水边每格露出两层岩壁（方块台阶），越往下越深
+    s.begin('游戏里就是照这张搭的。上方为北，一小格 = 游戏里 1 格。',gr,side='#c98a4e');s.edges('#7a3f22')
     q=random.Random(5)
     for u,v in cells:
-        if Z[u,v]!='~':continue
-        x,y=s.X(u-.5),s.Y(v-.5)
+        if not W(u,v):continue
+        x,y=X(u-.5),Y(v-.5)
         for du,dv in((0,-1),(-1,0),(1,0),(0,1)):
             c=(u+du,v+dv)
-            if c not in s.S or s.water(*c):continue
-            for w,col in((11,'#5d566a'),(5,'#8c8598')):
-                r={(1,0):(x+P-w,y,w,P),(-1,0):(x,y,w,P),(0,1):(x,y+P-w,P,w),(0,-1):(x,y,P,w)}[(du,dv)];s.a(f'<rect x="{r[0]:.1f}" y="{r[1]:.1f}" width="{r[2]:.1f}" height="{r[3]:.1f}" fill="{col}"/>')
-        for _ in range(2):a=q.uniform(.25,.6);s.a(f'<rect x="{x+a*P:.1f}" y="{y+q.uniform(.3,.7)*P:.1f}" width="{q.choice((14,20))}" height="4" fill="#d8f5f3" opacity=".8"/>')
-    s.a(f'<path d="{s.d([(-4.4,-8.4),(.4,-8.4),(.4,-2.5),(4.4,-2.5),(4.4,-1.55),(-.55,-1.55),(-.55,-.58),(-2.45,-.58),(-2.45,-1.55),(-8.4,-1.55),(-8.4,-3.4),(-7.4,-3.4),(-7.4,-6.4),(-6.4,-6.4),(-6.4,-7.4),(-5.4,-7.4),(-5.4,-8.4),(-4.4,-8.4)])}" fill="#fff" fill-opacity=".16" stroke="#5f667d" stroke-width="3.5" stroke-dasharray="4 8" stroke-linecap="round"/>')
-    s.stairs=[(2,-2.62,.6,.75),(4,-4.62,.6,.75),(3,-4,.9,.9),(2.5,-3.5,1.6,.8),(3.5,-4,1.4,.8),(4,-5.5,.6,.9)]
-    s.paths+=[('风滚草路',line((-7.6,-2),(5.8,-2))),('去木台',line((2,-2),(2,-.8))),('去木头凳',line((4.6,-2),(4.6,-.25))),('西岸路',line((-6,-2),(-6,0)))]
-    for u,v in((2,-2.72),(4,-4.72)):
-        for i in range(4):s.a(f'<rect x="{s.X(u)-22:.1f}" y="{s.Y(v)-15+i*10:.1f}" width="44" height="7" fill="#fff" stroke="#b8663c" stroke-width="1.5"/>')
-    s.lab(2.0,-3.12,'台阶',-6,14);s.lab(4.85,-4.72,'台阶',5,14)
-    def blk(x0,z0,x1,z1,c):s.a(f'<rect x="{s.X(x0)+5:.1f}" y="{s.Y(z0)+9:.1f}" width="{(x1-x0)*P:.1f}" height="{(z1-z0)*P:.1f}" fill="#1f2a44" opacity=".18"/><rect x="{s.X(x0):.1f}" y="{s.Y(z0):.1f}" width="{(x1-x0)*P:.1f}" height="{(z1-z0)*P:.1f}" fill="{c}" stroke="#7f3a20" stroke-width="2.5"/>')
-    hx,hz=DP['home']
-    for b in((-.45,-.42,-.05,-.08,'#e8bd8c'),(-.45,-.02,.0,.4,'#f0cfa0'),(-.02,-.36,.28,-.02,'#e8bd8c')):blk(hx+b[0],hz+b[1],hx+b[2],hz+b[3],b[4])
-    s.R(hx-.1,hz,.8,.9);s.lab(hx,hz,'崖居',46,15)
-    s.disc(4,-6.15,.17,'#8a5a32');X,Y=s.X(4),s.Y(-6.15);s.a(f'<path d="M{X:.1f} {Y:.1f} v-44" stroke="#6b4526" stroke-width="5"/><path d="M{X+2:.1f} {Y-44:.1f} h36 l-9 11 9 11 h-36Z" fill="#3fae5a"/>');s.lab(4,-6.15,'峰顶大旗',27,16)
-    for u,v,k in((-3.8,-4.6,.9),(-1.6,-5.6,.85),(-3,-3.7,.55)):
-        X,Y=s.X(u),s.Y(v);s.a(f'<g transform="translate({X:.1f} {Y:.1f}) scale({k})" stroke="#5f667d" stroke-width="2.5"><ellipse cx="-8" rx="27" ry="19" fill="#a7aec4"/><ellipse cx="17" cy="-14" rx="9" ry="12" fill="#c0c6d8"/><ellipse cx="17" cy="14" rx="9" ry="12" fill="#c0c6d8"/><circle cx="23" r="13" fill="#a7aec4"/><path d="M34 0 q12 -1 15 8" fill="none" stroke="#5f667d" stroke-width="8" stroke-linecap="round"/><path d="M34 0 q12 -1 15 8" fill="none" stroke="#a7aec4" stroke-width="4" stroke-linecap="round"/></g>')
-    s.lab(-5.2,-5.5,'大象的活动范围',-10,15);s.lab(-1.5,-1.0,'浅滩·大象喝水',4,13)
-    for x,z,r in DP['pads']:s.a(f'<circle cx="{s.X(x):.1f}" cy="{s.Y(z):.1f}" r="{r*P:.1f}" fill="#5fb765"/>')
-    for x,z,k in DP['bush']:
-        s.C(x,z,.17*k)
-        for a,b,r in((0,0,12),(9,3,8),(-8,4,8)):s.a(f'<circle cx="{s.X(x)+a*k:.1f}" cy="{s.Y(z)+b*k:.1f}" r="{r*k:.1f}" fill="{"#5fa84c" if r>9 else "#7cc25a"}"/>')
-    x,z,_=DP['seat'];s.R(x,z,.4,.3);s.a(f'<rect x="{s.X(x)-15:.1f}" y="{s.Y(z)-8:.1f}" width="30" height="16" rx="7" fill="#a8743f" stroke="#6b4526" stroke-width="2.5"/>');s.lab(x,z,'木头凳',28,14)
-    for x,z,k in DP['stone']:X,Y=s.X(x),s.Y(z);r=13*k;s.a(f'<rect x="{X-r:.1f}" y="{Y-r*.7:.1f}" width="{2*r:.1f}" height="{1.4*r:.1f}" rx="4" fill="#7fae66" stroke="#4d4759" stroke-width="2.5"/>')
-    for x,z,k in DP['leaf']:
-        for i in range(6):s.a(f'<ellipse cx="{s.X(x):.1f}" cy="{s.Y(z)-10*k:.1f}" rx="{4.5*k:.1f}" ry="{11*k:.1f}" fill="{("#3f9a55","#57b062")[i%2]}" transform="rotate({i*60} {s.X(x):.1f} {s.Y(z):.1f})"/>')
-    dx,dz=DP['dock'];s.a(f'<rect x="{s.X(dx)-21:.1f}" y="{s.Y(dz)-24:.1f}" width="42" height="48" fill="#b9844b" stroke="#6b4526" stroke-width="2.5"/>');X,Y=s.X(DP['boat'][0]),s.Y(DP['boat'][1]);s.a(f'<g transform="translate({X:.1f} {Y:.1f})"><path d="M-40 0 Q0 -20 40 0 Q0 20 -40 0Z" fill="#f7cf45" stroke="#6b4526" stroke-width="2.5"/><path d="M-26 24 L26 -24" stroke="#e2389a" stroke-width="5" stroke-linecap="round"/></g>');s.lab(2,.5,'皮艇出发点',32,14)
-    for u,v in DP['palm']:s.palm(u,v,.95)
-    for x,z,k in DP['tree']:
-        s.C(x,z,.16*k)
-        for a,b,r,c in((3,5,34,'#2c7a45'),(-9,-5,24,'#3c9354'),(10,-8,20,'#57ae5e')):s.a(f'<circle cx="{s.X(x)+a*k:.1f}" cy="{s.Y(z)+b*k:.1f}" r="{r*k:.1f}" fill="{c}"/>')
-    for u,v in DP['cactus']:s.cactus(u,v)
-    for u,v,k in DP['rock']:s.C(u,v,.16*k);X,Y=s.X(u),s.Y(v);r=11*k;s.a(f'<rect x="{X-r:.1f}" y="{Y-r*.8:.1f}" width="{2*r:.1f}" height="{1.6*r:.1f}" rx="4" fill="#c98a5a" stroke="#7f3a20" stroke-width="2"/>')
-    s.board(*DP['board']);s.spawn(-.4,-2.6)
-    for x,z,k in DP['pillar']:s.C(x,z,.3*k);blk(x-.34*k,z-.32*k,x+.34*k,z+.32*k,'#c4603a');blk(x-.26*k,z-.28*k,x+.3*k,z+.22*k,'#eda878')
-    s.lab(6.9,-2,'风化石柱',36,14)
-    for x,z,_,_ in DP['whirl']:
-        for r,c in((.84,'#c4efe6'),(.66,'#8fdccf'),(.48,'#5cc4b5'),(.3,'#2f9c8f'),(.14,'#1c6f68')):s.a(f'<circle cx="{s.X(x):.1f}" cy="{s.Y(z):.1f}" r="{r*P:.1f}" fill="{c}"/>')
-        s.lab(x,z,'漩涡传送门',52,15)
-    fl=DP['flow'];s.a(f'<path d="{s.d(spline(fl))}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="16 12" opacity=".75"/>')
-    s.tag(-3.2,-7,'有效努力','#c4461f');s.tag(.9,3.9,'优势探索','#12855a')
-    s.goals=[('木头凳',(4.6,-.3)),('崖居',(-6.1,0)),('皮艇出发点',(2,-.8)),('悬赏板',(-.1,-3.4))]
-    m=s.measure()
-    real='33%' # 游戏里实测的宽敞比例；改了布局要重新量（填 None 就显示估算）
-    s.finish([('#c4461f','有效努力','整个上半部分：沙漠和台地',['代表：三只大象，只在这一带溜达，去浅滩喝水','地标：峰顶大旗，爬两段台阶才到','沙地留空，以后摆四个板块的道具']),
-      ('#12855a','优势探索','整个下半部分：亚马逊雨林河道',['代表：皮艇，从两棵椰子树中间出发，能绕一整圈','地标：西岸长满青苔的岩壁，里面是崖居','漩涡传送门一个，在东边岔出去的小河口'])],
-     [('密','河中间的雨林岛、西边岩壁'),('中','河两岸：雨林大树 9 棵、大叶子 31 丛；沙漠仙人掌 8 棵'),('空','大象那片沙地、北岸草地')],
+            if c not in s.S or W(*c):continue
+            sand=Z[c] in 'bs'
+            for w,col in(((9,'#d9c48c'),(4,'#f0dfae')) if sand else ((10,'#4f4a5c'),(5,'#7f8a68'))):
+                r={(1,0):(x+P-w,y,w,P),(-1,0):(x,y,w,P),(0,1):(x,y+P-w,P,w),(0,-1):(x,y,P,w)}[(du,dv)];A(f'<rect x="{r[0]:.1f}" y="{r[1]:.1f}" width="{r[2]:.1f}" height="{r[3]:.1f}" fill="{col}"/>')
+    A(f'<path d="{s.d(riv[8:-26])}" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="16 12" opacity=".7"/>')
+    # —— 有效努力 ——
+    # 过渡带：半干草地上撒草点，靠边的沙地也冒几撮，雨林边上落一点沙
+    for u,v in cells:
+        z=Z[u,v];nb=[Z.get((u+a,v+b)) for a,b in((1,0),(-1,0),(0,1),(0,-1))]
+        n,col=(9,'#8db555') if z=='y' else (4,'#a9bd62') if z in 'E=' and ('y' in nb or 'g' in nb) else (4,'#d9cf8c') if z=='g' and v<=2 and any(q and q in 'E=y' for q in nb) else (0,'')
+        for _ in range(n):
+            x,y=X(u+q.uniform(-.42,.42)),Y(v+q.uniform(-.4,.42))
+            A(f'<path d="M{x-5:.1f} {y-5:.1f} L{x:.1f} {y+2:.1f} L{x+5:.1f} {y-5:.1f} M{x:.1f} {y-8:.1f} V{y+2:.1f}" fill="none" stroke="{col}" stroke-width="2.5" stroke-linecap="round"/>' if z!='g' else f'<ellipse cx="{x:.1f}" cy="{y:.1f}" rx="6" ry="3.5" fill="{col}"/>')
+    roam={c for c in cells if Z[c] in 'Ey=b' and c[0]<=3 and c not in((1,1),(2,1),(3,1),(0,1),(-3,1),(-6,1),(-1,0))}
+    A('<path d="'+' '.join(f'M{X(u+a*.44+(-.5 if b else 0)):.1f} {Y(v+b*.44+(-.5 if a else 0)):.1f} '+(f'h{P:.1f}' if b else f'v{P:.1f}') for u,v in sorted(roam) for a,b in((1,0),(-1,0),(0,1),(0,-1)) if (u+a,v+b) not in roam)+'" fill="none" stroke="#5f667d" stroke-width="3" stroke-dasharray="4 8" stroke-linecap="round"/>')
+    s.stairs=[(2,-.62,.6,.75),(4,-2.62,.6,.75),(3,-2,.9,.9),(2.5,-1.5,1.6,.8),(3.5,-2,1.4,.8),(4,-3.5,.6,.9)]
+    for u,v in((2,-.72),(4,-2.72)):
+        for i in range(4):A(f'<rect x="{X(u)-20:.1f}" y="{Y(v)-14+i*9:.1f}" width="40" height="6" fill="#fff" stroke="#b8663c" stroke-width="1.5"/>')
+    s.lab(2,-1.12,'台阶',-4,14);s.lab(4.85,-2.72,'台阶',5,14)
+    s.disc(4,-4.15,.17,'#8a5a32');x,y=X(4),Y(-4.15);A(f'<path d="M{x:.1f} {y:.1f} v-44" stroke="#6b4526" stroke-width="5"/><path d="M{x+2:.1f} {y-44:.1f} h36 l-9 11 9 11 h-36Z" fill="#3fae5a"/>');s.lab(4,-4.15,'峰顶大旗',27,15)
+    for u,v,k in((-4.2,-3.6,.95),(-1.8,-5,.88),(-3.2,-2.6,.55)):A(f'<g transform="translate({X(u):.1f} {Y(v):.1f}) scale({k})" stroke="#5f667d" stroke-width="2.5"><ellipse cx="-8" rx="27" ry="19" fill="#a7aec4"/><ellipse cx="17" cy="-14" rx="9" ry="12" fill="#c0c6d8"/><ellipse cx="17" cy="14" rx="9" ry="12" fill="#c0c6d8"/><circle cx="23" r="13" fill="#a7aec4"/><path d="M34 0 q12 -1 15 8" fill="none" stroke-width="8" stroke-linecap="round"/><path d="M34 0 q12 -1 15 8" fill="none" stroke="#a7aec4" stroke-width="4" stroke-linecap="round"/></g>')
+    s.lab(-5.2,-4.6,'大象的活动范围',0,14);s.lab(-4.5,1,'浅滩·大象喝水',4,13)
+    for u,v in((-5.7,-3.3),(-4.6,-6.6),(-.3,-7.8),(.72,-4.4),(3.1,-3.1),(5.6,-1.9),(.72,-7),(6.9,-3.2)):s.cactus(u,v)
+    for u,v in((-6.7,-4.9),(-2.2,-7.4),(2.9,-6.4)):s.C(u,v,.2);A(f'<rect x="{X(u)-13:.1f}" y="{Y(v)-10:.1f}" width="26" height="20" rx="4" fill="#c98a5a" stroke="#7f3a20" stroke-width="2"/>')
+    s.board(-.1,-1.85);s.spawn(-1.1,-1)
+    for x,z,k in((7.55,2.75,.7),(6.9,3.1,.45)):s.C(x,z,.3*k);A(f'<rect x="{X(x)-17*k:.1f}" y="{Y(z)-17*k:.1f}" width="{34*k:.1f}" height="{34*k:.1f}" fill="#d9855a" stroke="#7f3a20" stroke-width="2.5"/>')
+    s.lab(7.3,2.9,'风化石柱',30,13)
+    # —— 雨林的零件 ——
+    def ashore(x,z,m=.2):  # 种在水里或地外的，挪到最近的岸上（离边 m 格）
+        ok=lambda a,b:all(s.land((a+i,b+j)) for i in(-m,m) for j in(-m,m)) and Z[s.cell((a,b))] in 'gyC'
+        return min(((x+i*.05,z+j*.05) for i in range(-24,25) for j in range(-24,25) if ok(x+i*.05,z+j*.05)),key=lambda q:D(q,(x,z)))
+    PL={k:[] for k in('mid','giant','fern','banana','pads','lotus','liana')};keep=lambda k,*v:PL[k].append([round(q,2) for q in v]) # 种下去的都记一份，写进游戏数据
+    def under(x,z,k=1):  # 林下密丛：蕨和芭蕉叠在一起
+        x,z=ashore(x,z)
+        s.C(x,z,.13*k);keep('fern',x,z,k)
+        for i,(a,b,r) in enumerate(((-10,4,11),(9,5,12),(0,-7,12),(1,3,9))):A(f'<circle cx="{X(x)+a*k:.1f}" cy="{Y(z)+b*k:.1f}" r="{r*k:.1f}" fill="{("#2f7a45","#3b8c4e","#4a9d58","#79bf63")[i]}"/>')
+    def banana(x,z,k=1,rot=0):
+        x,z=ashore(x,z)
+        s.C(x,z,.1);keep('banana',x,z,k)
+        for i in range(5):A(f'<g transform="translate({X(x):.1f} {Y(z):.1f}) rotate({rot+i*72}) scale({k})"><path d="M0 0 Q12 -14 34 0 Q12 14 0 0Z" fill="{("#7ccf5f","#5cb455")[i%2]}" stroke="#2f7a45" stroke-width="1.5"/><path d="M3 0 H30" stroke="#d8f2b8" stroke-width="1.5"/></g>')
+    def giant(x,z,k=1):  # 望天树：板状根 + 高出一层的大伞冠
+        s.C(x,z,.3*k);keep('giant',x,z,k)
+        for i in range(6):A(f'<path d="M0 0 L46 -5 L46 5Z" transform="translate({X(x):.1f} {Y(z):.1f}) rotate({i*60+15}) scale({k})" fill="#8a5a3a" stroke="#5a3620" stroke-width="1.5"/>')
+        for a,b,r,c in((4,8,38,'#1f5f38'),(-12,-3,25,'#2f7d4b'),(13,-6,23,'#3a8f55'),(0,-15,18,'#5fb062')):A(f'<circle cx="{X(x)+a*k:.1f}" cy="{Y(z)+b*k:.1f}" r="{r*k:.1f}" fill="{c}"/>')
+    def mid(x,z,k=1):  # 中层树冠：一片连一片
+        x,z=ashore(x,z)
+        if any(D((x,z),q)<.35 for q in PL['mid']):return
+        s.C(x,z,.14*k);keep('mid',x,z,k)
+        for a,b,rr,c in((3,5,25,'#2a7142'),(-9,-3,17,'#3f9455'),(9,-6,15,'#57aa5d'),(-2,-11,9,'#86c96a')):A(f'<circle cx="{X(x)+a*k:.1f}" cy="{Y(z)+b*k:.1f}" r="{rr*k:.1f}" fill="{c}"/>')
+    def lily(x,z,k=1,fl=False):
+        keep('pads',x,z,.27*k)
+        if fl:keep('lotus',x,z,.95)
+        A(f'<g transform="translate({X(x):.1f} {Y(z):.1f}) scale({k})"><circle r="15" fill="#8ed06a" stroke="#3f8f4d" stroke-width="3.5"/><path d="M0 0 L15 -4 L15 4Z" fill="#46b9b0"/><path d="M-11 0H8M-5 -9L3 6M-5 9L3 -6" stroke="#5fae55" stroke-width="1.5"/></g>')
+        if fl:A(f'<g transform="translate({X(x)-3:.1f} {Y(z)-3:.1f})">'+''.join(f'<ellipse cx="6" rx="6" ry="3" fill="#ffb3d1" stroke="#e2709f" stroke-width="1" transform="rotate({i*60})"/>' for i in range(6))+'<circle r="3" fill="#ffe27a"/></g>')
+    def liana(a,b,sag=16):
+        keep('liana',*a,*b)
+        x0,y0,x1,y1=X(a[0]),Y(a[1]),X(b[0]),Y(b[1]);A(f'<path d="M{x0:.1f} {y0:.1f} Q{(x0+x1)/2:.1f} {(y0+y1)/2+sag:.1f} {x1:.1f} {y1:.1f}" fill="none" stroke="#2c6b3c" stroke-width="4" stroke-linecap="round"/>')
+        for i in(1,2,3,4):
+            t=i/5;A(f'<circle cx="{(1-t)**2*x0+2*(1-t)*t*(x0+x1)/2+t*t*x1:.1f}" cy="{(1-t)**2*y0+2*(1-t)*t*((y0+y1)/2+sag)+t*t*y1+3:.1f}" r="4" fill="#7ccf5f"/>')
+    # 瀑布：从岩壁落进水潭
+    x,y=X(-6.5),Y(1.62);A(f'<rect x="{x-46:.1f}" y="{y:.1f}" width="62" height="{1.72*P:.1f}" rx="8" fill="#a9ebe6"/>'+''.join(f'<path d="M{x-40:.1f} {y+10+i*15:.1f} h50" stroke="#fff" stroke-width="6" stroke-linecap="round"/>' for i in range(6))+''.join(f'<circle cx="{x+18+(i%2)*7:.1f}" cy="{y+6+i*15:.1f}" r="9" fill="#fff" opacity=".9"/>' for i in range(6)))
+    s.lab(-6.0,3.3,'瀑布·撞进去就传送',18,14)
+    for x,z,k in((-3.4,1.75,.8),(-2.3,3.3,.85),(-1.45,1.05,.7),(4.1,2.9,.8),(3.6,2.0,.7),(-2.6,.1,.75),(-1.2,6.6,.75),(-2.2,7.85,.8),(-5.2,7.9,.75),(2.25,5.4,.7),(5.3,7.85,.75),(7.75,4.1,.6),(6.3,7.2,.75),(-6.35,5.2,.8)):mid(x,z,k)
+    for x,z,k in((-7.75,4.1,1.05),(-7.05,5.6,.9),(-5.9,7.3,.85),(.5,5.35,.72)):giant(x,z,k)
+    for x,z,k,r in((-3.6,2.2,.75,10),(-2.6,1.2,.7,40),(-.8,1.05,0,0),(3.8,2.1,.8,20),(4.9,3.3,.7,50),(-.95,6.1,.65,15),(2.1,5.9,.65,30),(4.9,7.95,.7,0),(7.3,4.1,.7,35),(-7.2,3.6,.6,10),(-3.2,7.75,.7,60)):
+        if k:banana(x,z,k,r)
+    for x,z,k in((-4.3,2.7,.9),(-2.4,2.3,1),(-3.1,3.4,1),(-4.1,3.9,.9),(-2.7,4.1,.8),(-6.3,4.6,1),(-6.2,5.9,.95),(-4.6,7.8,.85),(-1.9,7.4,1),(-1.05,7.2,.8),(-1.4,6.9,.8),(-.2,5.0,.8),(1.5,5.1,.85),(3.6,3.4,.95),(5.0,3.7,.8),(5.7,3.9,.6),(4.6,7.75,.85),(6.7,4.15,.65),(6.0,7.1,.8),(-6.6,6.6,.8),(-1.8,.15,.75),(-1.9,1.0,.7),(-3.4,2.8,.8),(4.35,2.3,.7),(-1.75,-1.85,.6),(-1.2,5.5,.7),(-3.9,7.9,.7),(-3.1,.2,.7),(-6.3,-2.2,.5),(8.1,4.2,.6)):under(x,z,k)
+    for a,b in(((-6.6,5.6),(-6.1,7.0)),((.1,5.4),(-1.0,6.2)),((3.7,3.3),(5.0,3.3)),((-3.9,2.4),(-2.6,2.3))):liana(a,b)
+    for x,z,k,f in((.15,6.85,.95,1),(1.05,6.95,1.05,0),(.95,6.1,.85,1),(-4.35,6.75,.8,0),(-2.5,6.7,.7,1),(4.0,7.05,.75,0),(5.6,5.75,.6,1),(1.8,2.35,.7,0)):lily(x,z,k,f)
+    # 倒木、水豚、鹦鹉
+    A(f'<g transform="translate({X(4.5):.1f} {Y(4.35):.1f}) rotate(-8)"><rect x="-27" y="-8" width="54" height="16" rx="8" fill="#8a5a3a" stroke="#5a3620" stroke-width="2.5"/><path d="M-20 -7 q8 -6 16 0 q8 -5 14 0" fill="#7ccf5f"/><circle cx="23" r="6" fill="#d8b182"/></g>');s.R(4.5,4.35,.8,.25);s.lab(4.5,4.35,'青苔倒木·能坐',-14,13)
+    for x,z,k in((-3.75,5.0,1),(-3.15,5.15,.72)):A(f'<g transform="translate({X(x):.1f} {Y(z):.1f}) scale({k})" stroke="#5a3620" stroke-width="2"><ellipse rx="17" ry="11" fill="#a8744a"/><rect x="10" y="-8" width="17" height="14" rx="6" fill="#b98255"/><circle cx="13" cy="-8" r="3" fill="#8a5a3a"/></g>')
+    s.lab(-3.5,5,'沙滩·水豚',26,13)
+    for x,z,c in((-7.2,4.75,'#e8392c'),(.95,5.0,'#2f7de0')):A(f'<g transform="translate({X(x):.1f} {Y(z):.1f})"><path d="M0 0 Q-16 -14 -24 -4 Q-12 0 0 5Z M0 0 Q16 -14 24 -4 Q12 0 0 5Z" fill="{c}" stroke="#fff" stroke-width="1.5"/><path d="M-3 2 L0 20 L3 2Z" fill="#ffc93c"/><circle cy="-2" r="5" fill="{c}"/></g>')
+    s.lab(.6,7,'藤帘后的牛轭湖（盖着雾）',36,13)
+    # 崖居
+    for x0,z0,x1,z1,c in((-7.42,.62,-7.05,.95,'#e8bd8c'),(-7.42,1.0,-6.95,1.35,'#f0cfa0'),(-7.0,.7,-6.7,1.05,'#e8bd8c')):A(f'<rect x="{X(x0):.1f}" y="{Y(z0):.1f}" width="{(x1-x0)*P:.1f}" height="{(z1-z0)*P:.1f}" fill="{c}" stroke="#7f3a20" stroke-width="2.5"/>')
+    s.R(-7.1,1,.8,.8);s.lab(-7.1,.62,'崖居',-4,14)
+    # 皮艇出发点 + 椰子树 + 漩涡
+    s.palm(-.25,1.1,1.05);s.palm(2.3,1.1,1.05);s.palm(-2.1,-2.25,.9);s.palm(-6.75,-2.1,.8);s.cactus(3.2,1.15);s.cactus(6.2,3.3);s.cactus(8.1,1.9);s.cactus(-7.6,.1)
+    for i,(a,b,c) in enumerate(((-24,44,'#7fae5c'),(-19,42,'#8b8498'),(-22,37,'#8b8498'))):A(f'<rect x="{X(1)+a:.1f}" y="{Y(1.5)+i*10:.1f}" width="{b}" height="10" rx="2" fill="{c}" stroke="#4f4a5c" stroke-width="2"/>')
+    A(f'<g transform="translate({X(.75):.1f} {Y(2.45):.1f})"><path d="M-36 0 Q0 -18 36 0 Q0 18 -36 0Z" fill="#f7cf45" stroke="#6b4526" stroke-width="2.5"/><path d="M-22 20 L22 -20" stroke="#e2389a" stroke-width="5" stroke-linecap="round"/></g>');s.lab(.75,2.5,'皮艇出发点',32,14)
+    # 河尾：水从浮岛边缘落下去，横一根倒木拦船
+    for i in range(7):A(f'<path d="M{X(8.5)-16:.1f} {Y(4.62)+i*15:.1f} h24" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/>')
+    A(f'<g transform="translate({X(7.65):.1f} {Y(5.5):.1f}) rotate(84)"><rect x="-50" y="-8" width="100" height="16" rx="8" fill="#8a5a3a" stroke="#5a3620" stroke-width="2.5"/><path d="M-36 -7 q8 -6 16 0 q8 -5 14 0 M8 -7 q8 -6 18 0" fill="#7ccf5f"/></g>');s.lab(7.3,6.55,'河水落下浮岛',8,13)
+    for u,v in((0,6),(1,6),(0,7),(1,7),(2,7)):  # 雾：半透明画，看得到底下有什么
+        for a,b,r in((-.24,-.2,17),(.24,-.18,16),(0,.2,19)):A(f'<circle cx="{X(u+a):.1f}" cy="{Y(v+b):.1f}" r="{r}" fill="#f4fffb" opacity=".5"/>')
+    # 藤帘：遮住牛轭湖的入口
+    for i in range(6):
+        y=Y(6.58)+i*9;A(f'<path d="M{X(2.5)-9:.1f} {y:.1f} q9 6 18 0" fill="none" stroke="#2c6b3c" stroke-width="4" stroke-linecap="round"/><circle cx="{X(2.5)-5+(i%2)*9:.1f}" cy="{y+3:.1f}" r="4.5" fill="#7ccf5f"/>')
+    # 瀑布后面的传送门：水帘中间透一点光
+    for rr,op in((.62,.25),(.44,.4),(.26,.75)):A(f'<ellipse cx="{X(-6.75):.1f}" cy="{Y(2.5):.1f}" rx="{rr*P*.8:.1f}" ry="{rr*P:.1f}" fill="#fff3b0" opacity="{op}"/>')
+    s.tag(-3,-7,'有效努力','#c4461f');s.tag(-1.9,8.35,'优势探索','#12855a')
+    s.paths=[('横路',line((-7.8,-1),(-6,-1),(-6,0),(-4,0),(-4,-1),(0,-1),(0,0),(4,0),(4,1),(5,1),(5,2),(7,2))),('去崖居',line((-6,0),(-6,1))),('去石阶',line((1,0),(1,1.2)))]
+    s.goals=[('倒木',(4.5,4)),('水豚沙滩',(-3.5,5)),('崖居',(-6.1,1)),('石阶',(1,1.2)),('悬赏板',(-.1,-1.4))]
+    inw=[o[1:3] for o in s.ob if o[0]=='c' and not s.land(o[1:3])];assert not inw,inw
+    # 自检：船沿中心线走，身宽 .32 处处是水；河长、面积
+    wet=lambda x,z:(s.cell((x,z)) in s.S) and W(*s.cell((x,z)))
+    run=[q for q in riv if -5.6<=q[0]<=7.4];tight=[tuple(round(c,2) for c in q) for q in run if not all(wet(q[0]+.32*math.cos(a*.785),q[1]+.32*math.sin(a*.785)) for a in range(8))]
+    L=sum(D(a,b) for a,b in zip(run,run[1:]));n1=sum(1 for c in cells if Z[c] in 'EM');n2=sum(1 for c in cells if Z[c] not in 'EM=y');n3=len(cells)-n1-n2;nw=sum(1 for c in cells if W(*c))
+    side=line((3.3,7),(.6,7));t2=[q for q in side if not all(wet(q[0]+.3*math.cos(b*.785),q[1]+.3*math.sin(b*.785)) for b in range(8))];assert not t2,('藤帘水道太窄',t2[:3])
+    dk=min(range(len(run)),key=lambda i:D(run[i],(.75,2.5)));print('出发点到瀑布 %.0f 秒'%(sum(D(a,b) for a,b in zip(run[:dk],run[1:dk+1]))/1.75))
+    print('蜿蜒版：有效努力',n1,'格 · 优势探索',n2,'格（水',nw,'）· 路和过渡带',n3,'· 河长 %.1f 格，一趟约 %.0f 秒'%(L,L/1.75),'· 船过不去的点',tight)
+    s.finish([('#c4461f','有效努力',f'上半：沙漠和台地，{n1} 格',['沙地往北多两排，大象和以后的道具更宽松','峰顶大旗、台阶、悬赏板照旧','东边整片往南扩：台地、沙地一直到河边']),
+      ('#12855a','优势探索',f'下半：雨林和河，{n2} 格',['河从西边瀑布流出来，拐三个大弯，东南角落下浮岛','弯内侧是沙滩，弯外侧是密林','草和椰子树往沙漠里长，越往北越稀','林子分三层：望天树、中层树冠、芭蕉和蕨丛'])],
+     [('密','河的外弯、西边岩壁：三层林子叠在一起'),('中','两个北岸半岛：走路就能进的林子'),('空','大象沙地、弯内侧的沙滩')],
      [('N','↑ 北：靠近情绪森林「人际沟通」','#2f7d4b'),('E','东：番茄列车从平原过桥，接到「有效努力」','#1f6fe0')],
-     ['地块 11×11 → 17×17，台地和台阶保留','两间酒馆、水塔、小绿洲拿掉，换成环形河道和岩石',f'宽敞好走的地面 33% → {real}（游戏里实测）' if real else f'宽敞好走的地面 33% → 约 {m[2]*CAL:.0%}（估算，搭好后实测）'],
-     ['河绕着中间的雨林岛转一圈，两格宽','传送门不在圈上，绕圈时不会误入','上岸后皮艇漂远了，回到木台会自己回来','高树都靠西，岛上和南岸只放矮的，不挡河','酒馆的「登顶悬赏」并进悬赏板，放映搬进崖居'])
+     [f'上下面积：86 比 159 格 → {n1} 比 {n2} 格，中间过渡 {n3} 格',f'河：一个方环 → 一条 S 形弯河，划到底约 {L/1.75:.0f} 秒','分界：一条直路 → 弯路加半干草地，两边互相咬进去'],
+     ['传送门藏在瀑布后面，划皮艇撞进去；漩涡撤掉','留的线索：水帘后透光，小地图画问号圈','高树只放西边和南岸小岛，不挡河和沙漠','牛轭湖盖着雾：穿过藤帘划进去雾才散，离开又合拢','水豚、鹦鹉是新加的，不喜欢可以拿掉','南岸的小半岛要划船才能上去'])
+    # —— 写进游戏：src/biomes/desert-plan.js（游戏和草图同一份数据）——
+    DP=dict(road=0,weed=[[-8.4,-1],[-6,-1],[-5.6,0],[-4.4,0],[-4,-1],[-.3,-1],[.2,0],[4,0]], # 风滚草沿着横路滚
+        fall=[-6.5,2.5,1.9],                              # 瀑布（后面是传送门）：岩壁面 x、中心 z、宽
+        gate=[-6.1,2.5,-1,0],                             # 船撞到哪儿算进去：x, z, 朝里的方向
+        tail=[8.5,5.5,2],log=[7.6,5.5,1.9],               # 河尾落下浮岛的地方；拦船的倒木
+        curtain=[2.5,7,1],                              # 藤帘：x, z, 宽（后面的牛轭湖 o 格盖着雾）
+        flow=[[round(c,2) for c in q] for q in riv[::3]]+[[8.5,5.5]],
+        board=[-.1,-1.85],home=[-7,1],flag=[4,-4.15],dock=[1,1.5],boat=[1,2.5,-1.571],
+        pillar=[[7.55,2.75,.7],[6.9,3.1,.45]],seat=[4.5,4.35,0],
+        palm=[[-.25,1.1],[2.3,1.1],[-2.1,-2.25],[-6.75,-2.1]],
+        cactus=[[-5.7,-3.3],[-4.6,-6.6],[-.3,-7.8],[.72,-4.4],[3.1,-3.1],[5.6,-1.9],[.72,-7],[6.9,-3.2],[3.2,1.15],[6.2,3.3],[8.1,1.9],[-7.6,.1]],
+        rock=[[-6.7,-4.9,1.1],[-2.2,-7.4,1.3],[2.9,-6.4,1.1]],
+        capy=[[-3.75,5.0,.6,1],[-3.15,5.15,2.6,.72]],macaw=[[-7.05,5.6,0],[.5,5.35,1]],
+        nh=[['wave',-1.6,-2.6,.7],['idle',5.4,3.4,-.4]],herd=[[-4,-4],[-2,-5],[-3,-3]],roam=sorted(map(list,roam)),**PL)
+    js=['/* 发展峡谷布局数据：由 tools/make_tile_plans.py desert 生成，别手改（草图和游戏用的是同一份）',
+        '   map：E 沙地 · = 路 · M 台地 · y 半干草地 · g 雨林 · b 浅滩 · s 河滩 · ~ 河 · o 牛轭湖 · C 岩壁 · R 崖居；h：每格高度 */','window.DESERT_PLAN={',' map:[']
+    js+=['  '+json.dumps(''.join(Z.get((u,v),' ') for u in range(-8,9)))+',' for v in range(-8,9)]+[' ],',' h:[']
+    js+=['  '+json.dumps([h(u,v) if (u,v) in Z else 0 for u in range(-8,9)],separators=(',',':'))+',' for v in range(-8,9)]+[' ],']
+    js+=[f' {k}:{json.dumps(v,separators=(",",":"))},' for k,v in DP.items()]
+    bad=[c for c in cells if 16-abs(c[0])-abs(c[1])<2];assert not bad,bad # 四角 terrain() 会切掉
+    with open(os.path.join(ROOT,'src/biomes/desert-plan.js'),'w') as f:f.write('\n'.join(js)[:-1]+'\n};\n')
+    return s.measure()
 
 for n,f in dict(plains=plains,town=town,island=island,desert=desert).items():
     if len(sys.argv)<2 or n in sys.argv[1:]:f()

@@ -1,20 +1,20 @@
-/* 发展峡谷 · 17×17 · 上半 沙漠台地（有效努力，大象的地盘），下半 峡谷河道（优势探索，设定是亚马逊雨林）
+/* 发展峡谷 · 17×17 · 上半 沙漠台地（有效努力，大象的地盘），下半 蜿蜒的雨林河（优势探索，设定是亚马逊雨林）
    位置都在 desert-plan.js（由 tools/make_tile_plans.py 生成，和草图同一份数据）
-   河道、岩壁全用方块；岸是平的，河两格宽，绕着中间的雨林岛转一整圈，岸壁是长青苔的深色岩石。
-   东边岔出去一小段河口，漩涡传送门在那儿，要坐皮艇去；岛和南岸没有桥，只能划船上去 */
-BUILD.desert=function(){const P=window.DESERT_PLAN,WL=-.3,V0=P.road,zone=(u,v)=>(P.map[v+8]||'')[u+8],Z=(x,z)=>zone(Math.round(x),Math.round(z));
- const TOP={E:['#f4cf7c','#efc46c'],'=':['#fae0a4','#f6d897'],X:['#f4cf7c','#efc46c'],g:['#7fc05a','#7fc05a'],b:['#efd79a','#e8cc8c'],R:['#e8a878','#e8a878'],'~':['#4f8f7c','#4a8876']};
+   河从西边瀑布流出来，拐三个大弯，到东南角落下浮岛；河道、岩壁全用方块，岸是平的。上下两半之间是半干草地，互相咬进去，没有直线。
+   两处藏起来的：传送门在瀑布后面（坐皮艇撞进去），牛轭湖在一道藤帘后面，盖着一团雾。南岸没有桥，只能划船上去 */
+BUILD.desert=function(){const P=window.DESERT_PLAN,WL=-.3,V0=P.road,zone=(u,v)=>((P.map[v+8]||'')[u+8]||' ').replace('o','~'),Z=(x,z)=>zone(Math.round(x),Math.round(z));
+ const TOP={E:['#f4cf7c','#efc46c'],'=':['#fae0a4','#f6d897'],y:['#d3cc78','#cbc570'],s:['#f0dcaa','#ead39c'],g:['#7fc05a','#7fc05a'],b:['#efd79a','#e8cc8c'],R:['#e8a878','#e8a878'],'~':['#4f8f7c','#4a8876']};
  terrain(17,(u,v)=>{const z=zone(u,v),h=P.h[v+8][u+8],ch=(u+v)&1;if(z===' ')return null;
-  if(z==='~')return{h,water:WL,top:TOP[z][ch],side:'#5d566a',zone:z};
+  if(z==='~')return{h,water:WL,wcol:P.map[v+8][u+8]==='o'?'#4fae8c':undefined,top:TOP[z][ch],side:'#5d566a',zone:z};
   if(z==='C')return{h,top:h>1?'#5fa04e':'#6fb052',side:h>1?'#5d566a':'#6b6479',zone:z};
-  if(z==='M'){const lv=Math.min(4,u,V0-v);return{h,top:lv%2?'#e8925f':'#f0a46c',side:lv%2?'#c4613c':'#d0703f',zone:z}}
-  return{h,top:TOP[z][ch],side:v>V0?'#6b6479':'#d39a55',zone:z}
+  if(z==='M'){const lv=Math.max(1,Math.min(4,u,V0-v));return{h,top:lv%2?'#e8925f':'#f0a46c',side:lv%2?'#c4613c':'#d0703f',zone:z}}
+  return{h,top:TOP[z][ch],side:v>V0&&z!=='E'&&z!=='='?'#6b6479':'#d39a55',zone:z}
  },{water:'#2fb9a8',under:'#b5653f'});
  const gy=(x,z)=>topH(Math.round(x),Math.round(z)),take=(x,z)=>use(Math.round(x),Math.round(z)),wet=(x,z)=>Z(x,z)==='~';
  for(const [u,v] of CELLS)if('=bCR'.includes(zone(u,v)))use(u,v); // 路、浅滩、岩壁：脑花和碎石别占
  use(2,V0-1);use(4,V0-3);use(4,V0-4); // 台阶和峰顶留空
 
- // 水流：几十条小白条顺着河绕圈（一次绘制）
+ // 水流：几十条小白条顺着河往下漂（一次绘制）
  {const L=P.flow.map(([a,b])=>new THREE.Vector3(a,0,b)),D=[0];for(let i=1;i<L.length;i++)D.push(D[i-1]+L[i].distanceTo(L[i-1]));
   const n=34,T=D[D.length-1],im=new THREE.InstancedMesh(G.box(.26,.012,.035),new THREE.MeshBasicMaterial({color:'#e6fbfb'}),n),o=new THREE.Object3D(),F=[];for(let k=0;k<n;k++)F.push([k/n+R()*.04,(R()-.5)*.5,.6+R()*.7]);im.frustumCulled=false;im.userData.noBlock=true;CUR.add(im);
   A.push(t=>{F.forEach(([p,w,s],k)=>{const d=((t*.26/T+p)%1)*T;let i=1;while(D[i]<d)i++;const q=(d-D[i-1])/(D[i]-D[i-1]),a=L[i-1],b=L[i],x=b.x-a.x,z=b.z-a.z,l=Math.hypot(x,z);
@@ -24,10 +24,18 @@ BUILD.desert=function(){const P=window.DESERT_PLAN,WL=-.3,V0=P.road,zone=(u,v)=>
 
  // 地标：崖居（优势探索）· 皮艇出发点 · 北岸木头凳 · 悬赏板 · 峰顶大旗（有效努力）
  {const [x,z]=P.home;cliffHome(x,gy(x,z),z,PI/2,1.22)}
- {const [x,z]=P.dock,[a,b,r]=P.boat;kayakDock(x,.25,z);use(2,0);kayak(a,WL,b,r)} // 皮艇出发点：两棵椰子树中间
+ {const [x,z]=P.dock,[a,b,r]=P.boat;riverSteps(x,.25,z);use(Math.round(a),Math.round(b));kayak(a,WL,b,r)} // 皮艇出发点：两棵椰子树中间
  P.pillar.forEach(([x,z,s],i)=>{rockPillar(x,gy(x,z),z,s,i);take(x,z)});
- P.tree.forEach(([x,z,s],k)=>{rainTree(x,gy(x,z),z,s,k);take(x,z)});
- {const [x,z,ry]=P.seat;logSeat(x,gy(x,z),z,ry);take(x,z)}
+ // 雨林三层：望天树（最高，只在西边和南岸小半岛）→ 中层树冠 → 芭蕉和蕨丛（在下面和绿带一起合并）
+ {const B=[];P.giant.forEach(([x,z,s],k)=>{giantTree(B,x,gy(x,z),z,s,k);take(x,z)});P.mid.forEach(([x,z,s],k)=>{midTree(B,x,gy(x,z),z,s*1.05,k);take(x,z)});bakeOL(B,CUR,.011)}
+ {const [x,z,ry]=P.seat;logSeat(x,gy(x,z),z,ry,true);take(x,z)}
+ P.capy.forEach(([x,z,ry,s])=>{capybara(x,gy(x,z),z,ry,s);take(x,z)});
+ P.macaw.forEach(([x,z,k])=>{const T=P.giant.find(g=>Math.hypot(g[0]-x,g[1]-z)<.1),s=T?T[2]:1;macaw(x+.05,gy(x,z)+2.98*s,z,k)});
+ // 水：头是瀑布（后面藏着传送门，walk.js 接上），尾落下浮岛，一根倒木拦着船；藤帘挡住牛轭湖的口，湖面盖着雾，船划进去才散（walk.js 接上）
+ {const [x,z,w]=P.fall;waterfall(x,z,topH(-7,2),WL,w,true)}
+ {const [x,z,w]=P.tail;waterfall(x-.04,z,WL+.02,-1.75,w)}
+ {const [x,z,l]=P.log,B=[];bk(B,G.cyl(.13,.15,l,9),'#8a5f3c',x,WL+.07,z,.12,[1,1,1],PI/2);[-.55,.05,.5].forEach((a,i)=>bk(B,G.sph(.13,8,6),i%2?'#7ccf5f':'#5fb04e',x+a*.1,WL+.18,z+a,0,[.8,.4,1.5]));bk(B,G.cyl(.03,.045,.3,6),'#8a5f3c',x-.05,WL+.27,z-.3,0,[1,1,1],0,.5);bakeOL(B,CUR,.011)}
+ {const [x,z,w]=P.curtain;vineCurtain(x,WL,z,w,.95);mistCover(CELLS.filter(([u,v])=>P.map[v+8][u+8]==='o'),WL)}
  {const [x,z]=P.board;questBoard(x,gy(x,z),z,PI/4);take(x,z)}
  {const [x,z]=P.flag;flag(x,gy(x,z),z,'#3fae5a')}
  const OB=[]; // 大象要绕开的东西 [x,z,半径]
@@ -41,32 +49,34 @@ BUILD.desert=function(){const P=window.DESERT_PLAN,WL=-.3,V0=P.road,zone=(u,v)=>
   for(let i=1;i<=3;i++){const top=y0+rise*i,s=mk(G.box(.6,top-y0+.02,.18),i&1?'#e8925f':'#f0a46c',{p:[u,(top+y0)/2-.01,z0+(3.5-i)*.18]});s.userData.walkFloor=true}};
  stairs(2,V0-1);stairs(4,V0-3);
  const tw=mk(G.ico(.15,0),'#b88a4e',{});
- A.push((t,dt)=>{const p=((t*.105)%1)*16-8,uu=Math.max(-8,Math.min(8,Math.round(p)));tw.position.set(p,topH(uu,V0)+.15+Math.abs(Math.sin(t*4))*.18,V0+Math.sin(t*.7)*.15);tw.rotation.z-=dt*4;tw.rotation.x+=dt*1.3});
+ A.push((t,dt)=>{const f=((t*.105)%1)*(P.weed.length-1),i=f|0,[a,b]=P.weed[i],[c,d]=P.weed[i+1],p=a+(c-a)*(f-i),q=b+(d-b)*(f-i);tw.position.set(p,.4+Math.abs(Math.sin(t*4))*.18,q+Math.sin(t*.7)*.1);tw.rotation.z-=dt*4;tw.rotation.x+=dt*1.3});
  // 沿河的绿带：草地上的伏地藤蔓和小花、水边芦苇，合成一个网格不挡路；圆灌木另合一个（带描边）；河里几片睡莲
  {const B=[],S=[],GC=['#7cc25a','#93d364','#5fae4c'],leafG=new THREE.CircleGeometry(.5,6).rotateX(-PI/2),stemG=new THREE.PlaneGeometry(1,1).rotateX(-PI/2);
   // 伏地藤蔓：一根细茎贴着地面弯弯地爬，两边是平铺的小圆叶；颜色和草地接近，不抢眼。爬到格子边（岸边、坡边）就停
   const creep=(x,z,n)=>{let a=R()*PI*2;const y=gy(x,z)+.008,tn=(R()-.5)*.7,l=.1;for(let k=0;k<n;k++){const nx=x+Math.cos(a)*l,nz=z+Math.sin(a)*l;if(Z(nx,nz)!==Z(x,z)||Math.abs(gy(nx,nz)+.008-y)>.01)return;
     bk(B,stemG,'#5fae4c',(x+nx)/2,y+.004,(z+nz)/2,-a,[l*1.12,1,.016]);
     const s=k%2?1:-1,r=.055+R()*.03;bk(B,leafG,GC[k%3?0:2],nx-Math.sin(a)*s*.055,y+.007+k*.0006,nz+Math.cos(a)*s*.055,-a+s*.6,[r*2,1,r*1.35]);x=nx;z=nz;a+=tn+(R()-.5)*.5}};
-  for(const [u,v] of CELLS){if(zone(u,v)!=='g')continue;if(R()<.8)creep(u+(R()-.5)*.7,v+(R()-.5)*.7,6+(R()*5|0));
+  for(const [u,v] of CELLS){const zn0=zone(u,v);if(zn0==='y'&&R()<.75||zn0==='E'&&[[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>'yg'.includes(zone(u+a,v+b)))&&R()<.35)creep(u+(R()-.5)*.6,v+(R()-.5)*.6,4+(R()*4|0));if(zn0!=='g')continue;if(R()<.8)creep(u+(R()-.5)*.7,v+(R()-.5)*.7,6+(R()*5|0));
    if(R()<.4)wildflower(B,u+(R()-.5)*.7,topH(u,v),v+(R()-.5)*.7,['#ffffff','#ff9ab5','#ffd23f'][R()*3|0]);
    for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]])if(zone(u+a,v+b)==='~'&&R()<.45){const w=(R()-.5)*.7,x=u+a*.42+(a?0:w),z=v+b*.42+(b?0:w);for(let k=0;k<3;k++){const h=.32+R()*.16,p=x+(a?0:(k-1)*.07),q=z+(b?0:(k-1)*.07);bk(B,G.cyl(.012,.014,h,4),'#6fae4c',p,.25+h/2,q);bk(B,G.cyl(.026,.026,.09,6),'#8a5a32',p,.25+h,q)}}}
-  P.leaf.forEach(([x,z,s],k)=>broadLeaf(B,x,gy(x,z),z,s,k));
+  P.banana.forEach(([x,z,s],k)=>bananaPlant(B,x,gy(x,z),z,s*1.15,k,k%2===0));
+  P.fern.forEach(([x,z,s],k)=>{if(k%2)broadLeaf(B,x+.1,gy(x,z),z+.06,s*.9,k)});
+  P.liana.forEach(([a,b,c,d])=>lianaRope(B,a,b,c,d,gy(a,b)+1.05));
   // 藤蔓：从岩壁和地块外沿垂下来
   {const vine=(x,y,z,len,ax)=>{bk(B,G.box(.022,len,.022),'#4b8a45',x,y-len/2,z);for(let h=.06;h<len;h+=.11){const o=(R()-.5)*.09;bk(B,G.box(ax?.03:.09,.055,ax?.09:.03),GC[R()*3|0],x+(ax?0:o),y-h,z+(ax?o:0))}};
-   for(const [u,v] of CELLS){const zn=zone(u,v),y=topH(u,v);if(zn!=='g'&&zn!=='C')continue;
+   for(const [u,v] of CELLS){const zn=zone(u,v),y=topH(u,v);if(zn!=='g'&&zn!=='C'||u===-7&&(v===2||v===3))continue; // 瀑布那两格不挂藤
+
     for(const [a,b] of [[1,0],[0,1]]){const c=cell(u+a,v+b),drop=c?y-Math.max(c.h,c.water==null?-9:c.water):.95;if(drop<.5||zn==='g'&&c||R()<.25)continue;
      for(let k=0,n=1+(R()*2.4|0);k<n;k++){const w=(R()-.5)*.8;vine(u+(a?.515:w),y-.02,v+(b?.515:w),Math.min(drop-.08,.25+R()*.6),a)}}}}
   const m=bake(B);if(m)m.userData.noBlock=true;
-  {const M=[];P.stone.forEach(([x,z,s])=>{const w=.2*s,y=WL-.25;M.push([x-w,x+w,y,WL+.15*s,z-w*.8,z+w*.8,'#6b6479','#6fb052'],[x+w*.6,x+w*1.5,y,WL+.06*s,z-w*.1,z+w*.9,'#5d566a','#6fb052'])});rockStack(M,CUR)}
-  P.bush.forEach(([x,z,s],k)=>{const y=gy(x,z);[[0,.14,0,.2],[.15,.1,.05,.14],[-.14,.1,.06,.13]].forEach(([a,b,c,r],i)=>bk(S,G.sph(r*s,9,7),GC[(k+i)%3],x+a*s,y+b*s,z+c*s,0,[1,.9,1]))});bakeOL(S,CUR,.009,'#4a7a48');
+  P.fern.forEach(([x,z,s],k)=>{const y=gy(x,z);[[0,.14,0,.2],[.15,.1,.05,.14],[-.14,.1,.06,.13]].forEach(([a,b,c,r],i)=>bk(S,G.ico(r*s,1),GC[(k+i)%3],x+a*s,y+b*s,z+c*s,0,[1,.9,1]))});bakeOL(S,CUR,.009,'#4a7a48');
   pondPlants(P.pads,P.lotus,WL+.02).traverse(o=>o.userData.noBlock=true)}
  // 三只大象：两大一小，是「有效努力」的代表，只在上半块的沙地和浅滩溜达（台地上不去、水里不进、过不了河，椰子树 / 仙人掌 / 石头所在的格子不走）。
  // 走法：随机挑一个能到的格子，按格子中心一格一格走过去（只走上下左右，不斜穿）；到了就停一会儿，挨着河就朝水低头喝水。
  // 路上前面有脑花 / 主角 / 别的大象就停下等，等久了换个地方去；身子贴到树、仙人掌也会被轻轻推开。小象跟着第一只大象。
  if(typeof elephant==='function'){
-  const K=(u,v)=>u+','+v,cell=new Map(CELLS.map(([u,v])=>[K(u,v),[u,v]])),BLD=new Set([K(Math.round(P.board[0]),Math.round(P.board[1])),K(5,V0),K(6,V0),K(7,V0),K(8,V0)]);
-  const ok=new Set();for(const [u,v] of CELLS){if(!'E=b'.includes(zone(u,v))||v>V0+1||(v===V0+1&&zone(u,v)!=='b')||BLD.has(K(u,v)))continue;if(OB.some(([x,z,r])=>Math.round(x)===u&&Math.round(z)===v||Math.hypot(x-u,z-v)<r+.42))continue;/* 格子中心离石头、树太近，大象会顶在那儿过不去，也不走 */ok.add(K(u,v))}
+  const K=(u,v)=>u+','+v,BLD=new Set([K(Math.round(P.board[0]),Math.round(P.board[1]))]),ROAM=new Set(P.roam.map(([u,v])=>K(u,v)));
+  const ok=new Set();for(const [u,v] of CELLS){if(!ROAM.has(K(u,v))||BLD.has(K(u,v)))continue;if(OB.some(([x,z,r])=>Math.round(x)===u&&Math.round(z)===v||Math.hypot(x-u,z-v)<r+.42))continue;/* 格子中心离石头、树太近，大象会顶在那儿过不去，也不走 */ok.add(K(u,v))}
   const NHS=()=>typeof NH_ALL!=='undefined'?NH_ALL:[]; // 脑花们（NH_ALL 是 const，不在 window 上）
   {let best=null;const seen=new Set();for(const k0 of ok){if(seen.has(k0))continue;const comp=[k0];seen.add(k0); // 只留最大的一片连在一起的空地，别把大象放进出不来的小角落
     for(let i=0;i<comp.length;i++){const [u,v]=comp[i].split(',').map(Number);for(const [du,dv] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=K(u+du,v+dv);if(ok.has(n)&&!seen.has(n)&&Math.abs(topH(u+du,v+dv)-topH(u,v))<=.3){seen.add(n);comp.push(n)}}}

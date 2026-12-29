@@ -108,9 +108,11 @@ window.CONTENT={
   // —— 发展峡谷 ——
   'quest-desert':    {type:'quest',title:'发展峡谷 · 悬赏板',list:[
     {title:'谁能登顶',zone:'有效努力',key:'desert:flag',reward:'+3 探索分',text:'最高的那座台地上插着一面小绿旗。有两段台阶，一段一段来。'},
-    {title:'划一趟河',zone:'优势探索',key:'desert:boat',reward:'+2 探索分',text:'两棵椰子树中间停着一只皮艇。坐上去，顺着河能绕雨林岛一整圈，东边的小河口有个漩涡。'},
-    {title:'树荫下歇一歇',zone:'优势探索',key:'desert:logSeat',reward:'+2 探索分',text:'往东走到河岸边，有一截木头凳。坐下来，看看河水往哪边流。'},
-    {title:'岩壁里的人家',zone:'优势探索',key:'desert:cliffHome',reward:'+2 探索分',text:'西岸的岩壁凹进去一块，里面好像在放映什么。'}]},
+    {title:'划一趟河',zone:'优势探索',key:'desert:boat',reward:'+2 探索分',text:'两棵椰子树中间停着一只皮艇。坐上去，顺着河能拐三个大弯，一直划到河水落下浮岛的地方。'},
+    {title:'树荫下歇一歇',zone:'优势探索',key:'desert:logSeat',reward:'+2 探索分',text:'往东南走到河岸边，有一截长青苔的倒木。坐下来，看看河水往哪边流。'},
+    {title:'岩壁里的人家',zone:'优势探索',key:'desert:cliffHome',reward:'+2 探索分',text:'西岸的岩壁凹进去一块，里面好像在放映什么。'},
+    {title:'瀑布后面',zone:'优势探索',key:'desert:waterfall',reward:'+3 探索分',text:'上游的瀑布，水帘后面好像透着光。坐皮艇撞进去看看？'},
+    {title:'藤帘那边',zone:'优势探索',key:'desert:oxbow',reward:'+2 探索分',text:'河弯处有条窄水道，口上垂着一道藤帘，里头雾蒙蒙的。直接穿过去看看？'}]},
 
   // —— 视频（src 先留空 / 指到还不存在的文件，会显示占位）——
   'video-tent':      {type:'video',placeholder:true,title:'帐篷·情绪EBP',src:'assets/content/tent.mp4',text:'占位：这里放一段情绪营短片'},
@@ -156,7 +158,9 @@ window.CONTENT={
   desert:[
    {key:'desert:questBoard'},                                             // 先只标悬赏板，看过以后任务才铺开
    {key:'desert:flag',      after:'desert:questBoard'},
-   {key:'desert:boat', pos:[2,-.4], after:'desert:questBoard'},
+   {key:'desert:boat', pos:[1,1.6], after:'desert:questBoard'},
+   {key:'desert:waterfall', pos:[-6.1,2.5], egg:true, r:1.3},                // 传送门藏在瀑布后面：唯一的出口，所以一开始就圈出来
+   {key:'desert:oxbow',     pos:[.6,6.8],   egg:true, r:1.2, after:'desert:boat'}, // 藤帘后面的牛轭湖：坐过船才圈
    {key:'desert:logSeat',   after:'desert:questBoard'},
    {key:'desert:cliffHome', after:'desert:questBoard'}],
   plains:[

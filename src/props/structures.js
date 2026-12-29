@@ -162,7 +162,7 @@ function jackal(x,y,z,s=1,col=JACKAL){const g=grp(x,y,z,0,s),BK=rawTone('#'+new 
  const tail=new THREE.Group();tail.position.set(-.16,.25,0);tail.rotation.z=-.7;g.add(tail);mk(G.sph(.042,8,6),'',{mat:BK,p:[-.02,-.09,0],s:[.9,2.3,.9],to:tail});
  return{g,legs,neck,tail,neck0:0}}
 /* 木头凳：横躺的一截原木（坐垫朝 +z） */
-function logSeat(x,y,z,ry=0){const g=grp(x,y,z,ry);mk(G.cyl(.1,.1,.62,10),'#a8743f',{p:[0,.1,0],r:[0,0,PI/2],to:g});[-1,1].forEach(k=>mk(G.cyl(.075,.075,.012,10),'#e3bf8a',{p:[k*.312,.1,0],r:[0,0,PI/2],to:g,ol:false}));return g}
+function logSeat(x,y,z,ry=0,moss){const g=grp(x,y,z,ry);if(moss){const B=[],P=CUR;CUR=g;[[-.2,.1],[-.05,.075],[.12,.1],[.24,.07]].forEach(([a,r],i)=>bk(B,G.sph(r,8,6),i%2?'#7ccf5f':'#5fb04e',a,.165,-.035,0,[1.1,.4,.8]));bake(B).userData.noBlock=true;CUR=P}mk(G.cyl(.1,.1,.62,10),'#a8743f',{p:[0,.1,0],r:[0,0,PI/2],to:g});[-1,1].forEach(k=>mk(G.cyl(.075,.075,.012,10),'#e3bf8a',{p:[k*.312,.1,0],r:[0,0,PI/2],to:g,ol:false}));return g}
 /* 小木桥：桥面沿 z 方向，ry 转向 */
 function woodBridge(x,y,z,ry=0){const g=grp(x,y,z,ry);
  for(let k=0;k<6;k++)mk(G.box(.8,.06,.21),k%2?'#a8743f':'#b9844b',{p:[0,0,-.55+k*.22],r:[0,0,(k%2-.5)*.04],to:g});
@@ -220,9 +220,9 @@ function wildflower(B,x,y,z,col){[[0,0,.11],[.06,.04,.08],[-.04,.06,.07]].forEac
 function pondPlants(pads,lotus,y){const g=grp(0,y,0),P=CUR,B=[];CUR=g;
  pads.forEach(([x,z,r],i)=>{const a=i*2.1;bk(B,new THREE.CylinderGeometry(r,r*.94,.016,14,1,false,.25,PI*2-.5),i%2?'#5fb765':'#4a9f58',x,.012,z,a);
   for(let k=0;k<3;k++)bk(B,G.cyl(.028,.028,.01,8),'#8fd07a',x+Math.cos(a+k*.55+2)*(r+.055),.01,z+Math.sin(a+k*.55+2)*(r+.055))}); // 叶边几点小浮萍
- bake(B);
- lotus.forEach(([x,z,s],n)=>{const f=grp(x,.02,z,n,s);[[8,.085,.95,'#ff9ec4',.02],[6,.05,.5,'#ffc4da',.045]].forEach(([c,r,t,col,h])=>{for(let k=0;k<c;k++){const q=new THREE.Group();q.rotation.y=k/c*PI*2+h*9;f.add(q);mk(G.sph(.05,8,6),col,{p:[r,h+.035,0],r:[0,0,-t],s:[.42,1.25,.75],to:q,ol:false})}});
-  mk(G.cyl(.032,.024,.04,8),'#ffd23f',{p:[0,.075,0],to:f,ol:false})});
+ lotus.forEach(([x,z,s],n)=>{const put=(q,col)=>{q.rotateY(n);bk(B,q,col,x,.02,z,0,[s,s,s])};[[8,.085,.95,'#ff9ec4',.02],[6,.05,.5,'#ffc4da',.045]].forEach(([c,r,t,col,h])=>{for(let k=0;k<c;k++)put(G.sph(.05,8,6).scale(.42,1.25,.75).rotateZ(-t).translate(r,h+.035,0).rotateY(k/c*PI*2+h*9),col)});
+  put(G.cyl(.032,.024,.04,8).translate(0,.075,0),'#ffd23f')});
+ bake(B); // 叶子和莲花合成一个网格，1 次绘制
  CUR=P;A.push(t=>{g.position.y=y+Math.sin(t*1.1)*.006});return g}
 /* 圆石头一类的小件合成一个网格，外面套一层描边壳：总共 2 次绘制 */
 let SOFT_OL=null; // 第一次用时才造（naohua.js 在后面加载）
@@ -301,6 +301,58 @@ function rainTree(x,y,z,s=1,k=0){const g=grp(x,y,z,k*2.1,s),B=[],L=['#2f8f4e','#
  [[0,1.62,0,.52,0],[-.42,1.42,.12,.34,1],[.44,1.48,.06,.36,0],[.08,1.4,.42,.32,1],[-.06,1.45,-.42,.34,0],[-.16,1.86,.06,.34,1],[.2,1.95,-.06,.26,2]].forEach(([a,b,c,r,i])=>bk(B,G.ico(r,1),L[i],a,b,c,i+a,[1.15,.62,1.15]));
  [[-.6,.1,.5],[.62,.2,.62],[.2,.62,.45],[-.25,.5,.34]].forEach(([a,c,l])=>{bk(B,G.box(.018,l,.018),'#4b8a45',a,1.4-l/2,c);bk(B,G.ico(.035,0),L[2],a,1.4-l,c)});
  bakeOL(B,g,.011);return g}
+/* 望天树：雨林最高的一层。板状根、又高又直的树干，顶上平平的大伞冠；加进合并网格 */
+function giantTree(B0,x,y,z,s=1,k=0){const B=[],L=['#23784a','#36975a','#5cb75c'];
+ bk(B,G.cyl(.085,.15,2.5,8),'#a08a74',0,1.25,0);for(let i=0;i<5;i++){const a=i/5*PI*2+.3;bk(B,G.cone(.15,.85,4),'#846c58',Math.cos(a)*.17,.36,Math.sin(a)*.17,-a,[1.35,1,.3])}
+ [[.3,1.95,.1,.8],[-.28,2.1,-.12,.9]].forEach(([a,b,c,r])=>bk(B,G.cyl(.03,.045,.6,5),'#a08a74',a*.6,b,c,0,[1,1,1],0,a>0?-r:r));
+ [[0,2.62,0,.66,1],[-.58,2.42,.16,.44,0],[.6,2.46,.06,.46,0],[.1,2.4,.56,.44,0],[-.04,2.44,-.56,.44,1],[-.2,2.84,.08,.4,2],[.3,2.86,-.08,.32,2]].forEach(([a,b,c,r,i])=>bk(B,G.ico(r,1),L[i],a,b,c,i+a,[1.2,.5,1.2]));
+ [[-.62,.2,.7],[.6,.3,.9],[.3,.7,.6],[-.2,-.6,.8]].forEach(([a,c,l])=>{bk(B,G.box(.02,l,.02),'#3f8a4a',a,2.34-l/2,c);[.35,.7,1].forEach(q=>bk(B,G.ico(.045,0),L[2],a,2.34-l*q,c))});
+ const M=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(Y,k*1.7),new THREE.Vector3(s,s,s));B.forEach(g=>B0.push(g.applyMatrix4(M)))}
+/* 中层树冠：矮一截、一团挨一团的圆树，加进合并网格 */
+function midTree(B,x,y,z,s=1,k=0){const C=['#2f8a4c','#46a659','#79c465'];bk(B,G.cyl(.045,.07,.5*s,6),'#7d5f4c',x,y+.25*s,z);
+ [[0,.66,0,.3,0],[-.2,.56,.1,.21,1],[.21,.6,.06,.22,1],[.04,.55,-.2,.2,0],[-.05,.84,.02,.2,2]].forEach(([a,b,c,r,i])=>{const q=k*1.9,u=a*Math.cos(q)-c*Math.sin(q),w=a*Math.sin(q)+c*Math.cos(q);bk(B,G.ico(r*s,1),C[i],x+u*s,y+b*s,z+w*s,k+i,[1.1,.78,1.1])})}
+/* 芭蕉：一根短秆，顶上一圈宽大的弯叶子；bloom＝垂一串红黄相间的蝎尾蕉花 */
+function bananaPlant(B,x,y,z,s=1,k=0,bloom){const C=['#4fae5c','#74c862','#94d873'];bk(B,G.cyl(.035,.055,.42*s,7),'#8fb45a',x,y+.21*s,z);
+ for(let i=0;i<7;i++){const a=i/7*PI*2+k,t=i%2?1.15:.62,l=(i%2?.52:.6)*s;bk(B,G.sph(.5,7,6),C[(i+k)%3|0],x+Math.sin(t)*Math.cos(a)*l*.5,y+.4*s+Math.cos(t)*l*.5,z-Math.sin(t)*Math.sin(a)*l*.5,a,[.035,l*1.12,.27*s],0,-t)}
+ if(bloom)for(let i=0;i<5;i++)bk(B,G.cone(.045*s,.12*s,4),i%2?'#ffc93c':'#f0483c',x+.17*s+(i%2?.03:-.03),y+(.48-i*.07)*s,z+.17*s,0,[1,1,.6],0,i%2?-1.1:1.1)}
+/* 挂在两棵树中间的藤：垂下去的一条，挂几片叶子，加进合并网格 */
+function lianaRope(B,x0,z0,x1,z1,y,sag=.4){const n=9,pt=i=>{const t=i/n;return new THREE.Vector3(x0+(x1-x0)*t,y-sag*4*t*(1-t),z0+(z1-z0)*t)};
+ for(let i=0;i<n;i++){const a=pt(i),b=pt(i+1),d=b.clone().sub(a),q=G.cyl(.014,.014,d.length()+.01,5);const g=q.clone();g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y,d.normalize()));bk(B,g,'#3f7f42',(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);if(i)bk(B,G.ico(.05,0),i%2?'#6bbf58':'#93d364',a.x,a.y-.05,a.z,i,[1,.7,1])}}
+/* 瀑布：水从 y1 落到 y0，脸朝 +x，宽 w。水帘 1 块 + 往下掉的白条 1 次绘制 + 底下水花 1 次绘制；glow＝水帘后面有个亮着暖光的洞（传送门藏在里头） */
+function waterfall(x,z,y1,y0,w,glow){const g=grp(x,0,z),flat={to:g,ol:false,cast:false},H1=y1-y0,q=c=>new THREE.MeshBasicMaterial({color:c});g.userData.fall={near:0};
+ if(glow){const arch=(r,h)=>{const s=new THREE.Shape();s.moveTo(-r,0);s.lineTo(-r,h);s.absarc(0,h,r,PI,0,true);s.lineTo(r,0);return new THREE.ShapeGeometry(s,14)};
+  mk(arch(.56,.72),'',{p:[.012,y0-.02,0],r:[0,PI/2,0],...flat,mat:q('#2f6f73')});const lit=[[.46,.68,'#ffb52e'],[.3,.56,'#ffe88a']].map(([r,h,c],i)=>mk(arch(r,h),'',{p:[.018+i*.006,y0-.02,0],r:[0,PI/2,0],...flat,mat:q(c)}));
+  A.push(t=>lit.forEach((m,i)=>m.scale.setScalar(1+Math.sin(t*1.7+i)*.05)))}
+ const wm=new THREE.MeshBasicMaterial({color:'#8fe3da',transparent:true,opacity:glow?.42:.85,depthWrite:false});mk(G.box(.05,H1,w),'',{p:[.09,y0+H1/2,0],...flat,mat:wm});
+ mk(G.box(.42,.05,w),'#8fe3da',{p:[-.12,y1+.02,0],...flat});
+ const n=Math.round(w*17),o=new THREE.Object3D(),F=[],im=new THREE.InstancedMesh(G.box(.03,.34,.05),q('#ffffff'),n);for(let i=0;i<n;i++)F.push([(i+.5)/n-.5,R(),.75+R()*.5,.6+R()*.7]);
+ const m=9,fo=new THREE.InstancedMesh(G.sph(.12,8,6),q('#f4fffd'),m);im.frustumCulled=fo.frustumCulled=false;g.add(im,fo);
+ A.push((t,dt)=>{const e=g.userData.fall.near;F.forEach(([a,p,v,l],i)=>{const k=(t*v*.75+p)%1;let zz=a*w*.94;if(glow&&e>0){const open=.42*e;zz=Math.sign(zz||1)*Math.max(Math.abs(zz),open+Math.abs(zz)*(1-open/(w*.5)))}
+   o.position.set(.13,y1-.1-k*(H1-.2),zz);o.rotation.set(0,0,0);o.scale.set(1,l*Math.min(1,k*6+.2),1);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.instanceMatrix.needsUpdate=true;
+  for(let i=0;i<m;i++){const s=.7+Math.sin(t*3.1+i*2.3)*.3+e*.35;o.position.set(.2+(i%2)*.09,y0+.03,((i+.5)/m-.5)*w);o.scale.set(s,s*.7,s);o.updateMatrix();fo.setMatrixAt(i,o.matrix)}fo.instanceMatrix.needsUpdate=true});
+ g.traverse(c=>c.userData.noBlock=true);return g}
+/* 藤帘：横跨小水道的一根藤，垂下几串叶子；不动，船直接穿过去。1 次绘制 */
+function vineCurtain(x,y,z,w,h=.8){const g=grp(x,y,z),P=CUR,T=[];CUR=g;bk(T,G.cyl(.03,.03,w+.3,6),'#5a4634',0,h,0,0,[1,1,1],PI/2);for(let i=0;i<5;i++)bk(T,G.ico(.11,1),i%2?'#46a659':'#79c465',0,h+.03,(i/4-.5)*w,i,[1,.7,1.2]);
+ bk(T,G.cyl(.045,.06,h+.35,7),'#7d5f4c',0,h/2-.15,w*.5+.06); // 靠外那头没有岸，立一根木桩
+ for(let i=0;i<8;i++){const c=((i+.5)/8-.5)*w,l=h*(.72+((i*3)%4)*.07);bk(T,G.box(.02,l,.02),'#3f7f42',0,h-l/2,c);for(let e=.08;e<l;e+=.1)bk(T,G.ico(.06,0),['#46a659','#79c465','#5fb352'][(i+(e*10|0))%3],(i%2-.5)*.03,h-e,c+((e*10|0)%2-.5)*.04,e*9,[.7,.75,1])}
+ bake(T).userData.noBlock=true;CUR=P;return g}
+/* 雾团：一朵挨一朵的圆雾球，把 cells 这几格水面盖严；userData.fog.open＝1 往四边散开变没，0 合拢回来。1 次绘制 */
+function mistCover(cells,y){const g=grp(0,0,0),F=[],o=new THREE.Object3D(),cx=cells.reduce((a,c)=>a+c[0],0)/cells.length,cz=cells.reduce((a,c)=>a+c[1],0)/cells.length;
+ cells.forEach(([u,v],n)=>[[-.27,-.27],[.27,-.25],[0,.02],[-.26,.27],[.28,.26]].forEach(([a,b],i)=>{const x=u+a*.95,z=v+b*.95,d=Math.hypot(x-cx,z-cz)||1;F.push([x,z,.36+((n*5+i*3)%4)*.045+(i===2?.08:0),(x-cx)/d,(z-cz)/d,(n*7+i*3)%5*.06,n*2+i*1.3])}));
+ const im=new THREE.InstancedMesh(G.ico(1,1),new THREE.MeshToonMaterial({color:'#ffffff',gradientMap:GRAD,flatShading:true}),F.length),C=['#8dbaac','#7aa99b','#9cc6b8'].map(c=>new THREE.Color(c));F.forEach((f,i)=>im.setColorAt(i,C[i%3]));
+ im.frustumCulled=false;im.userData.noBlock=true;g.add(im);const S1=g.userData.fog={open:0,e:0};
+ A.push((t,dt)=>{S1.e+=(S1.open-S1.e)*Math.min(1,(dt||0)*(S1.open?2.6:1.6));if(Math.abs(S1.open-S1.e)<.004)S1.e=S1.open;im.visible=S1.e<.99;if(!im.visible)return;
+  F.forEach(([x,z,r,dx,dz,lag,ph],i)=>{const k=Math.max(0,Math.min(1,S1.e*1.3-lag)),s=Math.max(.0001,r*(1-k*k)*(1+Math.sin(t*.9+ph)*.04));o.position.set(x+dx*k*1.1+Math.sin(t*.5+ph)*.03,y+.1+k*.45+Math.sin(t*.8+ph)*.02,z+dz*k*1.1);o.rotation.y=ph;o.scale.set(s,s*.72,s);o.updateMatrix();im.setMatrixAt(i,o.matrix)});im.instanceMatrix.needsUpdate=true});return g}
+/* 水豚：圆筒身子、方鼻子，趴在河滩上打盹；头朝 +x */
+function capybara(x,y,z,ry=0,s=1){const g=grp(x,y,z,ry,s),B=[],c='#b07a4a',d='#94623a';bk(B,G.sph(.2,12,9),c,0,.19,0,0,[1.35,.88,.92]);bk(B,G.sph(.13,10,8),c,.27,.32,0,0,[1.05,1,.95]);bk(B,G.box(.13,.13,.15),d,.385,.29,0);
+ [-1,1].forEach(k=>{bk(B,G.sph(.032,7,5),d,.2,.44,k*.085);bk(B,G.sph(.017,6,5),'#2a2230',.33,.37,k*.098);bk(B,G.sph(.055,7,5),d,.14,.05,k*.13,0,[1.3,.8,1]);bk(B,G.sph(.06,7,5),d,-.16,.05,k*.13,0,[1.3,.8,1]);bk(B,G.box(.01,.018,.022),'#4a2f20',.452,.315,k*.035)});
+ bakeOL(B,g,.011);const ph=x*3;A.push(t=>{g.scale.y=s*(1+Math.sin(t*1.5+ph)*.025)});return g}
+/* 金刚鹦鹉：停在树冠上，隔一阵子绕着飞一圈再回来 */
+function macaw(x,y,z,k=0){const g=grp(x,y,z),C=k%2?['#2f86e0','#ffc93c','#1f5fb0']:['#ee4035','#ffc93c','#2f7de0'],B=[];bk(B,G.sph(.085,10,8),C[0],0,.1,0,0,[1,1.35,1]);bk(B,G.sph(.065,10,8),C[0],.03,.24,0);bk(B,G.sph(.04,8,6),'#fffaf0',.07,.235,0,0,[.7,.9,1.15]);bk(B,G.cone(.028,.07,5),'#3a3340',.115,.22,0,0,[1,1,1],0,-2.1);bk(B,G.box(.03,.26,.06),C[2],-.08,-.07,0,0,[1,1,1],0,-.4);[-1,1].forEach(e=>bk(B,G.sph(.011,5,4),'#2a2230',.085,.255,e*.042));bakeOL(B,g,.009);
+ const W=[-1,1].map(e=>{const w=new THREE.Group();w.position.set(-.01,.15,e*.06);g.add(w);const Q=[],P=CUR;CUR=w;bk(Q,G.box(.13,.02,.12),C[0],0,0,e*.06);bk(Q,G.box(.11,.02,.1),C[1],-.005,0,e*.165);bk(Q,G.box(.09,.02,.09),C[2],-.015,0,e*.255);bake(Q);CUR=P;return w});
+ g.traverse(c=>c.userData.noBlock=true);const D=19+k*5;A.push(t=>{const u=(t+k*8)%D,f=u<7?u/7:0,e=f*f*(3-2*f),a=e*PI*2,r=1.5+k*.3,up=Math.sin(Math.min(1,f)*PI);
+  if(u<7){g.position.set(x+r*(1-Math.cos(a)),y+up*.55,z+r*Math.sin(a)*1.1);g.rotation.y=a-PI/2+PI;W.forEach((w,i)=>w.rotation.x=(i?-1:1)*(Math.sin(t*13)*.75))}
+  else{g.position.set(x,y,z);g.rotation.y=PI/2*Math.sin(t*.4+k)-.6;W.forEach((w,i)=>w.rotation.x=(i?1:-1)*1.45)}});return g}
 /* 雨林大叶子：一圈往外弯的长叶，加进合并网格 */
 function broadLeaf(B,x,y,z,s=1,k=0){const C=['#3f9a55','#57b062','#7cc865'];
  for(let i=0;i<7;i++){const a=i/7*PI*2+k*.7,t=i%2?.95:.5,l=(i%2?.4:.5)*s;bk(B,G.sph(.5,6,5),C[(i+k)%3],x+Math.sin(t)*Math.cos(a)*l*.5,y+Math.cos(t)*l*.5,z-Math.sin(t)*Math.sin(a)*l*.5,a,[.03,l*1.15,.2*s],0,-t)}}
@@ -323,12 +375,10 @@ function kayak(x,wy,z,ry=0){const g=grp(x,wy,z,ry),P0=CUR,K=g.userData.kayak={ri
   g.position.y=wy+Math.sin(t*1.7)*.012;const k=Math.sin(K.ph)*K.w;g.rotation.z=-k*.045+Math.sin(t*1.3)*.015;K.wake.visible=K.ride&&K.sp>.35;
   if(K.ride){pd.position.set(0,.235,.18);pd.rotation.set(0,Math.cos(K.ph)*.42*K.w,k*.5)}else{pd.position.set(.02,.15,.2);pd.rotation.set(0,1.25,.03)}});
  return g}
-/* 皮艇出发点：一小段木台伸到水上，边上立一块牌子，画着两支桨和左右箭头（两头都能去） */
-function kayakDock(x,y,z,ry=0){const g=grp(x,y,z,ry),B=[],P=CUR;CUR=g;
- for(let k=0;k<5;k++)bk(B,G.box(.74+(k%2)*.05,.05,.17),k%2?'#a8743f':'#c48f55',0,.03,-.38+k*.19);
- [-.33,.33].forEach(a=>{bk(B,G.cyl(.045,.045,.95,7),'#7a4a2a',a,-.38,.4);bk(B,G.cyl(.055,.055,.03,7),'#e0c08a',a,.1,.4)});
- bake(B);
- const s=[];bk(s,G.cyl(.025,.03,.62,6),'#7a4a2a',-.62,.31,-.2);bk(s,G.box(.46,.3,.04),'#fff6ea',-.62,.62,-.18);
+/* 皮艇出发点：岸边几级天然石阶，长着青苔，一级级下到水边；旁边立一块牌子，画着两支桨和左右箭头。x, z＝岸边那条线的中点，y＝岸高 */
+function riverSteps(x,y,z,ry=0){const g=grp(x,y,z,ry),P=CUR,D='#6b6479',E='#5d566a',M='#7fc05a',K='#8b8498';
+ rockStack([[-.46,.4,-.9,-.13,-.02,.2,D,M],[-.36,.44,-.9,-.27,.2,.4,E,K],[-.42,.3,-.9,-.41,.4,.6,D,K]],g).userData.walkFloor=true;
+ CUR=g;const s=[];bk(s,G.cyl(.025,.03,.62,6),'#7a4a2a',-.62,.31,-.2);bk(s,G.box(.46,.3,.04),'#fff6ea',-.62,.62,-.18);
  [-1,1].forEach(k=>{bk(s,G.box(.26,.022,.012),'#ff4fa8',-.62,.66,-.155,0,[1,1,1],0,k*.5);[-1,1].forEach(e=>bk(s,G.box(.06,.045,.012),'#ff4fa8',-.62+e*.12,.66+e*k*.065,-.152,0,[1,1,1],0,k*.5));
   bk(s,G.cone(.035,.06,3),'#2b86c9',-.62+k*.16,.53,-.155,0,[1,1,.3],0,-k*PI/2);bk(s,G.box(.09,.02,.012),'#2b86c9',-.62+k*.09,.53,-.155)});
- bake(s).userData.noBlock=true;CUR=P;return g}
+ const sg=bake(s);sg.userData.noBlock=true;sg.position.set(-.2,0,-.1);CUR=P;return g}

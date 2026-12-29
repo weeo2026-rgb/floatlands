@@ -90,7 +90,7 @@ window.MiniMap=function(o){
  const DPR=Math.min(2,devicePixelRatio||1),el=document.createElement('button'),cv=document.createElement('canvas'),g=cv.getContext('2d'),veil=document.createElement('div');
  el.className='mm';el.id='mm';el.title='地图（M）';el.setAttribute('aria-label','小地图，点一下放大');el.append(cv);
  const used=[...new Set(o.marks.map(m=>m.star?'star':m.egg?'egg':'task'))];
- const lg=document.createElement('span');lg.className='mml';lg.innerHTML=used.map(k=>`<span><i class="${k}">${{task:'!',egg:'?',star:'★'}[k]}</i>${{task:'可以去做的事',egg:'这附近有东西',star:'情绪树'}[k]}</span>`).join('')+`<span><i class="gate"></i>${o.gates.some(t=>t.whirl)?'漩涡（传送）':'传送门'}</span>`;el.append(lg);
+ const lg=document.createElement('span');lg.className='mml';lg.innerHTML=used.map(k=>`<span><i class="${k}">${{task:'!',egg:'?',star:'★'}[k]}</i>${{task:'可以去做的事',egg:'这附近有东西',star:'情绪树'}[k]}</span>`).join('')+`<span><i class="gate"></i>${o.gates.some(t=>t.whirl&&!t.fall)?'漩涡（传送）':'传送门'}</span>`;el.append(lg);
  veil.className='mmv';veil.hidden=true;document.body.append(veil,el);
  let big=false,size=0,base=null;const bases={};
  function fit(){const w=innerWidth,h=innerHeight;size=big?Math.round(Math.min(w*.86,h*.72,480)):w<600||h<480?112:152;const px=Math.round(size*DPR);cv.width=cv.height=px;cv.style.width=cv.style.height=size+'px';
@@ -117,7 +117,7 @@ window.MiniMap=function(o){
  function draw(t){const px=cv.width,K=px/(2*RW),u=DPR*(big?1.7:size<130?.92:1.1),P=(x,z)=>[(mx(x,z)+RW)*K,(my(x,z)+RW)*K],S=o.state();
   g.clearRect(0,0,px,px);g.drawImage(base,0,0);g.lineJoin='round';
   const ring=(x,y,r,c,w)=>{g.beginPath();g.arc(x,y,r,0,PI2);g.strokeStyle=c;g.lineWidth=w;g.stroke()};
-  for(const G of o.gates){const [x,y]=P(G.x,G.z);ring(x,y,4.6*u,INK,4*u);ring(x,y,4.6*u,'#b98cff',2.2*u);g.fillStyle='#fff';g.beginPath();g.arc(x,y,2.4*u,0,PI2);g.fill()}
+  for(const G of o.gates){if(G.key&&!o.seen()[G.key])continue;/* 藏起来的门：没发现之前只有问号圈 */const [x,y]=P(G.x,G.z);ring(x,y,4.6*u,INK,4*u);ring(x,y,4.6*u,'#b98cff',2.2*u);g.fillStyle='#fff';g.beginPath();g.arc(x,y,2.4*u,0,PI2);g.fill()}
   if(o.train)o.train.cars.forEach((c,i)=>{const p=c.position;if(p.y<.05||solidAt(p.x,p.y,p.z))return;const [x,y]=P(p.x,p.z);g.fillStyle=INK;g.beginPath();g.arc(x,y,(i?2.4:3.2)*u,0,PI2);g.fill();g.fillStyle='#ee4a3a';g.beginPath();g.arc(x,y,(i?1.5:2.2)*u,0,PI2);g.fill()});
   const b=o.boat();if(b){const [x,y]=P(...b);g.beginPath();g.moveTo(x-4.5*u,y-1*u);g.lineTo(x+4.5*u,y-1*u);g.lineTo(x+2.6*u,y+2.6*u);g.lineTo(x-2.6*u,y+2.6*u);g.closePath();g.fillStyle='#c97b45';g.fill();g.strokeStyle=INK;g.lineWidth=1.2*u;g.stroke()}
   // 视野扇形：镜头正朝哪边看
