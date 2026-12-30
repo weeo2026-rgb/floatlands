@@ -25,7 +25,7 @@ function PlanetLabels({canvas,tags,card,big,planet,look,onBig=()=>{}}){
  const words=()=>{const t=el('div','txt'),n=el('strong',''),h=el('span',''),u=el('ul','');t.append(n,h,u);return{t,set(p){n.textContent=p.name;h.textContent=p.theme;u.replaceChildren(...p.camps.map(c=>el('li','',c)))}}};
  const w1=words(),w2=words();
  const open=el('button','pic');open.type='button';open.append(pic());open.insertAdjacentHTML('beforeend','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="i-map" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="i-shot" fill="currentColor" d="M8 5l11 7-11 7z"/></svg>');
- card.append(open,seg(),w1.t);
+ const side=el('div','view');side.append(open,seg());card.append(side,w1.t);
  if(big){const f=el('div','pic'),vd=el('video',''),again=el('button','again'),x=el('button','x');x.type='button';x.setAttribute('aria-label','关闭');x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';vd.muted=vd.playsInline=true;vd.preload='none';for(const [k,q] of [['muted',''],['playsinline',''],['webkit-playsinline',''],['x5-video-player-type','h5-page']])vd.setAttribute(k,q);again.type='button';again.hidden=true;again.setAttribute('aria-label','再看一遍');again.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v5h5"/></svg>';
   // 实景镜头：点开或切到实景就从头放，放完停在最后一格；换地块、切回地图、关掉都立刻停。放不了的手机就把全景图慢慢放大
   const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;let now='';
@@ -50,18 +50,20 @@ function PlanetLabels({canvas,tags,card,big,planet,look,onBig=()=>{}}){
  const v=new THREE.Vector3(),c=new THREE.Vector3();
  function fill(i){if(i===cur)return;cur=i;const {p}=list[i];list.forEach((o,k)=>o.b.setAttribute('aria-current',k===i));
   for(const [e,w] of [[card,w1],[big,w2]])if(e){e.style.setProperty('--c',p.color);w.set(p)}
-  gos.forEach(([b,d])=>b.setAttribute('aria-label','看'+PLACES[planet.REG[beside(d)].id].name));paintPics()}
+  gos.forEach(([b,d])=>b.setAttribute('aria-label','看'+PLACES[planet.REG[beside(d)].id].name));paintPics();under()}
  function choose(i){hold=i;fill(i);look(list[i].dir)}
- const measure=()=>list.forEach(o=>{o.w=o.b.offsetWidth;o.h=o.b.offsetHeight});
- function tick(cam,W,H){if(!on||!W)return;cam.updateMatrixWorld();c.copy(cam.position).normalize();if(!list[0].w)measure();
+ let floor=1e4;const under=()=>{const r=card.getBoundingClientRect();floor=r.width>innerWidth*.6?r.top:1e4}; // 竖屏卡片在下面：名字牌碰到卡片就藏起来，不露半截
+ const measure=()=>{list.forEach(o=>{o.w=o.b.offsetWidth;o.h=o.b.offsetHeight});under()};
+ function tick(cam,W,H,top=0){if(!on||!W)return;cam.updateMatrixWorld();c.copy(cam.position).normalize();if(!list[0].w)measure();
   let best=0;list.forEach((o,i)=>{o.dot=o.dir.dot(c);if(o.dot>list[best].dot)best=i;
-   v.copy(o.at).project(cam);o.x=Math.max(o.w/2+6,Math.min(W-o.w/2-6,(v.x+1)*W/2));o.y=(1-v.y)*H/2;
-   const a=Math.max(0,Math.min(1,(o.dot-.16)/.16)),seen=a>.02;if(seen!==o.seen){o.seen=seen;o.b.style.visibility=seen?'':'hidden'}
+   v.copy(o.at).project(cam);o.x=Math.max(o.w/2+6,Math.min(W-o.w/2-6,(v.x+1)*W/2));o.y=Math.max(top+o.h,(1-v.y)*H/2); // 不顶到标题
+   
+   const a=o.y>floor-2?0:Math.max(0,Math.min(1,(o.dot-.16)/.16));o.off=!a;const seen=a>.02;if(seen!==o.seen){o.seen=seen;o.b.style.visibility=seen?'':'hidden'}
    if(seen){o.b.style.opacity=a.toFixed(2);o.b.style.transform=`translate(${(o.x-o.w/2).toFixed(1)}px,${(o.y-o.h).toFixed(1)}px)`}});
   if(hold>=0&&list[hold].dot<.45&&!look.busy())hold=-1;
   if(hold<0&&(cur<0||list[best].dot>list[cur].dot+.06))fill(best)}
  // 牌子不接触摸，拖动照样转星球；在画布上轻点时再看点中了哪块牌子
- const hit=e=>{if(!on)return-1;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return list.findIndex(o=>o.dot>.25&&Math.abs(x-o.x)<o.w/2+6&&y>o.y-o.h-8&&y<o.y+8)};
+ const hit=e=>{if(!on)return-1;const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return list.findIndex(o=>o.dot>.25&&!o.off&&Math.abs(x-o.x)<o.w/2+6&&y>o.y-o.h-8&&y<o.y+8)};
  let from=null;
  const down=e=>{hold=-1;from=e.isPrimary?{x:e.clientX,y:e.clientY}:null},
   up=e=>{if(from&&e.isPrimary&&Math.hypot(e.clientX-from.x,e.clientY-from.y)<8){const i=hit(e);if(i>=0)choose(i)}from=null},

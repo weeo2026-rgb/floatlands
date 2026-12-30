@@ -5,6 +5,7 @@
    放大到会碰到文字时，画布会带上 class="over"，页面可以借它把文字淡出
    train:false 可以关掉番茄列车（路线和造型在 planet-train.js）
    sky:'dawn' 清晨 / 'day' 晴空 / 'dusk' 黄昏 / 'night' 星空（默认）；挂上以后用 show.sky('dawn') 随时换
+   fit：可不传，见 half
    right：横屏时右边留给信息卡的宽度，星球摆到左边剩下的地方
    labels:{tags,card}：地块名字牌和信息卡放进这两个元素（文字和逻辑在 show-labels.js）；show.labels(false) 收起。不传就没有
    show.pause() / show.resume()：翻页后停掉、回来再开。滑出屏幕、切到后台会自动停
@@ -95,11 +96,11 @@ function mount(canvas,opt={}){
  Object.assign(pc,{enablePan:false,enableDamping:true,dampingFactor:.06,rotateSpeed:.6,minPolarAngle:.35,maxPolarAngle:PI-.35,autoRotate:true});
  cam.position.copy(VIEW).multiplyScalar(24);
 
- let pad={top:opt.top||0,bottom:opt.bottom||0,right:opt.right||0},ox=null,W=0,H=0,view=null,fit=24,zoomTo=0;
+ let pad={top:opt.top||0,bottom:opt.bottom||0,right:opt.right||0,fit:opt.fit||0},ox=null,oy=null,W=0,H=0,view=null,fit=24,zoomTo=0;
  function size(){W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;rend.setSize(W,H,false);
-  const free=Math.max(80,H-pad.top-pad.bottom),half=Math.min(W-pad.right,free)/2; // 星球（连同立着的楼和摩天轮）放得下的半径
+  const free=Math.max(80,H-pad.top-pad.bottom),half=Math.min((W-pad.right)*1.2,(pad.fit||free)*1.16)/2; // 星球（连同立着的楼和摩天轮）的半径。竖屏按宽度撑满；fit：算大小用的高度，信息卡开关时传同一个数，星球只挪位置不变大小
   const f=H/2/Math.tan(cam.fov*PI/360),d=6/Math.sin(Math.atan(half/f));
-  const off=(pad.bottom-pad.top)/2;cam.aspect=W/H;if(ox===null)ox=pad.right/2;cam.setViewOffset(W,H,ox,off,W,H);const z=Math.min(ZOOM,Math.max(1,fit/cam.position.length()));fit=d;pc.minDistance=opt.zoom?d/ZOOM:d;pc.maxDistance=d;cam.position.setLength(d/z);view={W,H,f,off,ox,half,free};sky.size(W,H)}
+  if(oy===null)oy=(pad.bottom-pad.top)/2;const off=oy;cam.aspect=W/H;if(ox===null)ox=pad.right/2;cam.setViewOffset(W,H,ox,off,W,H);const z=Math.min(ZOOM,Math.max(1,fit/cam.position.length()));fit=d;pc.minDistance=opt.zoom?d/ZOOM:d;pc.maxDistance=d;cam.position.setLength(d/z);view={W,H,f,off,ox,half,free};sky.size(W,H)}
  const ro=window.ResizeObserver?new ResizeObserver(size):null;ro?ro.observe(canvas):addEventListener('resize',size);size();
 
  let idle=0;const grab=()=>{pc.autoRotate=false;clearTimeout(idle)},drop=()=>{clearTimeout(idle);idle=setTimeout(()=>pc.autoRotate=true,1800)};
@@ -116,7 +117,7 @@ function mount(canvas,opt={}){
  if(opt.zoom)canvas.addEventListener('pointerup',e=>{if(!e.isPrimary)return;const p={x:e.clientX,y:e.clientY,t:e.timeStamp};if(!from||Math.hypot(p.x-from.x,p.y-from.y)>10){tap=null;return} // 拖动、捏合不算点
   if(tap&&p.t-tap.t<350&&Math.hypot(p.x-tap.x,p.y-tap.y)<30){zoomTo=fit/cam.position.length()>1.25?fit:fit/ZOOM;tap=null}else tap=p});
  const zoom=dt=>{const L=cam.position.length();if(zoomTo){const n=L+(zoomTo-L)*(1-Math.exp(-dt*7));cam.position.setLength(n);if(Math.abs(n-zoomTo)<.05)zoomTo=0}
-  const z=fit/cam.position.length();pc.rotateSpeed=.6/z;canvas.classList.toggle('over',!!view&&view.half*z*.86>view.free/2);return z}; // 放大后转得慢一点，手感一致
+  const z=fit/cam.position.length();pc.rotateSpeed=.6/z;canvas.classList.toggle('over',!!view&&view.half*z*.76>view.free/2);return z}; // 放大后转得慢一点，手感一致
 
  // 背景跟着拖动挪：累计镜头转过的角度（左右可以一直转下去）
  let az=pc.getAzimuthalAngle(),mx=0;const po0=pc.getPolarAngle();
@@ -124,12 +125,12 @@ function mount(canvas,opt={}){
   sky.tick(t,rend.getPixelRatio(),mx*.05*m/W,my*.05*m/H);if(view)placeFar(t,view,pad,mx,my)};
  let raf=0,last=0,t=0,held=false,seen=true;
  const frame=now=>{raf=requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;
-  quality(now);pc.autoRotateSpeed=.55*dt*60/zoom(dt);if(view&&Math.abs(ox-pad.right/2)>.3){ox+=(pad.right/2-ox)*(1-Math.exp(-dt*8));view.ox=ox;cam.setViewOffset(W,H,ox,view.off,W,H)}turn(dt);pc.update();for(const f of anims)f(t,dt);if(labels)labels.tick(cam,W,H);parallax();rend.render(S,cam)};
+  quality(now);pc.autoRotateSpeed=.55*dt*60/zoom(dt);{const x=pad.right/2,y=(pad.bottom-pad.top)/2;if(view&&Math.abs(ox-x)+Math.abs(oy-y)>.3){const k=1-Math.exp(-dt*8);ox+=(x-ox)*k;oy+=(y-oy)*k;view.ox=ox;view.off=oy;cam.setViewOffset(W,H,ox,oy,W,H)}}turn(dt);pc.update();for(const f of anims)f(t,dt);if(labels)labels.tick(cam,W,H,pad.top);parallax();rend.render(S,cam)};
  const sync=()=>{const on=!held&&seen&&!document.hidden;if(on&&!raf){last=performance.now();raf=requestAnimationFrame(frame)}else if(!on&&raf){cancelAnimationFrame(raf);raf=0}};
  document.addEventListener('visibilitychange',sync);
  const io=window.IntersectionObserver?new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;sync()}):null;if(io)io.observe(canvas);sync();
 
- return{pause(){held=true;sync()},resume(){held=false;sync()},sky:setSky,labels(k){if(labels)labels.show(k)},layout(p){Object.assign(pad,p);size()},
+ return{pause(){held=true;sync()},resume(){held=false;sync()},sky:setSky,labels(k){if(labels)labels.show(k)},layout(p){Object.assign(pad,p);size();if(labels)labels.measure()},
   destroy(){held=true;sync();if(labels)labels.destroy();clearTimeout(idle);document.removeEventListener('visibilitychange',sync);if(io)io.disconnect();ro?ro.disconnect():removeEventListener('resize',size);pc.dispose();rend.dispose()},
   info:()=>({running:!!raf,calls:rend.info.render.calls,tris:rend.info.render.triangles,...quality.state()})}}
 return{mount}})();
