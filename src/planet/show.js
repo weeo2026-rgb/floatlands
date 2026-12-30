@@ -5,11 +5,13 @@
    放大到会碰到文字时，画布会带上 class="over"，页面可以借它把文字淡出
    train:false 可以关掉番茄列车（路线和造型在 planet-train.js）
    sky:'dawn' 清晨 / 'day' 晴空 / 'dusk' 黄昏 / 'night' 星空（默认）；挂上以后用 show.sky('dawn') 随时换
+   right：横屏时右边留给信息卡的宽度，星球摆到左边剩下的地方
+   labels:{tags,card}：地块名字牌和信息卡放进这两个元素（文字和逻辑在 show-labels.js）；show.labels(false) 收起。不传就没有
    show.pause() / show.resume()：翻页后停掉、回来再开。滑出屏幕、切到后台会自动停
    show.layout({top,bottom})：留白变了重新摆；show.destroy()：彻底移除
    打不开 3D 时 mount 返回 null，页面自己放一张静态图 */
 const PlanetShow=(()=>{
-const VIEW=new THREE.Vector3(.35,.5,1).normalize(); // 开场从哪边看
+const VIEW=new THREE.Vector3(-.05,.3,1).normalize(); // 开场从哪边看：正对峡谷和平原之间的界河，北边露出森林，南边露出城
 const ZOOM=1.9;
 /* 四个时段。bg 天空从上到下；hemi 补光（天空色、地面色、强度）；sun 阳光（颜色、强度、从镜头的哪边照来）；stars 星星有多亮（不满 1 时只留在天空上半边）；glow 星球外圈光晕
    补光的地面色别用深紫，紫光打在绿地上会发灰；补光加阳光的强度别超过 1.1，不然草地会曝成荧光色 */
@@ -41,7 +43,7 @@ function stars(S){const r=rng(21),n=1400,P=new Float32Array(n*3),K=new Float32Ar
 /* ---------- 远处的星球：当背景。拖动时只跟着挪一点点（比星空多、比暂停星球少得多），平时极慢地飘过，飘出一边再从另一边进来 ----------
    x / y：在画面里的位置（0~1，y 从标题下面算起）；size：半径占画面短边的比例；near：越大越近、挪得越多 */
 const FAR=[
- {x:.83,y:.09,size:.027,near:1,spin:.12,col:{night:['#9a607c','#7c4a68'],dawn:['#ffc2d2','#f5a3ba'],day:['#ffd3e2','#f7b4cd'],dusk:['#ffb3c4','#e88aa8']},make([a,b]){ // 坑坑洼洼的粉色小月亮
+ {x:.83,y:.15,size:.027,near:1,spin:.12,col:{night:['#9a607c','#7c4a68'],dawn:['#ffc2d2','#f5a3ba'],day:['#ffd3e2','#f7b4cd'],dusk:['#ffb3c4','#e88aa8']},make([a,b]){ // 坑坑洼洼的粉色小月亮
   mk(G.ico(1,2),a,{ol:false});const n=new THREE.Vector3(),q=new THREE.Quaternion();
   [[.3,.8,.5,.3],[-.7,.3,.6,.24],[.8,-.1,.5,.2],[-.2,-.6,.8,.28],[.1,.2,-1,.34],[-.9,-.2,-.3,.24],[.6,-.7,-.4,.26],[.7,.5,-.5,.18]].forEach(([x,y,z,s])=>{n.set(x,y,z).normalize();
    const m=mk(G.cyl(s,s,.06,9),b,{p:n.clone().multiplyScalar(.97).toArray(),ol:false});m.quaternion.copy(q.setFromUnitVectors(Y,n))})}},
@@ -53,9 +55,9 @@ function farPlanets(cam,anims){const keep=CUR,D=100;
   anims.push(t=>{body.rotation.set(.35,t*o.spin,.3);body.position.y=Math.sin(t*.35+k*2)*.25});return{o,spot,looks}});
  CUR=keep;
  // 按屏幕位置反推到镜头前 D 远的地方；mx / my 是背景挪动量（以画面短边为 1）
- return Object.assign((t,{W,H,f,off},pad,mx,my)=>{const m=Math.min(W,H);list.forEach(({o,spot})=>{const edge=o.size*m*2.2+8,span=W+edge*2;
+ return Object.assign((t,{W,H,f,off,ox},pad,mx,my)=>{const m=Math.min(W,H);list.forEach(({o,spot})=>{const edge=o.size*m*2.2+8,span=W+edge*2;
   const px=THREE.MathUtils.euclideanModulo(o.x*W+(mx*.12+t*.004)*o.near*m+edge,span)-edge,py=pad.top+o.y*(H-pad.top-pad.bottom)+my*.12*o.near*m;
-  spot.position.set((px-W/2)/f*D,-(py+off-H/2)/f*D,-D);spot.scale.setScalar(o.size*m/f*D)})},{look:n=>list.forEach(({looks})=>{for(const k in looks)looks[k].visible=k===n})})}
+  spot.position.set((px+ox-W/2)/f*D,-(py+off-H/2)/f*D,-D);spot.scale.setScalar(o.size*m/f*D)})},{look:n=>list.forEach(({looks})=>{for(const k in looks)looks[k].visible=k===n})})}
 
 /* ---------- 小飞船：配色跟驾驶舱控制台一套（蓝壳、白舱、浅蓝大窗、黄按钮、粉尾翼），贴着星球绕圈飞 ----------
    机头朝 -z、机背朝 +y；轨道避开摩天轮（那一带最高） */
@@ -93,15 +95,22 @@ function mount(canvas,opt={}){
  Object.assign(pc,{enablePan:false,enableDamping:true,dampingFactor:.06,rotateSpeed:.6,minPolarAngle:.35,maxPolarAngle:PI-.35,autoRotate:true});
  cam.position.copy(VIEW).multiplyScalar(24);
 
- let pad={top:opt.top||0,bottom:opt.bottom||0},W=0,H=0,view=null,fit=24,zoomTo=0;
+ let pad={top:opt.top||0,bottom:opt.bottom||0,right:opt.right||0},ox=null,W=0,H=0,view=null,fit=24,zoomTo=0;
  function size(){W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;rend.setSize(W,H,false);
-  const free=Math.max(80,H-pad.top-pad.bottom),half=Math.min(W,free)/2; // 星球（连同立着的楼和摩天轮）放得下的半径
+  const free=Math.max(80,H-pad.top-pad.bottom),half=Math.min(W-pad.right,free)/2; // 星球（连同立着的楼和摩天轮）放得下的半径
   const f=H/2/Math.tan(cam.fov*PI/360),d=6/Math.sin(Math.atan(half/f));
-  const off=(pad.bottom-pad.top)/2;cam.aspect=W/H;cam.setViewOffset(W,H,0,off,W,H);const z=Math.min(ZOOM,Math.max(1,fit/cam.position.length()));fit=d;pc.minDistance=opt.zoom?d/ZOOM:d;pc.maxDistance=d;cam.position.setLength(d/z);view={W,H,f,off,half,free};sky.size(W,H)}
+  const off=(pad.bottom-pad.top)/2;cam.aspect=W/H;if(ox===null)ox=pad.right/2;cam.setViewOffset(W,H,ox,off,W,H);const z=Math.min(ZOOM,Math.max(1,fit/cam.position.length()));fit=d;pc.minDistance=opt.zoom?d/ZOOM:d;pc.maxDistance=d;cam.position.setLength(d/z);view={W,H,f,off,ox,half,free};sky.size(W,H)}
  const ro=window.ResizeObserver?new ResizeObserver(size):null;ro?ro.observe(canvas):addEventListener('resize',size);size();
 
  let idle=0;const grab=()=>{pc.autoRotate=false;clearTimeout(idle)},drop=()=>{clearTimeout(idle);idle=setTimeout(()=>pc.autoRotate=true,1800)};
  pc.addEventListener('start',grab);pc.addEventListener('end',drop);
+ // 转到某个方向（点名字牌用）：手一碰就停
+ let goal=null;const still=matchMedia('(prefers-reduced-motion: reduce)').matches,ball=new THREE.Spherical();
+ const look=d=>{goal=new THREE.Spherical().setFromVector3(d);goal.phi=Math.min(PI-.75,Math.max(.75,goal.phi));grab()};look.busy=()=>!!goal;
+ pc.addEventListener('start',()=>goal=null);
+ const turn=dt=>{if(!goal)return;ball.setFromVector3(cam.position);const k=still?1:1-Math.exp(-dt*4.5),a=Math.atan2(Math.sin(goal.theta-ball.theta),Math.cos(goal.theta-ball.theta)),b=goal.phi-ball.phi;
+  ball.theta+=a*k;ball.phi+=b*k;cam.position.setFromSpherical(ball);if(Math.abs(a)+Math.abs(b)<.01||still){goal=null;clearTimeout(idle);idle=setTimeout(()=>pc.autoRotate=true,5000)}};
+ const labels=opt.labels?PlanetLabels({canvas,planet,look,...opt.labels}):null;
  // 双击 / 双点：平滑放大，再来一次还原
  let tap=null,from=null;pc.enableZoom=!!opt.zoom;if(opt.zoom)canvas.addEventListener('pointerdown',e=>{zoomTo=0;if(e.isPrimary)from={x:e.clientX,y:e.clientY};else tap=from=null});
  if(opt.zoom)canvas.addEventListener('pointerup',e=>{if(!e.isPrimary)return;const p={x:e.clientX,y:e.clientY,t:e.timeStamp};if(!from||Math.hypot(p.x-from.x,p.y-from.y)>10){tap=null;return} // 拖动、捏合不算点
@@ -115,12 +124,12 @@ function mount(canvas,opt={}){
   sky.tick(t,rend.getPixelRatio(),mx*.05*m/W,my*.05*m/H);if(view)placeFar(t,view,pad,mx,my)};
  let raf=0,last=0,t=0,held=false,seen=true;
  const frame=now=>{raf=requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;t+=dt;
-  quality(now);pc.autoRotateSpeed=.55*dt*60/zoom(dt);pc.update();for(const f of anims)f(t,dt);parallax();rend.render(S,cam)};
+  quality(now);pc.autoRotateSpeed=.55*dt*60/zoom(dt);if(view&&Math.abs(ox-pad.right/2)>.3){ox+=(pad.right/2-ox)*(1-Math.exp(-dt*8));view.ox=ox;cam.setViewOffset(W,H,ox,view.off,W,H)}turn(dt);pc.update();for(const f of anims)f(t,dt);if(labels)labels.tick(cam,W,H);parallax();rend.render(S,cam)};
  const sync=()=>{const on=!held&&seen&&!document.hidden;if(on&&!raf){last=performance.now();raf=requestAnimationFrame(frame)}else if(!on&&raf){cancelAnimationFrame(raf);raf=0}};
  document.addEventListener('visibilitychange',sync);
  const io=window.IntersectionObserver?new IntersectionObserver(e=>{seen=e[e.length-1].isIntersecting;sync()}):null;if(io)io.observe(canvas);sync();
 
- return{pause(){held=true;sync()},resume(){held=false;sync()},sky:setSky,layout(p){Object.assign(pad,p);size()},
-  destroy(){held=true;sync();clearTimeout(idle);document.removeEventListener('visibilitychange',sync);if(io)io.disconnect();ro?ro.disconnect():removeEventListener('resize',size);pc.dispose();rend.dispose()},
+ return{pause(){held=true;sync()},resume(){held=false;sync()},sky:setSky,labels(k){if(labels)labels.show(k)},layout(p){Object.assign(pad,p);size()},
+  destroy(){held=true;sync();if(labels)labels.destroy();clearTimeout(idle);document.removeEventListener('visibilitychange',sync);if(io)io.disconnect();ro?ro.disconnect():removeEventListener('resize',size);pc.dispose();rend.dispose()},
   info:()=>({running:!!raf,calls:rend.info.render.calls,tris:rend.info.render.triangles,...quality.state()})}}
 return{mount}})();

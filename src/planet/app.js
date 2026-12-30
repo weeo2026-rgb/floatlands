@@ -19,7 +19,7 @@ console.log('星球生成',Math.round(performance.now()-t0),'ms，道具',planet
 const pc=new THREE.OrbitControls(pcam,canvas);
 Object.assign(pc,{enablePan:false,enableDamping:true,dampingFactor:.08,rotateSpeed:.55,minPolarAngle:.2,maxPolarAngle:PI-.2,autoRotate:true,autoRotateSpeed:.5});
 let DIST=20;
-pcam.position.set(.2,.45,1).normalize().multiplyScalar(DIST);pc.update();
+pcam.position.set(-.05,.3,1).normalize().multiplyScalar(DIST);pc.update();
 
 /* ---------- 尺寸 ---------- */
 let W=1,Hh=1,sheetOff=0;

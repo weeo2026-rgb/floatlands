@@ -17,15 +17,17 @@ function vn(x,y,z){const X=Math.floor(x),Yy=Math.floor(y),Z=Math.floor(z),u=sm(x
 function fbm(x,y,z,o=3){let s=0,a=.5,f=1;for(let i=0;i<o;i++){s+=a*vn(x*f,y*f,z*f);a*=.5;f*=2.03}return s}
 const hash=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
 
-/* ---------- 分区（顺序与 BIOMES 一致） ---------- */
+/* ---------- 分区（顺序与 BIOMES 一致） ----------
+   at：[经度, 纬度]（正对开场镜头的那条是经度 0，往东为正）；w：越大占地越多。
+   位置按策划的分区关系排（2026-12-29）：森林在北，峡谷在它南边，平原在峡谷东边，城在峡谷和平原的南边，海岛在森林东边的海里 */
 const REG=[
- {id:'forest',c:[-.95,.32,.3],w:.06},
- {id:'desert',c:[-.42,.66,-.68],w:0},
- {id:'plains',c:[.05,.2,1],w:-.07},
- {id:'town',c:[.96,.3,.12],w:.03},
- {id:'island',c:[.32,-.62,-.72],w:.2}
+ {id:'forest',at:[-14,74],w:0},
+ {id:'desert',at:[-44,19],w:.05},
+ {id:'plains',at:[26,15],w:.08},
+ {id:'town',at:[-10,-29],w:-.03},
+ {id:'island',at:[150,2],w:.14}
 ];
-REG.forEach(r=>r.v=new THREE.Vector3(...r.c).normalize());
+REG.forEach(r=>{const lo=r.at[0]*PI/180,la=r.at[1]*PI/180;r.v=new THREE.Vector3(Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo))});
 const I={};REG.forEach((r,i)=>I[r.id]=i);
 const BW=.24,HERO=.24;
 
@@ -58,6 +60,8 @@ function field(x,y,z){
  let river=false;
  if(h>0&&mtn<.25&&ha1>HERO+.06&&(i1===I.forest||i1===I.plains||i1===I.town)){
   const rv=Math.abs(fbm(x*1.5+3,y*1.5+1,z*1.5+7,2));if(rv<.014){h=-.03;river=true}}
+ // 平原↔峡谷：一条界河，番茄列车从这里过桥
+ if(t<.2&&h>0&&((i1===I.plains&&i2===I.desert)||(i1===I.desert&&i2===I.plains))){h=-.03;river=true}
  // 量化成台阶
  h=h>0?Math.ceil(h/LV)*LV:Math.floor(h/.05)*.05;
  return{i1,i2,t,h,mtn,river,ha1}}
