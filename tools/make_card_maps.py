@@ -1,25 +1,27 @@
 """
-星球展示页信息卡用的五张地图：借 make_planet_tiles.py 的单独地图，去掉顶上的大标题、名牌放大（手机上看得清），裁好存 webp。
-单独地图改了，重跑这个就跟着更新。运行：python3 tools/make_card_maps.py   输出 assets/planet/tiles/<id>-map.webp
+星球展示页信息卡用的五张地图：取「手绘大地」单独地块图（无文字版），去掉大标题（卡片上已经有地名）、名牌放大到手机上看得清，裁成卡片比例存 webp。
+地块图改了，重跑这个就跟着更新；名牌的字和位置在 add_labels_handdrawn.py 里改。旧风格那版在 git 历史里。
+运行：python3 tools/make_card_maps.py   输出 assets/planet/tiles/<id>-map.webp
 """
 import os,sys,subprocess,tempfile
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
-import make_planet_tiles as T
+import add_labels_handdrawn as A
 from PIL import Image
-OUT=os.path.join(T.ROOT,'assets/planet/tiles');SIZE=(1080,1148)
-def tag(x,y,t,sub=None,c='#ffffff'):  # 原来字号 31，这里 50；副标题拆两行
-    s,ss=50,35;lines=[] if not sub else [' · '.join(sub.split(' · ')[i:i+2]) for i in(0,2)]
-    wd=lambda q,f:sum(f if ord(k)>255 else f*.6 for k in q)
-    w=max([wd(t,s)]+[wd(q,ss) for q in lines])+44;h=76+len(lines)*44
-    T.add(f'<rect x="{x-w/2+3:.0f}" y="{y+6}" width="{w:.0f}" height="{h}" rx="20" fill="{T.INK}" opacity=".35"/>');T.rect(x-w/2,y,round(w),h,c,20,5);T.text(x,y+56,t,s,T.INK,'middle',700)
-    for i,q in enumerate(lines): T.text(x,y+100+i*42,q,ss,'#5f5270','middle',600)
-def save(name,w,h,items):
-    items=[q for q in items if 'letter-spacing="10"' not in q]  # 大标题：卡片上已经有地块名
-    svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" font-family="\'PingFang SC\',\'Hiragino Sans GB\',sans-serif">'+'\n'.join(items)+'</svg>'
-    with tempfile.TemporaryDirectory() as d:
-        open(d+'/m.svg','w').write(svg)
-        subprocess.run(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new','--disable-gpu','--hide-scrollbars',f'--window-size={w},{h}',f'--screenshot={d}/m.png','file://'+d+'/m.svg'],check=True,capture_output=True,timeout=60)
-        im=Image.open(d+'/m.png').convert('RGB').crop((0,CROP,1600,CROP+1700)).resize(SIZE,Image.LANCZOS)
-    im.save(f'{OUT}/{ID}-map.webp',quality=82,method=6);print(ID,os.path.getsize(f'{OUT}/{ID}-map.webp')//1024,'KB')
-T.tag=tag;T.save=save
-for ID,fn,CROP in(('forest',T.forest,272),('desert',T.canyon,290),('plains',T.plains,290),('town',T.town,290),('island',T.island,290)): fn()
+K=A.K;OUT=os.path.join(K.ROOT,'assets/planet/tiles');SIZE=(1080,1148);SEA='#2896db'
+# 每张取景：中心 x、上边 y、高（地块图坐标 2250×3000）；宽按卡片比例算，超出原图的地方补海
+VIEW={'forest':('情绪森林',1125,455,2290),'desert':('发展峡谷',1125,165,2760),'plains':('番茄平原',1125,390,2400),'town':('好生活之城',1125,410,2350),'island':('正念海洋',1125,235,2810)}
+NUDGE={'情绪EBP':-140,'人际沟通':75}   # 字放大后会挤在一起的牌子左右错开，尖角还指着原来的建筑
+tag0=A.tag
+def card(id,d):
+    n,cx,top,h=VIEW[id];w=h*SIZE[0]/SIZE[1];s2=w*.036   # 放大看时图宽约 370，字约 13px
+    def tag(x,y,t,s=66,up=1,sub=(),point=0):
+        if sub: sub=('备考 · 学术研究','职业发展 · 通用')     # 一行太长，拆两行
+        m=NUDGE.get(t,0);tag0(x+m,y+(s2-s)*(1.08 if up==1 else -1.08 if up==-1 else 0),t,s2,up,sub,point-m)   # 尖角的位置不动，只往外长
+    A.tag=tag;A.name=lambda *a,**k:None;K.O.clear();K.IW=1;A.JOBS[n][0]()
+    s=open(f'{K.ROOT}/docs/地块草图/手绘大地_{n}.svg',encoding='utf-8').read();s=s[s.index('<svg'):]
+    p=f'{d}/{id}';W,H=SIZE[0]*2,SIZE[1]*2;k=H/h
+    open(p+'.html','w',encoding='utf-8').write(f'<!DOCTYPE html><meta charset="utf-8"><style>body{{margin:0;overflow:hidden;background:{SEA}}}svg{{position:absolute;left:{(w/2-cx)*k:.2f}px;top:{-top*k:.2f}px;width:{2250*k:.2f}px;height:{3000*k:.2f}px}}</style>'+s[:s.rindex('</svg>')]+'<g>'+'\n'.join(K.O)+'</g></svg>')
+    subprocess.run(['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome','--headless=new','--disable-gpu','--hide-scrollbars',f'--window-size={W},{H}',f'--screenshot={p}.png','file://'+p+'.html'],check=True,capture_output=True,timeout=120)
+    o=f'{OUT}/{id}-map.webp';Image.open(p+'.png').convert('RGB').resize(SIZE,Image.LANCZOS).save(o,quality=82,method=6);print(id,os.path.getsize(o)//1024,'KB')
+with tempfile.TemporaryDirectory() as d:
+    for i in sys.argv[1:] or VIEW: card(i,d)

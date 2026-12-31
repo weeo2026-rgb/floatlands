@@ -36,9 +36,10 @@ button{border:0;font:inherit;cursor:pointer}
 .txt span{display:block;margin-bottom:.4rem;font-size:.95rem}
 .txt ul{display:flex;flex-wrap:wrap;gap:.35rem;padding:0;list-style:none}
 .txt li{padding:.12rem .45rem;border-radius:.5rem;background:#e8eff9;color:#24314f;font-size:.92rem;white-space:nowrap}
-.pic{position:relative;display:block;overflow:hidden;padding:0;border-radius:.9rem;background:#4fa6dc;color:#123a7a}
+.pic{position:relative;display:block;overflow:hidden;padding:0;border-radius:.9rem;background:#2896db;color:#123a7a}
 .pic[data-mode=shot]{background:linear-gradient(#a9dcff,#e6f6ff)}
 .pic img{display:block;width:100%;height:100%;object-fit:cover;opacity:0}
+.pic[data-mode=map] img{object-fit:contain} /* 地图四周是同色的海，完整放进去、不裁边 */
 .pic img.ok{opacity:1;transition:opacity .25s}
 [data-mode=map] .i-shot,[data-mode=shot] .i-map{display:none}
 .pic>svg{position:absolute;right:.4rem;top:.4rem;width:1.8rem;height:1.8rem;padding:.4rem;border-radius:50%;background:rgba(255,255,255,.95)}
@@ -110,7 +111,7 @@ button{border:0;font:inherit;cursor:pointer}
 <script src="src/props/city-living.js"></script>
 <script src="src/planet/planet-gen.js?v=21"></script>
 <script src="src/planet/planet-train.js?v=14"></script>
-<script src="src/planet/show-labels.js?v=8"></script>
+<script src="src/planet/show-labels.js?v=11"></script>
 <script src="src/planet/show.js?v=21"></script>
 <script>
 const $id=i=>document.getElementById(i),wide=matchMedia('(min-aspect-ratio:4/3)');

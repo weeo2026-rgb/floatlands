@@ -12,7 +12,7 @@ const PLACES={
 const RING=['forest','desert','town','plains','island'];
 /* 每块地：-map 平面地图（tools/make_card_maps.py 出）、-shot 3D 全景、-walk 从全景推进到地块里的 7 秒镜头（第一帧就是 -shot，接得上），两样都由 tools/tile_film/ 拍。看到哪块地才加载哪张，镜头点开实景才加载 */
 const FILM=id=>`assets/planet/tiles/${id}-walk.mp4?v=1`;
-const PIC={map:['地图',id=>`assets/planet/tiles/${id}-map.webp?v=1`],shot:['实景',id=>`assets/planet/tiles/${id}-shot.webp?v=2`]};
+const PIC={map:['地图',id=>`assets/planet/tiles/${id}-map.webp?v=2`],shot:['实景',id=>`assets/planet/tiles/${id}-shot.webp?v=2`]};
 /* tags：放名字牌的层；card：信息卡；big：放大看的 <dialog>；look(方向)：让镜头转过去；onBig(开没开)：放大时可以把星球停下来省电 */
 function PlanetLabels({canvas,tags,card,big,planet,look,onBig=()=>{}}){
  const el=(tag,cls,text)=>{const e=document.createElement(tag);e.className=cls;if(text)e.textContent=text;return e};
