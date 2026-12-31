@@ -107,7 +107,7 @@ function mount(canvas,opt={}){
  pc.addEventListener('start',grab);pc.addEventListener('end',drop);
  // 转到某个方向（点名字牌用）：手一碰就停
  let goal=null;const still=matchMedia('(prefers-reduced-motion: reduce)').matches,ball=new THREE.Spherical();
- const look=d=>{goal=new THREE.Spherical().setFromVector3(d);goal.phi=Math.min(PI-.75,Math.max(.75,goal.phi));grab()};look.busy=()=>!!goal;
+ const look=d=>{goal=new THREE.Spherical().setFromVector3(d);goal.phi=Math.min(PI-.5,Math.max(.75,goal.phi));grab()};look.busy=()=>!!goal;
  pc.addEventListener('start',()=>goal=null);
  const turn=dt=>{if(!goal)return;ball.setFromVector3(cam.position);const k=still?1:1-Math.exp(-dt*4.5),a=Math.atan2(Math.sin(goal.theta-ball.theta),Math.cos(goal.theta-ball.theta)),b=goal.phi-ball.phi;
   ball.theta+=a*k;ball.phi+=b*k;cam.position.setFromSpherical(ball);if(Math.abs(a)+Math.abs(b)<.01||still){goal=null;clearTimeout(idle);idle=setTimeout(()=>pc.autoRotate=true,5000)}};

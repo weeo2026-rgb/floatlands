@@ -7,7 +7,7 @@
 (()=>{
 let XS,seen,score,visited,trip;
 const has=re=>Object.keys(seen).some(k=>re.test(k));
-const ZH={forest:'情绪森林',desert:'发展峡谷',plains:'番茄平原',town:'好生活之城',island:'正念海岛'};
+const ZH={forest:'情绪森林',desert:'发展峡谷',plains:'番茄平原',town:'好生活之城',island:'正念海洋'};
 const TK='floatlands-trip';
 function readXS(){XS=PROFILE.explore();seen=XS.seen;score=XS.score;visited=Object.keys(ZH).filter(id=>has(new RegExp('^'+id+':')));
  try{trip=JSON.parse(sessionStorage.getItem(TK))}catch(e){trip=null}}
@@ -20,7 +20,7 @@ const INK='#1e3a6b';
 // 道具：id · 名字（读屏用）· 画 · 点了做什么（返回要在屏幕上打的字，可以是数组＝一行行出）
 const PROPS=[
  {id:'radio',name:'对讲机',art:SVG(60,60,`<rect x="10" y="14" width="40" height="38" rx="8" fill="#5b93f0" stroke="${INK}" stroke-width="3"/><path d="M40 14V4" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="40" cy="4" r="3" fill="#ff6b8b"/><rect x="16" y="20" width="28" height="12" rx="3" fill="#d6f6ff" stroke="${INK}" stroke-width="2"/><g fill="${INK}"><circle cx="20" cy="42" r="2.5"/><circle cx="28" cy="42" r="2.5"/><circle cx="36" cy="42" r="2.5"/></g>`),
-  act(){const L=['【番茄平原】报告：又有一只羊被骑走了，请驾驶员注意交通安全。','【好生活之城】冯老师在健身房门口等你，说要一起建立锚点。','【正念海岛】帆船留言：想冲的时候，先别急着划，看着浪过去。','【发展峡谷】峰顶的小旗被风吹歪了，谁能爬上去扶一下？','【情绪森林】蘑菇丛里好像有什么在动……毛茸茸的，黄白色。','【暂停星球塔台】今日天气适合发呆，降落许可已批准。','【番茄平原】隧道管理员：1000 个番茄，一个都不能少。'];
+  act(){const L=['【番茄平原】报告：又有一只羊被骑走了，请驾驶员注意交通安全。','【好生活之城】冯老师在健身房门口等你，说要一起建立锚点。','【正念海洋】帆船留言：想冲的时候，先别急着划，看着浪过去。','【发展峡谷】峰顶的小旗被风吹歪了，谁能爬上去扶一下？','【情绪森林】蘑菇丛里好像有什么在动……毛茸茸的，黄白色。','【暂停星球塔台】今日天气适合发呆，降落许可已批准。','【番茄平原】隧道管理员：1000 个番茄，一个都不能少。'];
    this.k=((this.k??Math.random()*L.length|0)+1)%L.length;return['滋……滋……',L[this.k]]}},
  {id:'log',name:'航行日志',art:SVG(60,60,`<rect x="12" y="8" width="36" height="46" rx="4" fill="#fff3e0" stroke="${INK}" stroke-width="3"/><rect x="12" y="8" width="8" height="46" fill="#ff8fb1" stroke="${INK}" stroke-width="3"/><g stroke="${INK}" stroke-width="2.4" stroke-linecap="round"><path d="M26 20h16M26 28h16M26 36h10"/></g>`),
   act(){if(!visited.length)return[`${NAME()}的航行日志：还是空白的一页。`,'去哪块地都行，日志会自己记下来。'];
@@ -36,7 +36,7 @@ const PROPS=[
    if(this.n>=4){setTimeout(()=>{this.n=0;el.querySelectorAll('.t').forEach(c=>c.setAttribute('fill','#eadfcf'))},2600);return['番茄能源：▮▮▮▮ 充满！','够专心飞 25 分钟了。']}
    return[`番茄能源：${'▮'.repeat(n)}${'▯'.repeat(4-n)}`,'再塞一颗番茄进去。']}},
  {id:'jar',name:'暂停豆罐子',art:()=>SVG(60,60,`<rect x="16" y="12" width="28" height="8" rx="2" fill="#a8743f" stroke="${INK}" stroke-width="3"/><rect x="13" y="20" width="34" height="34" rx="8" fill="#d6f6ff" stroke="${INK}" stroke-width="3"/>${has(/island:chest/)?[[22,44],[30,46],[38,43],[26,37],[34,38],[30,30]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="4" ry="3" fill="#a8743f" stroke="${INK}" stroke-width="1.2"/>`).join(''):''}`),
-  act(){return has(/island:chest/)?['暂停豆罐子：100 颗。','是正念海岛宝箱里拿的，摇一摇，沙沙响。']:['暂停豆罐子：空的。','听说正念海岛的宝箱里有一大把。']}},
+  act(){return has(/island:chest/)?['暂停豆罐子：100 颗。','是正念海洋宝箱里拿的，摇一摇，沙沙响。']:['暂停豆罐子：空的。','听说正念海洋的宝箱里有一大把。']}},
 
 ];
 const CAT_LINES=()=>has(/forest:冯老师/)?['冯老师翻了个身：喵嗷，又要出发了吗？','冯老师伸了个懒腰，把尾巴搭在登陆按钮上。','呼噜……呼噜……（冯老师睡得很香）']:['一只黄白小猫蜷在控制台上睡觉……','它是怎么上船的？','（它好像在梦里抓蘑菇）'];

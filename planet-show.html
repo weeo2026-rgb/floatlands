@@ -109,10 +109,13 @@ button{border:0;font:inherit;cursor:pointer}
 <script src="src/props/bake.js"></script>
 <script src="src/props/farm.js"></script>
 <script src="src/props/city-living.js"></script>
-<script src="src/planet/planet-gen.js?v=21"></script>
-<script src="src/planet/planet-train.js?v=14"></script>
+<script src="src/props/food-street.js"></script>
+<script>window.TOWN_LOOK=new URLSearchParams(location.search).get('town')</script><!-- 审阅用：?town=pink 看粉色的城，正式接入时去掉 -->
+<script src="src/planet/planet-town.js?v=6"></script>
+<script src="src/planet/planet-gen.js?v=30"></script>
+<script src="src/planet/planet-train.js?v=19"></script>
 <script src="src/planet/show-labels.js?v=11"></script>
-<script src="src/planet/show.js?v=21"></script>
+<script src="src/planet/show.js?v=22"></script>
 <script>
 const $id=i=>document.getElementById(i),wide=matchMedia('(min-aspect-ratio:4/3)');
 // 星球四周给文字留多少：横屏让出右边，竖屏让出下面。fit 按收起时的空间算，打开信息卡星球只往上挪、不变小

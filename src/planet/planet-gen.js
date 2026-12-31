@@ -30,6 +30,9 @@ const REG=[
 REG.forEach(r=>{const lo=r.at[0]*PI/180,la=r.at[1]*PI/180;r.v=new THREE.Vector3(Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo))});
 const I={};REG.forEach((r,i)=>I[r.id]=i);
 const BW=.24,HERO=.24;
+/* 列车进山的洞口后面加高的一层台地（只在展示页）：正中 [经度, 纬度]、半径（弧度）、高度 */
+const HILL={at:[-87.6,38.7],r:.112,h:.54},HV=(([o,a])=>new THREE.Vector3(Math.cos(a)*Math.sin(o),Math.sin(a),Math.cos(a)*Math.cos(o)))(HILL.at.map(q=>q*PI/180));
+let TOWN=null; // 干净画风里城按 planet-town.js 的分区搭，河不进城（build 里打开）
 
 function baseH(i,x,y,z,inner,ha){
  const n=fbm(x*4,y*4,z*4);
@@ -59,9 +62,11 @@ function field(x,y,z){
  // 河流：森林、平原、城市里蜿蜒，低于海面就自然露出水
  let river=false;
  if(h>0&&mtn<.25&&ha1>HERO+.06&&(i1===I.forest||i1===I.plains||i1===I.town)){
-  const rv=Math.abs(fbm(x*1.5+3,y*1.5+1,z*1.5+7,2));if(rv<.014){h=-.03;river=true}}
+  const rv=Math.abs(fbm(x*1.5+3,y*1.5+1,z*1.5+7,2));if(rv<.014*(!TOWN?1:i1===I.town?0:i2===I.town?ss(.02,.45,t):1)){h=-.03;river=true}} // 流到城边慢慢收细
  // 平原↔峡谷：一条界河，番茄列车从这里过桥
  if(t<.2&&h>0&&((i1===I.plains&&i2===I.desert)||(i1===I.desert&&i2===I.plains))){h=-.03;river=true}
+ if(TOWN&&i1===I.desert){const q=x*HV.x+y*HV.y+z*HV.z;if(q>.97&&Math.acos(Math.min(1,q))<HILL.r+.02*fbm(x*7,y*7,z*7)){h=Math.max(h,HILL.h);mtn=0}}
+ if(TOWN&&i1===I.town&&h>.1)h=.1; // 城里全平
  // 量化成台阶
  h=h>0?Math.ceil(h/LV)*LV:Math.floor(h/.05)*.05;
  return{i1,i2,t,h,mtn,river,ha1}}
@@ -88,7 +93,7 @@ function topColor(rr,f,x,y,z,hs){
  if(id==='plains'){const k=Math.floor(hash(Math.floor(x*13),Math.floor(y*13),Math.floor(z*13))*12);return P.patch[k]}
  if(id==='town'){const g=Math.min(Math.abs(Math.sin(x*PI*6)),Math.abs(Math.sin(y*PI*6)),Math.abs(Math.sin(z*PI*6)));return f.t>.15&&g<.07?P.road:P.top[hs<.5?0:1]}
  return P.grass}
-function sideColor(rr,f){if(f.h<=0)return MID.clone().multiplyScalar(.8);if(f.mtn>.15&&f.h>.3)return ROCK[1].clone().multiplyScalar(.85);if(f.h<=LV+.001)return PAL.island.side;return PAL[REG[rr].id].side}
+function sideColor(rr,f){if(TOWN&&f.h>LV+.001&&REG[rr].id==='town'&&f.i2===I.desert)return PAL.desert.side;if(f.h<=0)return MID.clone().multiplyScalar(.8);if(f.mtn>.15&&f.h>.3)return ROCK[1].clone().multiplyScalar(.85);if(f.h<=LV+.001)return PAL.island.side;return PAL[REG[rr].id].side}
 
 /* ---------- 三渲二材质 ---------- */
 function outMat(t,cy=0){return new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{t:{value:t},c:{value:C('#2a1b33')}},
@@ -124,7 +129,7 @@ function mergeParts(root,anims=[]){
  const same=(o,[p,r,s])=>o.position.equals(p)&&o.rotation.equals(r)&&o.scale.equals(s);
  for(const t of [.37,1.9,5.3]){for(const f of anims)f(t,.016);all.forEach((o,i)=>{if(!same(o,st[i]))moved.add(o)})}
  all.forEach((o,i)=>{o.position.copy(st[i][0]);o.rotation.copy(st[i][1]);o.scale.copy(st[i][2])});
- const plain=m=>m.isMeshToonMaterial&&!m.transparent&&!m.map&&!m.vertexColors&&m.emissive.getHex()===0;
+ const plain=m=>m.isMeshToonMaterial&&!m.transparent&&!m.map&&m.emissive.getHex()===0;
  const mergeUnder=base=>{const bins=new Map(),gone=[];
   const walk=(o,M)=>{for(const c of o.children){
    if(moved.has(c)){if(!c.isMesh)mergeUnder(c);else if(selfInk)for(const h of c.children)if(h.material===OUT_LM){h.material=OUT_LM.clone();h.material.uniforms.c.value.copy(inkOf(c.material.color))}continue}
@@ -141,14 +146,15 @@ function mergeParts(root,anims=[]){
 function joinGeo(list,outline,colored){
  let nv=0,ni=0;for(const [g] of list){nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
  const P=new Float32Array(nv*3),E=new Float32Array(nv*3),K=colored?new Float32Array(nv*3):null,X=new (nv>65535?Uint32Array:Uint16Array)(ni);
- const v=new THREE.Vector3(),L3=new THREE.Matrix3(),N3=new THREE.Matrix3();let a=0,b=0;
- for(const [g,L,col] of list){const ink=selfInk&&K?vivid(col.clone()):col;const p=g.attributes.position,n=g.attributes.normal,c=p.count,m=g.index?g.index.count:c,flip=L.determinant()<0;
+ const v=new THREE.Vector3(),L3=new THREE.Matrix3(),N3=new THREE.Matrix3(),kc=new THREE.Color();let a=0,b=0;
+ for(const [g,L,col] of list){const ink=selfInk&&K?vivid(col.clone()):col;const p=g.attributes.position,n=g.attributes.normal,vc=g.attributes.color,c=p.count,m=g.index?g.index.count:c,flip=L.determinant()<0;
   L3.setFromMatrix4(L);N3.getNormalMatrix(L);
   for(let i=0;i<c;i++){const q=(a+i)*3;
    v.fromBufferAttribute(p,i).applyMatrix4(L).toArray(P,q);
-   if(outline)v.fromBufferAttribute(p,i).add(OD).normalize().applyMatrix3(L3).normalize().toArray(E,q);
+   if(outline&&vc)v.fromBufferAttribute(n,i).applyMatrix3(N3).normalize().toArray(E,q); // 一整栋烘在一起的房子：沿表面朝外描
+   else if(outline)v.fromBufferAttribute(p,i).add(OD).normalize().applyMatrix3(L3).normalize().toArray(E,q);
    else v.fromBufferAttribute(n,i).applyMatrix3(N3).normalize().toArray(E,q);
-   if(K)ink.toArray(K,q)}
+   if(K){if(vc){kc.fromBufferAttribute(vc,i);if(outline)kc.copy(inkOf(kc));else if(selfInk)vivid(kc);kc.toArray(K,q)}else ink.toArray(K,q)}}
   for(let i=0;i<m;i++){const j=flip?i-i%3+(2-i%3):i;X[b+i]=a+(g.index?g.index.getX(j):j)}
   a+=c;b+=m}
  const o=new THREE.BufferGeometry();o.setAttribute('position',new THREE.BufferAttribute(P,3));o.setAttribute(outline?'od':'normal',new THREE.BufferAttribute(E,3));
@@ -181,6 +187,7 @@ function cleanTop(rr,f,x,y,z){const h=f.h,id=REG[rr].id,k=Math.round(h/LV);
  if(id==='forest')return CLEAN.forest[Math.min(2,Math.max(0,k-3))];
  if(id==='desert')return h>.2?CLEAN.desert[1+k%2]:CLEAN.desert[0];
  if(id==='plains'){const n=fbm(x*3.4+2,y*3.4+9,z*3.4+4),m=fbm(x*3.4+31,y*3.4+5,z*3.4+17);return CLEAN.plains[n>.3?3:m>.3?2:n<-.08?1:0]}
+ if(id==='town'&&TOWN)return TOWN.ground(x,y,z,fbm);
  return CLEAN[id]}
 
 /* 把色块边、台阶边的三角锯齿捋成顺滑的曲线：只挪已有的点，不加面；生成时算一次。kind[f]=这个面的颜色编号 */
@@ -207,6 +214,7 @@ function smoothEdges(geo,kind){const P=geo.attributes.position,n=P.count,ids=new
 function build(rend,opt={}){
  const clean=opt.look==='clean',bal=clean||opt.look==='balanced',CLEAR=bal?.16:HERO+.025;
  if(clean)cleanLook();
+ const town=clean&&typeof PlanetTown!=='undefined'?PlanetTown:null;if(town)town.frame(REG[I.town].v);TOWN=town;
  const root=new THREE.Group(),anims=[];
  const U={uSel:{value:-1},uTime:{value:0}};
 
@@ -271,14 +279,16 @@ function build(rend,opt={}){
   const drop=(r,h,y,c)=>{const g=new THREE.LatheGeometry([[0,0],[1,.14],[.8,.5],[.4,.86],[0,1]].map(([a,b])=>new THREE.Vector2(a*r,b*h)),7);g.translate(0,y,0);return[g,c]};
   kind('pine',vgeo([[G.cyl(.012,.016,.05,5),'#8a5f42',0,.025],drop(.066,.16,.035,'#3f9d58')]),.1);
   kind('tree',vgeo([[G.cyl(.012,.016,.07,5),'#8a5f42',0,.035],[G.ico(.06,1),'#74c963',0,.11]]),.09);
+  if(town)kind('blossom',vgeo([[G.cyl(.012,.016,.07,5),town.tree[0],0,.035],[G.ico(.06,1),town.tree[1],0,.11]]),.09); // 城里的花树
   kind('rock',vgeo([[G.ico(.04,1),'#d08f62',0,.015,0,1,.7,1]]),.015);
   kind('cactus',vgeo([[G.cyl(.018,.02,.11,8),'#4fbb66',0,.055],[G.ico(.0182,1),'#4fbb66',0,.11],[G.ico(.017,1),'#4fbb66',.026,.08,0,1,1.7,1],[G.ico(.016,1),'#4fbb66',-.024,.065,0,1,1.6,1]]),.06)}
- const place=(name,d,h,s,ry,col,sv)=>{if(opt.rail&&opt.rail.near(d))return; // 给铁路让路
+ const place=(name,d,h,s,ry,col,sv)=>{if(opt.rail&&(opt.rail.near(d)||d.dot(HV)>Math.cos(HILL.r+.03)))return; // 给铁路让路
   Q.setFromUnitVectors(Y,d);Qy.setFromAxisAngle(Y,ry);Q.multiply(Qy);P3.copy(d).multiplyScalar(RAD+h-.004);S3.set(...(sv||[s,s,s])).multiplyScalar(1.8);kit[name].list.push([M.compose(P3,Q,S3).clone(),col])};
  const rp0=rng(77),rp1=rng(78);let rp=rp0;const N=4200,ga=PI*(3-Math.sqrt(5)),d=new THREE.Vector3(),e1=new THREE.Vector3(),e2=new THREE.Vector3();
  const flat=(d,h)=>{e1.set(-d.z,0,d.x);if(e1.lengthSq()<1e-6)e1.set(1,0,0);e1.normalize();e2.copy(d).cross(e1);
   for(const [p,q] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=d.x+(e1.x*p+e2.x*q)*.012,y=d.y+(e1.y*p+e2.y*q)*.012,z=d.z+(e1.z*p+e2.z*q)*.012,l=Math.hypot(x,y,z);if(field(x/l,y/l,z/l).h!==h)return false}return true};
  const BLD=['#fff1dc','#ff9f6b','#ffcf6b','#7cc4e8','#f07a6a','#a8d86a','#e8a0c8','#fff1dc','#c9b8f0'].map(C);if(clean)BLD.forEach(c=>vivid(c,1.3));
+ TOWN=null; // 撒树时按老地形算，随机数的顺序不变，别的地块的树都留在原位
  for(let k=0;k<N;k++){rp=rp0;const yy=1-2*(k+.5)/N,r=Math.sqrt(1-yy*yy),th=ga*k;d.set(Math.cos(th)*r,yy,Math.sin(th)*r);
   d.x+=(rp()-.5)*.01;d.z+=(rp()-.5)*.01;d.normalize();
   const f=field(d.x,d.y,d.z),id=REG[f.i1].id,x=rp(),ry=rp()*6.3,dens=sm(f.t);
@@ -294,10 +304,11 @@ function build(rend,opt={}){
    case'plains':if(x<.035)place('tree',d,f.h,.9+rp()*.3,ry);break;
    case'town':{const g=Math.min(Math.abs(Math.sin(d.x*PI*6)),Math.abs(Math.sin(d.y*PI*6)),Math.abs(Math.sin(d.z*PI*6)));
     if(g<.12&&!(clean&&Math.max(Math.abs(d.x),Math.abs(d.y),Math.abs(d.z))>.975))break;
-    if(x<.8*dens){const w=.07+rp()*.04,hh=clean?.055+(.05+.13*f.t*f.t)*rp():.05+(.05+.2*f.t*f.t)*rp();place('bld',d,f.h,1,Math.round(ry/1.57)*1.57,BLD[(rp()*BLD.length)|0],[w,hh,w*(.8+rp()*.4)])}
-    else if(x<.86)place('tree',d,f.h,.7,ry);break}
+    if(x<.8*dens){const w=.07+rp()*.04,hh=clean?.055+(.05+.13*f.t*f.t)*rp():.05+(.05+.2*f.t*f.t)*rp();const cl=BLD[(rp()*BLD.length)|0],dp=w*(.8+rp()*.4);if(!town)place('bld',d,f.h,1,Math.round(ry/1.57)*1.57,cl,[w,hh,dp])}
+    else if(x<.86&&!town)place('tree',d,f.h,.7,ry);break}
    case'island':if(x<.3)place('palm',d,f.h,.9+rp()*.4,ry);break;
   }}
+ TOWN=town;if(town){town.trees(place);root.add(town.flatwork(vivid))}
  const VCI=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});VCI.flatShading=!clean; // 圆的东西用光滑法线，明暗分界是一条干净的弧线
  if(clean)for(const n in kit){const a=kit[n].geo.attributes.color,q=new THREE.Color();for(let i=0;i<a.count;i++){vivid(q.fromBufferAttribute(a,i));a.setXYZ(i,q.r,q.g,q.b)}}
  let props=0;
@@ -321,8 +332,9 @@ function build(rend,opt={}){
   plains:[.48,()=>{windmill(-.7,0,-.1,.5);mascot(.65,0,.3);hay(.1,0,.95,.4);hay(-.2,0,1.1,1.2)},2.2],
   town:[.26,()=>{ferris(0,0,0);church(-2.6,0,1.2,-PI/2)},6.2],
   island:[.5,()=>{lighthouse(0,0,0);palm(.75,0,.45,.9);palm(-.7,0,-.3,.8);umbrella(.4,0,-.8,'#ff6b8b')},2.5]});
- REG.forEach((r,i)=>{const[s,fn,top]=LM[r.id],f=field(r.v.x,r.v.y,r.v.z);
-  const g=new THREE.Group();g.position.copy(r.v).multiplyScalar(RAD+f.h);g.quaternion.setFromUnitVectors(Y,r.v);root.add(g);
+ if(town)LM.town=[.32,()=>ferris(0,0,0),8.4];
+ REG.forEach((r,i)=>{const[s,fn,top]=LM[r.id],at=town&&r.id==='town'?town.center:r.v,f=field(at.x,at.y,at.z);
+  const g=new THREE.Group();g.position.copy(at).multiplyScalar(RAD+f.h);g.quaternion.setFromUnitVectors(Y,at);root.add(g);
   const inner=new THREE.Group();inner.scale.setScalar(s);inner.rotation.y=.6;g.add(inner);
   const la=[];CUR=inner;A=la;R=rng(500+i);fn();A=anims;anims.push(...la);
   g.traverse(o=>{if(o.material===OUT)o.material=OUT_LM;o.castShadow=false;o.receiveShadow=false});
@@ -330,6 +342,8 @@ function build(rend,opt={}){
   mergeParts(g,la);
   const an=new THREE.Object3D();an.position.set(0,top*s+.12,0);g.add(an);anchors.push(an);
   if(f.i1!==i)console.warn('地标不在自己的区里',r.id)});
+
+ if(town){const la=[],g=town.build(root,la,d=>{const f=field(d.x,d.y,d.z);return f.i1===I.town&&f.h>.1&&f.h<.14&&!(opt.rail&&opt.rail.near(d))});g.traverse(o=>{if(o.material===OUT)o.material=OUT_LM});mergeParts(g,la);anims.push(...la)}
 
  /* 绕星球飘的云 */
  const cm=tm('#ffffff');let cloud0=null; // 七朵云形状一样，合并一次、共用
@@ -340,6 +354,7 @@ function build(rend,opt={}){
   piv.quaternion.setFromUnitVectors(Y,ax);const ph=rp()*6.3,sp=.05+rp()*.05;
   anims.push(t=>{piv.rotation.set(0,0,0);piv.quaternion.setFromUnitVectors(Y,ax);piv.rotateY(ph+t*sp)})}
 
- return{root,glow,terrain,faceReg,pick:h=>faceReg[h.faceIndex],anims,anchors,U,REG,props}}
+ const views=town?{town:town.dir(0,2.2)}:{}; // 点名字牌时从哪边看：城从偏南一点看，摩天轮是立着的，不被名字牌挡住
+ return{views,root,glow,terrain,faceReg,pick:h=>faceReg[h.faceIndex],anims,anchors,U,REG,props}}
 
 return{build,REG,R:RAD,field,pack}})();

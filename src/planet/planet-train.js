@@ -1,40 +1,42 @@
-/* 番茄列车：番茄平原 → 过河桥 → 发展峡谷 →（钻进地下，从好生活之城底下经过）→ 平原上顺着坡道开回地面，一圈一直开（展示页用）
-   设定：番茄列车象征效率，不能冲进好生活之城，所以城里地面上没有铁轨和列车，只有一个地铁口，居民可以下去搭车
+/* 番茄列车：番茄平原 → 拐进好生活之城北边、停一站 → 发展峡谷，直接开进西边山里 →（在地下从城南经过）→ 平原上顺着坡道开回地面，一圈一直开（展示页用）
+   设定：地面铁轨贴着城的北边走一段（2026-12-30 用户画的线），不穿过城中心；旧的「不进城、只留地铁口」那版备份在 out/备份
    const rail=PlanetRail();            先算好路线（build 时传给 opt.rail，沿线的树和楼会让开）
    rail.add(planet.root,anims);        铺铁轨、放列车
    手机负担：铁轨 + 桥 + 车站合成一块；车头、客车、货车、烟各画一次，一共 5 次绘制。和云、飞船一样不描边 */
 const PlanetRail=(()=>{
-/* 路线（经度，纬度）：避开山、台地和地标。改路线只动这里。平原南边 → 西边过界河的桥 → 绕峡谷一圈 → 地下穿过城 → 平原东南坡道，和平原地块里的走向一致 */
-const WAY=[[20,4],[11,6],[3,10.5],[-6,12],[-16.5,13.5],[-27,20],[-34,29],[-45,33],[-58,30],[-68,21],[-70,8],[-66,-7],[-52,-17],[-34,-20],[-24,-40],[2,-42],[24,-30],[42,-14],[51,-3],[43,3.5],[32,4]];
+/* 路线（经度，纬度）：避开山、台地和地标。改路线只动这里。平原绕着大番茄和风车走一大圈（站和站之间要比整列车长得多，不然刚出站又进站）→ 斜着下到城北 → 往北进峡谷，往西开进山 → 地下穿过城南 → 平原东南坡道 */
+const WAY=[[46,31.5],[35,36.5],[22,36],[12,31],[7,23],[6,14],[6.5,5],[5.5,-3],[1,-9],[-5,-11.3],[-11.5,-9.5],[-16.5,-4],[-19.5,4],[-23,13],[-28.5,22],[-36,28.5],[-46,32],[-57,33],[-67,34.4],[-77,36.7],[-88,39],[-95,34],[-93,18],[-80,0],[-64,-13],[-52,-17],[-34,-20],[-24,-40],[2,-42],[24,-30],[42,-14],[51,-3],[55,9],[53,21.5]];
 /* 小站：挑离这些点最近的地方。side：站台在行进方向的哪边 */
-const STOPS=[{at:[14,5],side:1},{at:[-45,33],side:1},{at:[-33,-20],side:1,metro:true}]; // metro：地下站，地面只有地铁口
-/* 下沉坡道：in / out 是铁轨开始往下、回到地面的地方，中间走地下。CUT：露天坡道多长，尽头是和地面齐平的洞口 */
-const TUNNEL={in:[-70,10],out:[50.5,-1]},SINK=.6,CUT=1.3;
+const STOPS=[{at:[31,37],side:1},{at:[-4,-11],side:1},{at:[-54,33],side:1}]; // 平原、城、峡谷
+/* in：山崖上的洞口（洞口后面的台地在 planet-gen.js 的 HILL 里加高过，车才藏得住，两边要一起挪）；out：平原上回到地面的坡道，中间走地下。CUT：露天坡道多长，尽头是和地面齐平的洞口 */
+const TUNNEL={in:[-77.4,36],out:[50.5,-1]},SINK=.6,CUT=1.3;
 const CARS=['loco','coach','coach','coach','wagon','wagon'],GAP=.4,SPEED=.42,WAIT=2.2;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),dir=([lo,la])=>{lo*=PI/180;la*=PI/180;return V(Math.cos(la)*Math.sin(lo),Math.sin(la),Math.cos(la)*Math.cos(lo))};
 const TOP='#ff5a45',RED='#e23b30',DEEP='#b92f2c',CREAM='#fff0d2',DARK='#5a4254',GREEN='#4fa64a',GOLD='#ffcb52';
 
 function route(){
- const cv=new THREE.CatmullRomCurve3(WAY.map(dir),true,'centripetal'),raw=cv.getPoints(1600).slice(0,-1).map(p=>p.normalize());
+ const cv=new THREE.CatmullRomCurve3(WAY.map(dir),true,'centripetal'),even=cv.getSpacedPoints(1600).slice(0,-1);let raw=even;
+ for(let it=0;it<3;it++)raw=raw.map((_,i)=>{const p=V();for(let k=-14;k<=14;k++)p.add(raw[(i+k+1600)%1600]);return p.normalize()}); // 整条线抹匀，弯都是连续的弧
  // 按球面距离等分，每段约 .07
  const acc=[0];for(let i=0;i<raw.length;i++)acc.push(acc[i]+raw[i].distanceTo(raw[(i+1)%raw.length])*PL.R);
  const L=acc[raw.length],n=Math.round(L/.07),D=[];for(let i=0,k=0;i<n;i++){const s=i/n*L;while(acc[k+1]<s)k++;D.push(raw[k].clone().lerp(raw[(k+1)%raw.length],(s-acc[k])/(acc[k+1]-acc[k])).normalize())}
  const w=i=>(i%n+n)%n,T=D.map((_,i)=>D[w(i+1)].clone().sub(D[w(i-1)]).normalize()),X=D.map((d,i)=>d.clone().cross(T[i]).normalize());
  const g=D.map((d,i)=>{let hi=-9,lo=9;for(const o of [-.025,0,.025]){const p=d.clone().addScaledVector(X[i],o).normalize(),h=PL.field(p.x,p.y,p.z).h;hi=Math.max(hi,h);lo=Math.min(lo,h)}return{hi:Math.max(0,hi),lo}});
+ const find=q=>{const v=dir(q);let b=0;D.forEach((d,i)=>{if(d.dot(v)>D[b].dot(v))b=i});return b},a=find(TUNNEL.in),b=find(TUNNEL.out),st=L/n;
+ for(let i=a-9;i<a+40;i++)g[i].hi=Math.min(g[i].hi,.135); // 进山不爬坡，平着开进洞
  // 路面：取附近最高的地面，再抹平成缓坡，列车不会一颠一颠
  let y=D.map((_,i)=>{let m=0;for(let k=-7;k<=7;k++)m=Math.max(m,g[w(i+k)].hi);return m});
  for(let it=0;it<3;it++)y=y.map((_,i)=>{let s=0;for(let k=-4;k<=4;k++)s+=y[w(i+k)];return s/9});
  y=y.map((v,i)=>Math.max(v,g[i].hi)+.035);
  // 地下段：顺着坡道往下沉，出来前再升上来。y 是地面高度，deep 是列车实际高度
- const find=q=>{const v=dir(q);let b=0;D.forEach((d,i)=>{if(d.dot(v)>D[b].dot(v))b=i});return b},a=find(TUNNEL.in),b=find(TUNNEL.out),st=L/n;
  const under=D.map((_,i)=>i>a&&i<b),edge=D.map((_,i)=>under[i]?Math.min(i-a,b-i)*st:0);
- const deep=y.map((v,i)=>{const t=Math.max(0,Math.min(1,edge[i]/2.1));return v-SINK*t*t*(3-2*t)});
+ const deep=y.map((v,i)=>{const t=Math.max(0,Math.min(1,edge[i]/(i-a<b-i?1.4:2.1)));return v-SINK*t*t*(3-2*t)});
  return{L,n,D,T,X,g,y,w,under,edge,deep,a,b,st,find}}
 
 return()=>{const {L,n,D,T,X,g,y,w,under,edge,deep,a:IN,b:OUT,st,find}=route();
  const open=D.filter((_,i)=>!under[i]),hill=D.filter((_,i)=>under[i]&&edge[i]<CUT+.25),close=(L2,d,lim)=>L2.some(p=>p.dot(d)>lim);
- const stops=STOPS.map(o=>{const b=find(o.at);return{i:b,s:b/n*L,side:o.side,metro:!!o.metro}}).sort((a,b)=>a.s-b.s);
- const pads=stops.map(o=>[D[o.i].clone().addScaledVector(X[o.i],o.metro?0:o.side*.075).normalize(),Math.cos(o.metro?.062:.125)]);
+ const stops=STOPS.map(o=>{const b=find(o.at);return{i:b,s:b/n*L,side:o.side}}).sort((a,b)=>a.s-b.s);
+ const pads=stops.map(o=>[D[o.i].clone().addScaledVector(X[o.i],o.side*.075).normalize(),Math.cos(.125)]);
  // 任意里程处的位置
  const at=(s,out)=>{const f=((s/L)%1+1)%1*n,i=Math.floor(f)%n,j=w(i+1),k=f-Math.floor(f);return out.copy(D[i]).lerp(D[j],k).normalize().multiplyScalar(PL.R+deep[i]+(deep[j]-deep[i])*k)};
  const inside=(s,m=0)=>{const i=Math.floor(((s/L)%1+1)%1*n)%n;return under[i]&&edge[i]>m};
@@ -63,7 +65,7 @@ return()=>{const {L,n,D,T,X,g,y,w,under,edge,deep,a:IN,b:OUT,st,find}=route();
     if(i%5===0)block(i,0,0,.07,.022,-gap-.06,-.04,'#e8d5bb')}} // 桥墩
   // 下沉坡道：铁轨慢慢沉进地里，两边是矮挡墙，尽头是和地面齐平的洞口（地形在 carve 里挖开）
   const cn=Math.round(CUT/st);
-  for(const [o,d] of [[IN,1],[OUT,-1]]){
+  for(const [o,d] of [[OUT,-1]]){
    for(let k=0;k<=cn+2;k++){const i=d>0?o+k:o-k-1,j=i+1,mid=soil(i,0);
     base=deep;bar(i,j,-.125,.125,-.035,-.004,shade(mid,.84));bar(i,j,-.092,.092,-.03,0,'#d2b68e');bar(i,j,-.066,-.046,0,.012,'#f6eddc');bar(i,j,.046,.066,0,.012,'#f6eddc');if(i%3===0)block(i,0,0,.078,.012,0,.006,'#b08a68');base=y;
     for(const q of [-1,1]){const STONE=soil(i,q),WALL=shade(STONE,.8),a=pt(i,q*.125,.012),b=pt(j,q*.125,.012),e=pt(i,q*.165,.012),f=pt(j,q*.165,.012);
@@ -71,18 +73,14 @@ return()=>{const {L,n,D,T,X,g,y,w,under,edge,deep,a:IN,b:OUT,st,find}=route();
     if(k>=cn)bar(i,j,-.165,.165,-.035,.014,mid)} // 洞口上沿
    const i=o+d*cn,rim=soil(i,0);quad(pt(i,-.125,deep[i]-y[i]-.03),pt(i,.125,deep[i]-y[i]-.03),pt(i,.125,-.03),pt(i,-.125,-.03),'#3c3050');
    for(const k of [i,i+d*3])quad(pt(k,-.165,-.035),pt(k,.165,-.035),pt(k,.165,.014),pt(k,-.165,.014),shade(rim,.9))}
-  const ball=(o,x,z,h,r,col)=>{const p=G.ico(r,1).attributes.position,q=[];for(let k=0;k<p.count;k++)q.push(D[o].clone().multiplyScalar(PL.R+y[o]+h+p.getY(k)*.92).addScaledVector(X[o],x+p.getX(k)).addScaledVector(T[o],z+p.getZ(k)));
-   c.set(col);for(const v of q){P.push(v.x,v.y,v.z);K.push(c.r,c.g,c.b)}};
-  for(const {i,metro} of stops)if(metro){ // 地铁口：向下的楼梯、三面矮墙、小雨棚，旁边立一颗番茄灯牌
-   block(i,0,0,.1,.15,-.08,-.015,'#f3e4cb');block(i,0,.01,.055,.11,-.02,-.008,'#3c3050');
-   for(let k=0;k<4;k++)block(i,0,.09-k*.035,.055,.008,-.012,-.002,'#cdb79c');
-   for(const x of [-.07,.07])block(i,x,0,.014,.13,-.02,.06,CREAM);block(i,0,-.125,.084,.014,-.02,.06,CREAM);
-   for(const x of [-.07,.07])block(i,x,-.115,.01,.01,.06,.2,DARK);block(i,0,-.05,.1,.1,.2,.222,RED);block(i,0,-.05,.07,.07,.222,.234,CREAM);
-   block(i,.13,.12,.01,.01,-.05,.34,DARK);ball(i,.13,.12,.39,.075,TOP);block(i,.13,.12,.045,.012,.455,.468,GREEN);block(i,.13,.12,.012,.045,.455,.468,GREEN);block(i,.13,.12,.009,.009,.46,.5,GREEN)}
-  for(const {i,side:s,metro} of stops){if(metro)continue; // 小站：站台、两根柱子、红色雨棚
-   const x=s*.24;block(i,x,0,.09,.42,-(y[i]-g[i].lo)-.05,.03,'#efe0c6');block(i,s*.155,0,.01,.42,.03,.034,GOLD);
-   for(const z of [-.26,.26])block(i,s*.28,z,.012,.012,.03,.17,DARK);
-   block(i,s*.265,0,.085,.36,.17,.195,RED);block(i,s*.265,0,.055,.33,.195,.21,CREAM)}
+  // 山崖上的洞口：一圈崖壁色的石框，中间一片深色；车穿过去就被挡住
+  {const o=IN,W='#cf6a3c',q=(x,h,z)=>D[o].clone().multiplyScalar(PL.R+y[o]+h).addScaledVector(X[o],x).addScaledVector(T[o],z),arc=(r,t)=>{const p=[[-r,-.05]];for(let k=0;k<=8;k++){const a=PI*(1-k/8);p.push([Math.cos(a)*r,t-r+Math.sin(a)*r])}p.push([r,-.05]);return p},A=arc(.13,.36),B=arc(.185,.42);
+   for(let k=0;k<A.length-1;k++){const [a,b,c1,d]=[A[k],A[k+1],B[k+1],B[k]];quad(q(...a,0),q(...b,0),q(...c1,0),q(...d,0),'#ffc48a');quad(q(...d,0),q(...c1,0),q(c1[0],c1[1]-.14,.4),q(d[0],d[1]-.14,.4),W);quad(q(...a,0),q(...b,0),q(...b,.03),q(...a,.03),W);quad(q(0,.1,.03),q(...a,.03),q(...b,.03),q(0,.1,.03),'#3c3050')}}
+  for(const {i,side:s} of stops){ // 小站：站台、两根柱子、红色雨棚，都跟着铁轨的弯走
+   const strip=(m,x,wx,h0,h1,col)=>{for(let k=i-m;k<i+m;k++){const [a,b,q,e,A,B,C,E]=bar(k,k+1,x-wx,x+wx,h0,h1,col);if(k===i-m)quad(a,b,B,A,col);if(k===i+m-1)quad(e,q,C,E,col)}};
+   strip(6,s*.24,.09,-(y[i]-g[i].lo)-.05,.03,'#efe0c6');strip(6,s*.155,.01,.03,.034,GOLD);
+   for(const z of [-4,4])block(w(i+z),s*.28,0,.012,.012,.03,.17,DARK);
+   strip(5,s*.265,.085,.17,.195,RED);strip(4,s*.265,.055,.195,.21,CREAM)}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(K,3));geo.computeVertexNormals();
   const m=new THREE.MeshToonMaterial({vertexColors:true,gradientMap:GRAD});m.side=THREE.DoubleSide;return new THREE.Mesh(geo,m)}
 
@@ -108,13 +106,13 @@ return()=>{const {L,n,D,T,X,g,y,w,under,edge,deep,a:IN,b:OUT,st,find}=route();
   let s=stops[0].s-1.6,wait=0,fast=1,v=SPEED,left=0,next=0;const mid=GAP*2; // 停站时客车正对站台
   anims.push((t,dt=.016)=>{
    if(wait>0)wait-=dt;else{const ds=stops.map(o=>((o.s+mid-s)%L+L)%L),go=Math.min(...ds),back=L-Math.max(...ds);
-    v=SPEED*Math.min(1,Math.max(.12,go/.7),Math.max(.12,back/.7));fast+=((inside(s,2)&&inside(s-GAP*5,1)?2.4:1)-fast)*Math.min(1,dt*2.5); // 整列都在地下时开快点，别让人等太久
-    const st=v*fast*dt;if(go>1e-4&&go<=st){s+=go;wait=inside(s)?.8:WAIT}else s+=st}
+    v=SPEED*Math.min(1,Math.max(.12,go/.7),Math.max(.12,back/.7));fast+=((inside(s,2)&&inside(s-GAP*5,1)?3:1)-fast)*Math.min(1,dt*2.5); // 整列都在地下时开快点，别让人等太久
+    const st=v*fast*dt;if(go>1e-4&&go<=st){s+=go;wait=WAIT}else s+=st}
    const c={};CARS.forEach((k,i)=>{c[k]=c[k]||0;place(I0[k],c[k]++,s-i*GAP)});for(const k in I0)I0[k].instanceMatrix.needsUpdate=true;
    left-=dt*(wait>0?.45:1);if(left<=0){left=.42;const q=born[next++%N];at(s+.06,q.p);q.u.copy(q.p).normalize();q.p.addScaledVector(q.u,.32);q.a=inside(s+.06)?1:0} // 烟从番茄蒂冒出来
    born.forEach((q,i)=>{q.a=Math.min(1,q.a+dt/2.4);const k=Math.sin(Math.min(1,q.a*1.02)*PI)**.7*.075+1e-4;M.makeScale(k,k,k);M.setPosition(S.copy(q.p).addScaledVector(q.u,q.a*.42));puff.setMatrixAt(i,M)});puff.instanceMatrix.needsUpdate=true})}
  /* 把坡道那一条地形挖开：中间的点压到路面以下，两边的点挪到挡墙底下（只挪点，不加面） */
- const ramp=[];for(let i=IN+1;i<OUT;i++)if(edge[i]<CUT+.3)ramp.push(i);
+ const ramp=[];for(let i=(IN+OUT)>>1;i<OUT;i++)if(edge[i]<CUT+.3)ramp.push(i);
  const local=d=>{let b=ramp[0],m=-2;for(const i of ramp){const c=D[i].dot(d);if(c>m){m=c;b=i}}const s=b-IN<OUT-b?1:-1;return{i:b,s,dot:m,x:d.dot(X[b])*PL.R,u:edge[b]+s*d.dot(T[b])*PL.R}};
  const tint={},soil=(i,q)=>{const k=Math.max(IN+1,Math.min(OUT-1,i));return(tint[k]||tint[k+1]||tint[k-1])[q+1].c},shade=(c,k)=>c.clone().multiplyScalar(k); // 坡道每一段左、中、右的地面颜色
  function carve(geo,col){const P=geo.attributes.position,v=V(),d=V();
